@@ -139,7 +139,7 @@ chk("forum sekmesi açılır", /Forum yönetimi/.test(await q.locator(".hub-b").
 // siparişler: canlı sayaç
 await q.locator('.menu a:has-text("Siparişler")').click(); await q.waitForTimeout(1500);
 const t0 = await q.locator(".acc .cd .cd-t").first().innerText(); await q.waitForTimeout(1300); const t1b = await q.locator(".acc .cd .cd-t").first().innerText();
-chk("sipariş sayacı her saniye işler (ss:dd:ss)", /^\d{2}:\d{2}:\d{2}$/.test(t0) && t0 !== t1b, [t0, t1b]);
+chk("sipariş sayacı her saniye işler (ss:dd:ss)", /^(\d+ gün )?\d{2}:\d{2}:\d{2}$/.test(t0) && t0 !== t1b, [t0, t1b]);
 chk("gecikmiş sipariş kırmızı ve en üstte", (await q.locator(".acc").first().locator(".cd").first().getAttribute("class")).includes("late"), null);
 if (SHOT) await q.locator(".pbody > div:last-child").screenshot({ path: SHOT + "/v29-siparisler.png" });
 await q.locator('.menu a:has-text("Destek Talepleri")').click(); await q.waitForTimeout(1500);

@@ -74,7 +74,7 @@ for (const [tag, opt] of [["masaüstü", null], ["mobil", { ...devices["iPhone 1
   const q = await ctxOf(C, opt);
   await q.goto(BASE + "/uzman"); await q.waitForTimeout(1800);
   const due = await q.locator(".due").innerText().catch(() => "");
-  chk(`[${tag}] uzman: teslim bekleyen planlar kartı (1 sipariş, kalan süre)`, /Teslim bekleyen planlar/.test(due) && await q.locator(".due-i").count() === 1 && /saat kaldı/.test(due) && due.includes("Teslim Uye"), due);
+  chk(`[${tag}] uzman: teslim bekleyen planlar kartı (1 sipariş, kalan süre)`, /Teslim bekleyen planlar/.test(due) && await q.locator(".due-i").count() === 1 && /\d{2}:\d{2}:\d{2}\s*kaldı/.test(due) && due.includes("Teslim Uye"), due);
   await q.locator(".due-i").first().click(); await q.waitForTimeout(1500);
   chk(`[${tag}] karttan üyenin sayfası açılır`, (await q.locator("main h2.ptitle").first().innerText()).includes("Teslim Uye"), await q.locator("main h2").first().innerText());
   await q.locator('.acc button:has-text("Gelişim: kilo ve bel")').click(); await q.waitForTimeout(1500);
