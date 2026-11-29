@@ -173,13 +173,14 @@
     if (n.type === "forum" && d.topicId) return "/forum/konu/" + d.topicId + (d.postId ? "?m=" + d.postId : "");
     if (n.type === "level_up" || n.type === "forum") return n.type === "forum" && d.kind === "moderation" && !d.topicId ? "/forum" : "/panel/forum-ayarlari/seviye";
     if (n.type === "friend") return "/panel/arkadaslar";
+    if (n.type === "coaching") return "/panel";
     if (n.type === "ticket" && d.ticketId) return "/panel/destek/" + d.ticketId;
     if ((n.type === "order_paid" || n.type === "order_payment") && n.order_id) return "/panel/siparis/" + n.order_id;
     if (n.type === "security") return "/panel/hesap";
     if (n.type === "plan_due") return "/uzman";
     return "/panel/bildirimler";
   }
-  function notifIcon(n) { return n.type === "plan_due" ? "clock" : n.type === "security" ? "shield" : n.type === "ticket" ? "ticket" : n.type.indexOf("order") === 0 ? "card" : n.type === "level_up" ? "award" : n.type === "friend" ? "users" : n.type === "forum" ? "msg" : "list"; }
+  function notifIcon(n) { return n.type === "plan_due" ? "clock" : n.type === "security" ? "shield" : n.type === "ticket" ? "ticket" : n.type.indexOf("order") === 0 ? "card" : n.type === "level_up" ? "award" : n.type === "friend" ? "users" : n.type === "forum" ? "msg" : n.type === "coaching" ? "spark" : "list"; }
   // Bildirimler iki gruptadır: "Koçluk ve Sistem" (plan, sipariş, destek, güvenlik) ve "Forum" (forum, seviye, arkadaşlık).
   var NGROUPS = [["coach", "Koçluk ve Sistem", "list"], ["forum", "Forum", "msg"]];
   function ngroup(n) { return n.group || (n.type === "forum" || n.type === "level_up" || n.type === "friend" ? "forum" : "coach"); }

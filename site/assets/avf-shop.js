@@ -239,6 +239,8 @@
       var rows = res[1], labels = {}; if (res[0]) res[0].packages.forEach(function (p) { labels[p.key] = p.label; });
       var paid = rows.filter(function (o) { return o.status === "paid"; })[0], open = rows.filter(function (o) { return o.status === "pending"; })[0];
       if (open) AVF.mount(box, h("a", { class: "note", style: "display:block;text-decoration:none", href: "/panel/siparis/" + open.id, "data-link": "" }, h("b", {}, "Tamamlanmamış siparişiniz var: "), open.order_number + " — " + STATUS[open.status][0] + ". Görüntülemek için tıklayın."));
+      var svc = AVF.overview && AVF.overview.service;
+      if (svc && !paid) AVF.mount(box, box.firstChild, h("div", { class: "note" }, h("b", {}, "Koçluk hizmetiniz açık. "), h("span", { text: "Hizmetiniz " }), h("span", { "data-notr": "", text: AVF.fmtDate(svc.endsAt) }), h("span", { text: " tarihine kadar geçerlidir." })));
       if (paid) {
         var due = new Date(paid.plans_due_at), late = due.getTime() < Date.now();
         AVF.mount(box, box.firstChild, h("div", { class: "note" }, h("b", {}, "Aktif paketiniz: "), (labels[paid.package_key] || paid.package_key) + " · " + weeksText(paid.weeks) + ". ",

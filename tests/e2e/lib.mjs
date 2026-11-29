@@ -5,7 +5,7 @@ export const BASE = process.env.BASE || "http://127.0.0.1:8902";
 const PSQL = ["-h", process.env.PGSOCK || "/home/alpeptit/.pgtest", "-p", "55432", "-U", "postgres", "-d", process.env.SIM_DB || "avfsim", "-At", "-q"];
 export const sql = (q) => spawnSync("/usr/lib/postgresql/16/bin/psql", [...PSQL, "-c", q], { encoding: "utf8" }).stdout.trim();
 let pass = 0, fail = 0;
-export const chk = (name, ok, info) => { if (ok) { pass++; console.log("PASS " + name); } else { fail++; console.log("FAIL " + name + " → " + JSON.stringify(info).slice(0, 400)); } };
+export const chk = (name, ok, info) => { if (ok) { pass++; console.log("PASS " + name); } else { fail++; console.log("FAIL " + name + " → " + String(JSON.stringify(info)).slice(0, 400)); } };
 export const finish = () => { console.log(`\n${pass} geçti, ${fail} başarısız`); process.exit(fail ? 1 : 0); };
 export const stamp = String(Date.now()).slice(-7), PW = "Kirmizi.Elma7";
 export class Client {

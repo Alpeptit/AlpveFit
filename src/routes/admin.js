@@ -26,6 +26,7 @@ import { allowedExercises, memberLogs } from "./progress.js";
 import { sharedTrend } from "./journal.js";
 import { catalog as planCatalog } from "../utils/planCatalog.js";
 import { emit } from "../utils/live.js";
+import { dropGrantAccess } from "../services/coachingGrants.js";
 
 export const adminRouter = withAsyncErrors(express.Router());
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -383,7 +384,9 @@ const MEMBER_ROW = `u.id, u.full_name, u.username, u.email, u.role, u.user_code,
   coalesce(f.likes, 0) AS likes, coalesce(f.dislikes, 0) AS dislikes, coalesce(f.reports_received, 0) AS reports_received, coalesce(f.reports_upheld, 0) AS reports_upheld,
   f.rules_accepted_at IS NOT NULL AS forum_joined, f.rules_accepted_at AS forum_since, f.last_seen_at AS forum_seen,
   CASE WHEN f.ban_permanent THEN 'permanent' WHEN f.banned_until > now() THEN 'temp' END AS forum_ban, CASE WHEN f.banned_until > now() THEN f.banned_until END AS forum_ban_until, f.ban_reason AS forum_ban_reason,
-  (EXISTS (SELECT 1 FROM member_access a WHERE a.member_id = u.id) OR EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id AND o.status = 'paid') OR EXISTS (SELECT 1 FROM coach_clients cc WHERE cc.member_id = u.id)) AS coaching`;   // forum üye listesinde yalnız foruma girip kuralları onaylayanlar görünür
+  (EXISTS (SELECT 1 FROM member_access a WHERE a.member_id = u.id) OR EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id AND o.status = 'paid') OR EXISTS (SELECT 1 FROM coach_clients cc WHERE cc.member_id = u.id)) AS coaching,
+  (SELECT row_to_json(g) FROM (SELECT id, source, ends_at FROM coaching_grants WHERE member_id = u.id AND revoked_at IS NULL AND ended_at IS NULL AND starts_at <= now() AND ends_at > now() ORDER BY ends_at DESC LIMIT 1) g) AS grant_active,
+  (SELECT row_to_json(o) FROM (SELECT package_key, weeks, paid_at FROM orders WHERE user_id = u.id AND status = 'paid' ORDER BY paid_at DESC LIMIT 1) o) AS package`;   // forum üye listesinde yalnız foruma girip kuralları onaylayanlar görünür
 function memberOut(r) {
   const now = Date.now(), active = r.locked_at && (!r.locked_until || new Date(r.locked_until).getTime() > now);
   const admin = String(r.locked_reason || "").startsWith("admin_");
@@ -410,7 +413,119 @@ adminRouter.get("/members", requireAdmin, async (req, res) => {
       ORDER BY ${sort} LIMIT 300`, [q, ["yes", "no"].includes(verified) ? verified : "", ["on", "off"].includes(totp) ? totp : "", ["user", "coach", "admin"].includes(role) ? role : "", seg, fban]);
   let out = rows.map(memberOut);
   if (["active", "blocked", "banned", "locked"].includes(st)) out = out.filter((m) => m.state === st);
+  // v29: sayfalı liste (tek üye listesi: sayfa başına 12 üye)
+  if (req.query.paged === "1") {
+    const per = 12, pages = Math.max(1, Math.ceil(out.length / per)), page = Math.min(pages, Math.max(1, parseInt(req.query.page, 10) || 1));
+    return res.json({ rows: out.slice((page - 1) * per, page * per), total: out.length, page, pages, per, capped: rows.length >= 300 });
+  }
   res.json(out);
+});
+
+// v29: üye ayrıntısı — hesap ve güvenlik (doğrulama, Google Authenticator, son girişler), koçluk (paket, verilen hizmetler, erişim, uzman) ve forum etkinliği tek yerde.
+const maskIp = (x) => { const v = String(x || ""); if (!v) return ""; if (v.includes(":")) return v.split(":").slice(0, 3).join(":") + ":…"; const p = v.split("."); return p.length === 4 ? p[0] + "." + p[1] + ".*.*" : v.slice(0, 8) + "…"; };
+const deviceOf = (ua) => { const v = String(ua || ""); const os = /iPhone|iPad/.test(v) ? "iOS" : /Android/.test(v) ? "Android" : /Windows/.test(v) ? "Windows" : /Mac OS X|Macintosh/.test(v) ? "macOS" : /Linux/.test(v) ? "Linux" : "";
+  const br = /Edg\//.test(v) ? "Edge" : /OPR\//.test(v) ? "Opera" : /Firefox\//.test(v) ? "Firefox" : /Chrome\//.test(v) ? "Chrome" : /Safari\//.test(v) ? "Safari" : ""; return [br, os].filter(Boolean).join(" · ") || "Bilinmeyen cihaz"; };
+adminRouter.get("/members/:id/overview", requireAdmin, async (req, res) => {
+  if (!ID_RE.test(req.params.id)) return res.status(404).json({ error: "Üye bulunamadı." });
+  const id = req.params.id;
+  const m = await pool.query(`SELECT ${MEMBER_ROW}, u.email_verified_at, u.two_factor_method, coalesce(array_length(u.backup_codes, 1), 0) AS backup_left, u.preferred_lang,
+      u.username_changed_at, u.journal_share_coach, u.ai_consent_at FROM users u LEFT JOIN forum_profiles f ON f.user_id = u.id WHERE u.id = $1`, [id]);
+  if (!m.rows[0]) return res.status(404).json({ error: "Üye bulunamadı." });
+  const [logins, failed, grants, orders, access, coaches, badges, friends] = await Promise.all([
+    pool.query(`SELECT ip_address, user_agent, created_at FROM login_history WHERE user_id = $1 ORDER BY created_at DESC LIMIT 5`, [id]),
+    pool.query(`SELECT count(*)::int AS n FROM audit_log WHERE action = 'login_failed' AND (actor_id = $1 OR target_id = $2) AND created_at > now() - interval '30 days'`, [id, id]),
+    pool.query(`SELECT g.id, g.source, g.kinds, g.starts_at, g.ends_at, g.note, g.payment_ref, g.created_at, g.revoked_at, g.ended_at, gu.full_name AS granted_by_name,
+        (g.revoked_at IS NULL AND g.ended_at IS NULL AND g.starts_at <= now() AND g.ends_at > now()) AS active
+        FROM coaching_grants g LEFT JOIN users gu ON gu.id = g.granted_by WHERE g.member_id = $1 ORDER BY g.created_at DESC LIMIT 20`, [id]),
+    pool.query(`SELECT id, order_number, package_key, weeks, status, subtotal, currency, created_at, paid_at, plans_due_at, delivery_status, delivered_at FROM orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 10`, [id]),
+    pool.query(`SELECT kind, granted_at FROM member_access WHERE member_id = $1 ORDER BY kind`, [id]),
+    pool.query(`SELECT c.coach_id, u.full_name FROM coach_clients c JOIN users u ON u.id = c.coach_id WHERE c.member_id = $1`, [id]),
+    pool.query(`SELECT count(*)::int AS n FROM forum_badges WHERE user_id = $1`, [id]).catch(() => ({ rows: [{ n: 0 }] })),
+    pool.query(`SELECT count(*)::int AS n FROM friendships WHERE (user_a = $1 OR user_b = $1) AND status = 'accepted'`, [id]).catch(() => ({ rows: [{ n: 0 }] })),
+  ]);
+  const r = m.rows[0], member = memberOut(r);
+  delete member.backup_left;
+  await logAudit(req.user.sub, "member_overview_view", "user", id, {}, ip(req));
+  res.json({
+    member,
+    security: { emailVerifiedAt: r.email_verified_at, totpEnabled: r.totp_enabled, method: r.two_factor_method, backupCodesLeft: r.backup_left, lang: r.preferred_lang,
+      failedLogins30d: failed.rows[0].n, logins: logins.rows.map((x) => ({ at: x.created_at, ip: maskIp(x.ip_address), device: deviceOf(x.user_agent) })) },
+    coaching: { access: access.rows, grants: grants.rows, orders: orders.rows, coaches: coaches.rows.map((c) => ({ id: c.coach_id, name: c.full_name })), journalShared: r.journal_share_coach, aiConsent: !!r.ai_consent_at },
+    forum: { badges: badges.rows[0].n, friends: friends.rows[0].n, usernameChangedAt: r.username_changed_at },
+  });
+});
+
+// v29: koçluk hizmeti ver (satın alma olmadan): ücretsiz / misafir / başka yoldan ödenmiş. Süre yöneticinin beyanıdır.
+const GRANT_SRC = ["free", "guest", "external"];
+adminRouter.post("/members/:id/coaching", requireAdmin, async (req, res) => {
+  if (!ID_RE.test(req.params.id)) return res.status(404).json({ error: "Üye bulunamadı." });
+  const b = req.body || {};
+  if (!GRANT_SRC.includes(b.source)) return bad(res, "Hizmet türünü seçin (ücretsiz, misafir veya harici ödeme).");
+  const kinds = normalizeKinds(b.kinds);
+  if (!kinds.length) return bad(res, "En az bir plan bölümü seçin.");
+  let ends = null;
+  if (b.weeks !== undefined && b.weeks !== null && b.weeks !== "") {
+    const w = Number(b.weeks);
+    if (!Number.isInteger(w) || w < 1 || w > 104) return bad(res, "Süre 1–104 hafta arasında olmalıdır.");
+    ends = new Date(Date.now() + w * 7 * 864e5);
+  } else if (typeof b.endsOn === "string" && DATE_RE.test(b.endsOn) && !Number.isNaN(Date.parse(b.endsOn))) {
+    ends = new Date(b.endsOn + "T23:59:59Z");
+    if (ends.getTime() <= Date.now()) return bad(res, "Bitiş tarihi bugünden sonra olmalıdır.");
+    if (ends.getTime() > Date.now() + 104 * 7 * 864e5) return bad(res, "Süre en fazla 2 yıl olabilir.");
+  } else return bad(res, "Hizmet süresini seçin (hafta ya da bitiş tarihi).");
+  const note = cleanText(b.note ?? "").slice(0, 300) || null, ref = b.source === "external" && b.paymentRef ? cleanText(b.paymentRef).slice(0, 80) || null : null;
+  const u = await pool.query(`SELECT id, role FROM users WHERE id = $1`, [req.params.id]);
+  if (!u.rows[0]) return res.status(404).json({ error: "Üye bulunamadı." });
+  if (u.rows[0].role !== "user") return res.status(409).json({ error: "Koçluk hizmeti yalnız üye hesaplarına verilebilir.", code: "not_member" });
+  const client = await pool.connect();
+  let g;
+  try {
+    await client.query("BEGIN");
+    g = (await client.query(`INSERT INTO coaching_grants (member_id, source, kinds, ends_at, note, payment_ref, granted_by) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id, source, kinds, starts_at, ends_at`,
+      [req.params.id, b.source, kinds, ends, note, ref, req.user.sub])).rows[0];
+    for (const k of kinds) await client.query(`INSERT INTO member_access (member_id, kind, granted_by) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, [req.params.id, k, req.user.sub]);
+    // uzmanı yoksa veren yönetici uzmanı olur (tek koç düzeni)
+    const has = await client.query(`SELECT 1 FROM coach_clients WHERE member_id = $1`, [req.params.id]);
+    if (!has.rows.length) await client.query(`INSERT INTO coach_clients (coach_id, member_id, delivery, created_by) VALUES ($1,$2,'online',$1) ON CONFLICT DO NOTHING`, [req.user.sub, req.params.id]);
+    await client.query(`INSERT INTO notifications (user_id, type, text) VALUES ($1, 'coaching', $2)`,
+      [req.params.id, `Koçluk hizmetiniz açıldı. Plan bölümleriniz panelinizde; hizmet ${ends.toISOString().slice(0, 10)} tarihine kadar geçerlidir.`]);
+    await client.query("COMMIT");
+  } catch (e) { await client.query("ROLLBACK").catch(() => {}); throw e; } finally { client.release(); }
+  emit(req.params.id, "notif", { kind: "coaching" });
+  await logAudit(req.user.sub, "coaching_grant", "user", req.params.id, { grantId: g.id, source: b.source, kinds, endsAt: g.ends_at, note, paymentRef: ref }, ip(req));
+  res.status(201).json(g);
+});
+adminRouter.delete("/members/:id/coaching/:gid", requireAdmin, async (req, res) => {
+  if (!ID_RE.test(req.params.id) || !ID_RE.test(req.params.gid)) return res.status(404).json({ error: "Kayıt bulunamadı." });
+  const client = await pool.connect();
+  let g, dropped = [];
+  try {
+    await client.query("BEGIN");
+    g = (await client.query(`UPDATE coaching_grants SET revoked_at = now(), revoked_by = $3 WHERE id = $1 AND member_id = $2 AND revoked_at IS NULL AND ended_at IS NULL RETURNING id, member_id, kinds`,
+      [req.params.gid, req.params.id, req.user.sub])).rows[0];
+    if (g) dropped = await dropGrantAccess(client, g);
+    await client.query("COMMIT");
+  } catch (e) { await client.query("ROLLBACK").catch(() => {}); throw e; } finally { client.release(); }
+  if (!g) return res.status(404).json({ error: "Etkin hizmet kaydı bulunamadı." });
+  await logAudit(req.user.sub, "coaching_grant_revoke", "user", req.params.id, { grantId: g.id, dropped }, ip(req));
+  res.json({ ok: true, dropped });
+});
+
+// v29: Google Authenticator'ı sıfırla (üye cihazını kaybettiyse). Yöneticinin kendi kodu ve gerekçe zorunlu; üyenin oturumları kapanır.
+adminRouter.post("/members/:id/reset-2fa", requireAdmin, async (req, res) => {
+  const t = await targetMember(req, res); if (!t) return;
+  if (t.role !== "user") return res.status(409).json({ error: "Uzman hesaplarında iki adımlı doğrulama zorunludur; sıfırlanamaz.", code: "staff" });
+  const reason = reasonOf(req.body); if (reason.length < 10) return bad(res, "Gerekçe en az 10 karakter olmalıdır.");
+  const token = String((req.body && req.body.token) || "").replace(/\s/g, "");
+  if (!/^\d{6}$/.test(token)) return bad(res, "Google Authenticator kodunuzu girin.", "totp_required");
+  const me = await pool.query(`SELECT totp_secret FROM users WHERE id = $1`, [req.user.sub]);
+  if (!me.rows[0] || !(await verifyTotpOnce(req.user.sub, token, me.rows[0].totp_secret))) return bad(res, "Google Authenticator kodu doğrulanamadı.", "wrong_code");
+  const { rows } = await pool.query(`UPDATE users SET two_factor_method = NULL, totp_enabled = false, totp_secret = NULL, backup_codes = NULL, totp_pending_secret = NULL, totp_pending_at = NULL,
+      totp_last_step = NULL, token_version = token_version + 1 WHERE id = $1 AND totp_enabled RETURNING id`, [t.id]);
+  if (!rows[0]) return res.status(409).json({ error: "Bu hesapta iki adımlı doğrulama zaten kapalı." });
+  await lockNotice(t.id, "İki adımlı doğrulamanız destek ekibi tarafından sıfırlandı. Hesap ayarlarınızdan yeniden kurmanızı öneririz.");
+  await logAudit(req.user.sub, "member_2fa_reset", "user", t.id, { reason }, ip(req));
+  res.json({ ok: true });
 });
 async function targetMember(req, res) {
   if (!ID_RE.test(req.params.id)) { res.status(404).json({ error: "Üye bulunamadı." }); return null; }
@@ -597,7 +712,9 @@ adminRouter.get("/orders", requireAdmin, async (req, res) => {
       WHERE ($1 = '' OR o.order_number ILIKE '%' || $1 || '%' OR o.buyer_name ILIKE '%' || $1 || '%' OR o.buyer_email ILIKE '%' || $1 || '%' OR u.username ILIKE '%' || $1 || '%')
         AND ($2::text IS NULL OR o.status = $2) AND ($3::text IS NULL OR o.delivery_status = $3)
         AND ($4::date IS NULL OR o.created_at >= $4::date) AND ($5::date IS NULL OR o.created_at < $5::date + 1)
-      ORDER BY o.created_at DESC LIMIT 300`, [q, status, delivery, from, to]);
+      ORDER BY (o.status = 'paid' AND o.delivery_status <> 'delivered') DESC,
+               CASE WHEN o.status = 'paid' AND o.delivery_status <> 'delivered' THEN o.plans_due_at END ASC NULLS LAST, o.created_at DESC LIMIT 300`, [q, status, delivery, from, to]);
+  res.setHeader("Cache-Control", "no-store");
   res.json(rows);
 });
 // Teslim durumu: bekliyor → hazırlanıyor → teslim edildi (yalnız ödenmiş siparişte). "Teslim edildi"de üyeye bildirim gider.
@@ -653,6 +770,7 @@ adminRouter.post("/orders/:id/approve", requireAdmin, async (req, res) => {
 });
 
 // ============ DESTEK TALEPLERİ (YALNIZ YÖNETİCİ) ============
+const TICKET_SLA_H = 8;
 adminRouter.get("/support/summary", requireAdmin, async (req, res) => {
   const { rows } = await pool.query(`SELECT (SELECT count(*) FROM tickets WHERE status = 'open')::int AS tickets`);
   res.json(rows[0]);
@@ -663,13 +781,19 @@ adminRouter.get("/tickets", requireAdmin, async (req, res) => {
   const subject = typeof req.query.subject === "string" && req.query.subject.length <= 60 ? req.query.subject : "";
   const from = DATE_RE.test(String(req.query.from || "")) ? req.query.from : null, to = DATE_RE.test(String(req.query.to || "")) ? req.query.to : null;
   const { rows } = await pool.query(
-    `SELECT t.id, t.ticket_number, t.title, t.subject, t.plan_kind, t.status, t.created_at, t.updated_at, t.closed_by, u.full_name, u.username, u.email, u.user_code
+    `SELECT t.id, t.ticket_number, t.title, t.subject, t.plan_kind, t.status, t.created_at, t.updated_at, t.closed_by, u.full_name, u.username, u.email, u.user_code,
+            CASE WHEN t.status = 'open' THEN coalesce((SELECT min(m.created_at) FROM ticket_messages m WHERE m.ticket_id = t.id AND m.from_role = 'user'
+                 AND m.created_at > coalesce((SELECT max(s.created_at) FROM ticket_messages s WHERE s.ticket_id = t.id AND s.from_role = 'support'), '-infinity')), t.created_at) END AS waiting_since
        FROM tickets t JOIN users u ON u.id = t.user_id
       WHERE ($1 = '' OR t.ticket_number ILIKE '%' || $1 || '%' OR t.title ILIKE '%' || $1 || '%' OR u.full_name ILIKE '%' || $1 || '%' OR u.username ILIKE '%' || $1 || '%' OR u.email ILIKE '%' || $1 || '%')
         AND ($2::text IS NULL OR t.status = $2) AND ($3 = '' OR t.subject = $3)
         AND ($4::date IS NULL OR t.created_at >= $4::date) AND ($5::date IS NULL OR t.created_at < $5::date + 1)
-      ORDER BY (t.status = 'open') DESC, t.updated_at DESC LIMIT 300`, [q, status, subject, from, to]);
-  res.json(rows);
+      ORDER BY (t.status = 'open') DESC, CASE WHEN t.status = 'open' THEN t.updated_at END ASC NULLS LAST, t.updated_at DESC LIMIT 300`, [q, status, subject, from, to]);
+  // v29: yanıt bekleyen talepte 8 saatlik yanıt süresi (bekleme başlangıcı: üyenin yanıtsız ilk mesajı); en az süresi kalan en üstte
+  const out = rows.map((t) => ({ ...t, reply_due_at: t.waiting_since ? new Date(new Date(t.waiting_since).getTime() + TICKET_SLA_H * 36e5).toISOString() : null }));
+  out.sort((a, b) => (a.reply_due_at ? 0 : 1) - (b.reply_due_at ? 0 : 1) || (a.reply_due_at && b.reply_due_at ? a.reply_due_at.localeCompare(b.reply_due_at) : 0));
+  res.setHeader("Cache-Control", "no-store");
+  res.json(out);
 });
 adminRouter.get("/tickets/:id", requireAdmin, async (req, res) => {
   if (!ID_RE.test(req.params.id)) return res.status(404).json({ error: "Destek talebi bulunamadı." });

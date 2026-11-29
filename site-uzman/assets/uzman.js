@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var AVF = window.AVF, h = AVF.h;
-  var me = null, view, tab = "uyeler", sel = null;
+  var me = null, view, tab = "uyeler", sel = null, hub = null, hubTab = "hesap", navCount = { orders: 0, tickets: 0 };
   var KINDS = Object.keys(AVF.KIND);
   var PKG = { starter: "Başlangıç Paketi", advanced: "İleri Seviye Program", competitor: "Yarışmacı Paketi" };
   var OSTATUS = { pending: "Ödeme bekleniyor", paid: "Ödendi", expired: "Süresi doldu", cancelled: "İptal edildi" };
@@ -33,10 +33,13 @@
 
   function frame(content) {
     // v25: koçluk üyeleri ile forum üyeleri ayrı listelenir; forum yönetimi (şikâyet, yasak, kategori, kayıt) panelin içinde
-    var tabs = [["uyeler", "users", me.role === "admin" ? "Koçluk Üyeleri" : "Üyeler"]];
-    if (me.role === "admin") tabs.push(["forum-uyeler", "award", "Forum Üyeleri"], ["siparisler", "tag", "Siparişler"], ["destek", "headset", "Destek Talepleri"], ["forum", "msg", "Forum Yönetimi"], ["analiz", "chart", "Ziyaret Analizi"], ["denetim", "list", "Denetim Kaydı"]);
+    // v29: tek üye listesi (koçluk ve forum üyeleri ayrımı yok); Forum Yönetimi, Denetim Kaydı'nın hemen üstünde
+    var tabs = [["uyeler", "users", "Üyeler"]];
+    if (me.role === "admin") tabs.push(["siparisler", "tag", "Siparişler"], ["destek", "headset", "Destek Talepleri"], ["analiz", "chart", "Ziyaret Analizi"], ["forum", "msg", "Forum Yönetimi"], ["denetim", "list", "Denetim Kaydı"]);
     var menu = h("nav", { class: "card menu", "aria-label": "Uzman menüsü" }, tabs.map(function (t) {
-      var b = h("a", { href: "#", onclick: function (e) { e.preventDefault(); tab = t[0]; sel = null; render(); } }, AVF.icon(t[1]), t[2]); if (t[0] === tab) b.setAttribute("aria-current", "page"); return b;
+      var b = h("a", { href: "#", onclick: function (e) { e.preventDefault(); tab = t[0]; sel = null; hub = null; render(); } }, AVF.icon(t[1]), t[2]), badge = t[0] === "siparisler" ? navCount.orders : t[0] === "destek" ? navCount.tickets : 0;
+      if (badge) b.appendChild(h("span", { class: "badge", "data-notr": "", text: badge > 9 ? "9+" : String(badge) }));
+      if (t[0] === tab) b.setAttribute("aria-current", "page"); return b;
     }));
     AVF.mount(view, h("section", { class: "hero pagehero" }, h("div", { class: "wrap" }, h("div", { class: "eyebrow", text: "Çalışma alanı" }), h("h1", { text: me.role === "admin" ? "Yönetici Paneli" : "Uzman Paneli" }),
       h("p", { text: me.name + " · " + (me.role === "admin" ? "Tam yetki" : "Yetkili olduğunuz türler: " + (me.kinds.length ? me.kinds.map(function (k) { return AVF.KIND[k].label; }).join(", ") : "henüz tanımlı değil")) }))),
@@ -49,7 +52,8 @@
     if (tab === "siparisler") return ordersView(c);
     if (tab === "destek") return supportView(c);
     if (tab === "forum") return forumView(c);
-    if (tab === "forum-uyeler") return forumMembersView(c);
+    if (tab === "forum-uyeler") { tab = "uyeler"; }
+    if (hub && me.role === "admin") return memberHub(c, hub);
     if (tab === "analiz") return visitsView(c);
     if (tab === "denetim") return auditView(c);
     if (sel) return memberView(c, sel);
@@ -94,7 +98,7 @@
   var SUBJECTS = ["Hesap ve Güvenlik Ayarları", "Teknik Sorunlar", "Ödeme Sorunları", "Plan ve Programım", "Revizasyon Ayı", "Diğer"];
   function supportView(c) {
     var body = h("div"), summary = h("p", { class: "hint", style: "margin:-6px 0 14px" });
-    AVF.mount(c, h("h2", { class: "ptitle" }, AVF.icon("headset"), " Destek talepleri"), summary, body);
+    AVF.mount(c, h("h2", { class: "ptitle" }, AVF.icon("headset"), " Destek talepleri"), summary, h("p", { class: "hint", style: "margin:-8px 0 14px", text: "Yanıt bekleyen her talep için 8 saatlik yanıt süresi işler (üyenin yanıtsız ilk mesajından itibaren); süresi en az kalan en üstte." }), body);
     api("GET", "/support/summary").then(function (s) { summary.textContent = "Yanıt bekleyen talep: " + s.tickets; }, function () {});
     return ticketsPane(body);
   }
@@ -132,6 +136,7 @@
         api("GET", "/tickets/" + t0.id).then(function (t) {
           var st = TST[t.status] || TST.open;
           AVF.mount(tb, h("div", { class: "row between", style: "gap:10px;flex-wrap:wrap" }, h("b", { "data-notr": "", text: t.ticket_number + " · " + t.title }), h("span", { class: st[1] }, AVF.icon(st[2]), st[0])),
+            t.status === "open" && t0.reply_due_at ? h("div", { class: "cd-box" }, countdown(t0.reply_due_at, 8), h("p", { class: "hint", text: "Yanıt süresi: 8 saat" })) : null,
             h("div", { class: "kv" },
               kv("id", "Ad Soyad", t.full_name), kv("user", "Kullanıcı adı", "@" + t.username), kv("mail", "E-posta", t.email), kv("list", "Konu", t.subject), t.plan_kind && AVF.KIND[t.plan_kind] ? kv(AVF.KIND[t.plan_kind].icon, "İlgili plan", AVF.t(AVF.KIND[t.plan_kind].label)) : null,
               kv("clock", "Gönderilme", AVF.fmtFull ? AVF.fmtFull(t.created_at) : AVF.fmtDateTime(t.created_at)), t.status === "closed" ? kv("check", "Çözüldü olarak işaretleyen", t.closed_by === "admin" ? "Destek ekibi" : "Üye") : null),
@@ -160,13 +165,15 @@
       api("GET", "/tickets" + (qs ? "?" + qs : "")).then(function (rows) {
         if (!rows.length) return AVF.mount(list, AVF.state("list", "Sonuç yok", "Filtrelere uyan destek talebi bulunamadı."));
         AVF.mount(list, h("div", { class: "card tbl-w" }, h("table", { class: "t stackm" },
-          h("thead", null, h("tr", null, ["Talep", "Ad Soyad", "Kullanıcı adı", "E-posta", "Gönderilme", "Durum", ""].map(function (x) { return h("th", { text: x }); }))),
+          h("thead", null, h("tr", null, ["Talep", "Ad Soyad", "Kullanıcı adı", "E-posta", "Gönderilme", "Yanıt süresi", "Durum", ""].map(function (x) { return h("th", { text: x }); }))),
           h("tbody", null, rows.map(function (t) {
             var st = TST[t.status] || TST.open;
             return h("tr", { class: "rowlink", tabindex: "0", onclick: function () { supSel = t; ticketsPane(box); }, onkeydown: function (e) { if (e.key === "Enter") { supSel = t; ticketsPane(box); } } },
               h("td", null, h("b", { "data-notr": "", text: t.ticket_number }), h("small", { class: "sub", "data-notr": "", text: t.title }), h("small", { class: "sub", text: t.subject + (t.plan_kind && AVF.KIND[t.plan_kind] ? " · " + AVF.t(AVF.KIND[t.plan_kind].label) : "") })),
               h("td", { "data-notr": "", text: t.full_name }), h("td", { "data-notr": "", text: "@" + t.username }), h("td", { "data-notr": "", text: t.email }),
-              h("td", { text: AVF.fmtDateTime(t.created_at) }), h("td", null, h("span", { class: st[1] }, AVF.icon(st[2]), st[0])), h("td", null, AVF.icon("chev", "chev")));
+              h("td", { "data-l": "Gönderilme" }, h("span", { class: "nw", text: AVF.fmtDate(t.created_at) }), h("small", { class: "sub", "data-notr": "", text: new Date(t.created_at).toLocaleTimeString(AVF.lang === "en" ? "en-GB" : "tr-TR") })),
+              h("td", { "data-l": "Yanıt süresi" }, t.reply_due_at ? countdown(t.reply_due_at, 8, true) : h("span", { class: "sub", text: "—" })),
+              h("td", null, h("span", { class: st[1] }, AVF.icon(st[2]), st[0])), h("td", null, AVF.icon("chev", "chev")));
           })))));
       }, function (e) { err(list, e); });
     }
@@ -178,8 +185,9 @@
     return h("span", { class: "em", "data-notr": "" }, h("span", { class: "em-u", text: i > 0 ? e.slice(0, i) : e }), i > 0 ? h("span", { class: "em-d", text: e.slice(i) }) : null);
   }
   function kv(icon, k, v) { return v === null || v === undefined || v === "" ? null : h("div", { class: "kv-i" }, AVF.icon(icon), h("span", { class: "k", text: k }), h("b", { "data-notr": "", text: String(v) })); }
-  function memberView(c, m) {
-    var head = h("div", { class: "row between", style: "margin-bottom:14px" }, h("div", null, h("h2", { class: "ptitle", style: "margin:0", text: m.full_name }), h("small", { style: "color:var(--muted)", text: m.user_code })),
+  function memberView(c, m, opt) {
+    opt = opt || {};
+    var head = opt.embedded ? null : h("div", { class: "row between", style: "margin-bottom:14px" }, h("div", null, h("h2", { class: "ptitle", style: "margin:0", text: m.full_name }), h("small", { style: "color:var(--muted)", text: m.user_code })),
       h("button", { class: "btn ghost sm", type: "button", onclick: function () { sel = null; render(); } }, AVF.icon("back", "bico"), "Üyelere dön"));
     var infoBox = h("div"), adminBox = h("div"), list = h("div", { class: "stack" }, AVF.skeleton(2)), box = h("div");
     AVF.mount(c, head, infoBox, adminBox, box, h("div", { class: "row between", style: "margin:18px 0 10px" }, h("h3", { text: "Planlar" }), newPlanBtn()), list);
@@ -301,6 +309,28 @@
     }, function (e) { AVF.mount(box, AVF.state("alert", "Yüklenemedi", AVF.errText(e))); });
   }
 
+  // ---------- v29: canlı geri sayım (sipariş teslimi 24 saat, destek yanıtı 8 saat) ----------
+  // Tüm sayaçlar tek bir saniyelik zamanlayıcıyla güncellenir; sayfadan kalkan sayaçlar kendiliğinden düşer.
+  var clocks = [], clockT = null;
+  function two(n) { return String(n).padStart(2, "0"); }
+  function paintClock(k) {
+    var ms = k.due - Date.now(), late = ms < 0, a = Math.abs(ms), hh = Math.floor(a / 36e5), mm = Math.floor(a % 36e5 / 6e4), ss = Math.floor(a % 6e4 / 1e3);
+    var txt = (hh >= 48 ? Math.floor(hh / 24) + AVF.t(" gün ") + two(hh % 24) : two(hh)) + ":" + two(mm) + ":" + two(ss);
+    k.t.textContent = txt; k.s.textContent = AVF.t(late ? "gecikti" : "kaldı");
+    var frac = Math.max(0, Math.min(1, ms / k.span));
+    k.bar.style.width = (late ? 100 : Math.round((1 - frac) * 100)) + "%";
+    var cls = "cd " + (late ? "late" : frac < 0.25 ? "soon" : "ok") + (k.sm ? " sm" : "");
+    if (k.el.className !== cls) k.el.className = cls;
+  }
+  function countdown(dueIso, totalH, sm) {
+    var t = h("b", { class: "cd-t", "data-notr": "" }), s0 = h("small", { class: "cd-s" }), bar = h("i"), el = h("span", { class: "cd", role: "timer", "aria-live": "off", title: AVF.fmtFull ? AVF.fmtFull(dueIso) : AVF.fmtDateTime(dueIso) },
+      AVF.icon("clock"), h("span", { class: "cd-v" }, t, s0), h("span", { class: "cd-bar", "aria-hidden": "true" }, bar));
+    var k = { el: el, t: t, s: s0, bar: bar, due: Date.parse(dueIso), span: totalH * 36e5, sm: !!sm };
+    paintClock(k); clocks.push(k);
+    if (!clockT) clockT = setInterval(function () { clocks = clocks.filter(function (x) { return x.el.isConnected; }); clocks.forEach(paintClock); if (!clocks.length) { clearInterval(clockT); clockT = null; } }, 1000);
+    return el;
+  }
+
   // ---------- teslim bekleyen planlar (ödenmiş, "Teslim edildi" işaretlenmemiş) ----------
   function dueLeft(iso) {
     var ms = Date.parse(iso) - Date.now(), hrs = Math.round(Math.abs(ms) / 36e5);
@@ -319,7 +349,7 @@
           var t = dueLeft(r.plans_due_at), st = DST[r.delivery_status] || DST.waiting;
           return h("button", { type: "button", class: "due-i " + t.cls, disabled: r.member_id ? null : "", onclick: function () { openMember(r.member_id); } },
             h("span", { class: "due-m" }, h("b", { "data-notr": "", text: r.member_name || "Silinmiş üye" }), h("small", { "data-notr": "", text: [r.order_number, pkgText(r), st[0], "Yayınlanan plan: " + r.plans_published].join(" · ") })),
-            h("span", { class: "due-t" }, h("b", { text: t.text }), h("small", { text: AVF.fmtDateTime(r.plans_due_at) })));
+            h("span", { class: "due-t" }, countdown(r.plans_due_at, 24, true), h("small", { text: AVF.fmtDateTime(r.plans_due_at) })));
         })));
     }, function () {});
     return box;
@@ -365,8 +395,14 @@
     var slot = pf.querySelector(".pinfo");
     api("GET", "/clients/" + m.id + "/profile").then(function (P) {
       if (!P) return AVF.mount(slot, h("p", { class: "hint", text: "Üye henüz kişisel bilgi paylaşmadı (isteğe bağlıdır)." }));
-      var items = [["Boy (cm)", P.height_cm], ["Kilo (kg)", P.weight_kg], ["Kol çevresi (cm)", P.arm_cm], ["Omuz genişliği (cm)", P.shoulder_cm], ["Bel çevresi (cm)", P.waist_cm], ["Boyun çevresi (cm)", P.neck_cm], ["Günlük öğün", P.meals_per_day], ["Cinsiyet", P.gender === "female" ? "Kadın" : P.gender === "male" ? "Erkek" : P.gender === "unspecified" ? "Belirtmek istemiyor" : ""], ["Yaş", P.birth_date ? (function (d) { var n = new Date(), a = n.getFullYear() - d[0]; if (n.getMonth() + 1 < d[1] || (n.getMonth() + 1 === d[1] && n.getDate() < d[2])) a--; return a; })(P.birth_date.split("-").map(Number)) : P.birth_year ? new Date().getFullYear() - P.birth_year : ""], ["Çalışma saati", AVF.workText ? AVF.workText(P.work_hours, P.work_schedule, P.work_note) : P.work_hours], ["Günlük adım aralığı", String(P.steps_range || "").replace("-", "–")], ["Meslek", P.occupation], ["Günlük adım", P.daily_steps], ["Haftalık antrenman günü", P.training_days], ["Kan grubu", P.blood_type]].filter(function (x) { return x[1] !== null && x[1] !== undefined && x[1] !== ""; });
-      AVF.mount(slot, h("ul", { class: "ticks" }, items.map(function (x) { return h("li", null, h("b", { text: x[0] + ": " }), h("span", { "data-notr": "", text: String(x[1]) })); })),
+      var age = P.birth_date ? (function (d) { var n = new Date(), a = n.getFullYear() - d[0]; if (n.getMonth() + 1 < d[1] || (n.getMonth() + 1 === d[1] && n.getDate() < d[2])) a--; return a; })(P.birth_date.split("-").map(Number)) : P.birth_year ? new Date().getFullYear() - P.birth_year : "";
+      // v29: her bilgi simgesiyle (boy, kilo, kol çevresi …) — göz gezdirerek okunur
+      var items = [["ruler", "Boy", P.height_cm, "cm"], ["scale", "Kilo", P.weight_kg, "kg"], ["m_arm", "Kol çevresi", P.arm_cm, "cm"], ["m_chest", "Omuz genişliği", P.shoulder_cm, "cm"], ["m_waist", "Bel çevresi", P.waist_cm, "cm"], ["ruler", "Boyun çevresi", P.neck_cm, "cm"],
+        [P.gender === "female" ? "female" : P.gender === "male" ? "male" : "user", "Cinsiyet", P.gender === "female" ? AVF.t("Kadın") : P.gender === "male" ? AVF.t("Erkek") : P.gender === "unspecified" ? AVF.t("Belirtmek istemiyor") : "", ""],
+        ["calendar", "Yaş", age, ""], ["drop", "Kan grubu", P.blood_type, ""], ["apple", "Günlük öğün", P.meals_per_day, ""], ["dumb", "Haftalık antrenman günü", P.training_days, ""],
+        ["steps", "Günlük adım aralığı", String(P.steps_range || "").replace("-", "–"), ""], ["steps", "Günlük adım", P.daily_steps, ""], ["building", "Meslek", P.occupation, ""],
+        ["clock", "Çalışma saati", AVF.workText ? AVF.workText(P.work_hours, P.work_schedule, P.work_note) : P.work_hours, ""]].filter(function (x) { return x[2] !== null && x[2] !== undefined && x[2] !== ""; });
+      AVF.mount(slot, h("div", { class: "pinf-g" }, items.map(function (x) { return h("div", { class: "pinf" + (x[1] === "Çalışma saati" || x[1] === "Meslek" ? " wide" : "") }, h("span", { class: "tile sm" }, AVF.icon(x[0])), h("span", { class: "pinf-t" }, h("small", { text: x[1] }), h("b", { "data-notr": "", text: String(x[2]) + (x[3] ? " " + x[3] : "") }))); })),
         P.goal ? h("p", null, h("b", { text: "Hedef: " }), h("span", { "data-notr": "", text: P.goal })) : null,
         P.health_notes ? h("p", null, h("b", { text: "Sağlık / sakatlık notları: " }), h("span", { "data-notr": "", text: P.health_notes })) : null,
         h("div", { class: "pfiles" }),
@@ -386,50 +422,194 @@
   var ROLES = { user: "Üye", coach: "Uzman", admin: "Yönetici" };
   var forumLevels = null;
   function membersAdminView(c) {
-    var list = h("div"), count = h("span", { class: "hint" });
+    var list = h("div"), count = h("span", { class: "hint" }), pager = h("nav", { class: "mpager", "aria-label": "Sayfalar" }), page = 1;
     var bar = filterBar([
       { key: "q", type: "search", label: "Ara", icon: "users", placeholder: "Ad soyad, kullanıcı adı, e-posta, üye kodu" },
-      { key: "segment", type: "select", label: "Kapsam", icon: "notes", options: [["coaching", "Koçluk üyeleri"], ["", "Tüm hesaplar"]] },
-      { key: "state", type: "select", label: "Durum", icon: "shield", options: [["", "Tümü"], ["active", "Aktif"], ["blocked", "Engelli"], ["banned", "Süreli yasaklı"], ["locked", "Kilitli"]] },
+      { key: "segment", type: "select", label: "Kapsam", icon: "notes", options: [["", "Tüm üyeler"], ["coaching", "Koçluk üyeleri"], ["forum", "Forum üyeleri"]] },
+      { key: "state", type: "select", label: "Hesap durumu", icon: "shield", options: [["", "Tümü"], ["active", "Aktif"], ["blocked", "Engelli"], ["banned", "Süreli yasaklı"], ["locked", "Kilitli"]] },
+      { key: "forumBan", type: "select", label: "Forum durumu", icon: "lock", options: [["", "Tümü"], ["any", "Uzaklaştırılmış"], ["temp", "Süreli uzaklaştırma"], ["permanent", "Kalıcı uzaklaştırma"]] },
       { key: "verified", type: "select", label: "Doğrulama", icon: "mail", options: [["", "Tümü"], ["yes", "Doğrulanmış"], ["no", "Doğrulanmamış"]] },
       { key: "totp", type: "select", label: "Google Auth", icon: "key", options: [["", "Tümü"], ["on", "Açık"], ["off", "Kapalı"]] },
       { key: "role", type: "select", label: "Yetki", icon: "cog", options: [["", "Tümü"], ["user", "Üye"], ["coach", "Uzman"], ["admin", "Yönetici"]] },
-      { key: "sort", type: "select", label: "Sırala", icon: "list", options: [["new", "En yeni kayıt"], ["old", "En eski kayıt"], ["name", "Ada göre"], ["reports", "En çok şikâyet"]] }], load);
-    AVF.mount(c, duePanel(), h("div", { class: "row between", style: "margin-bottom:12px" }, h("h2", { class: "ptitle", style: "margin:0" }, AVF.icon("users"), " Koçluk Üyeleri"), count),
-      h("p", { class: "hint", style: "margin:-4px 0 12px", text: "Paketi, plan erişimi ya da koç ataması olan üyeler. Forumdaki etkinlik ve forum yasakları Forum Üyeleri bölümündedir." }), bar, list);
+      { key: "sort", type: "select", label: "Sırala", icon: "list", options: [["new", "En yeni kayıt"], ["old", "En eski kayıt"], ["name", "Ada göre"], ["seen", "Forumda son görülen"], ["posts", "En çok forum içeriği"], ["reports", "En çok şikâyet"]] }], function () { page = 1; load(); });
+    AVF.mount(c, duePanel(), h("div", { class: "row between", style: "margin-bottom:12px" }, h("h2", { class: "ptitle", style: "margin:0" }, AVF.icon("users"), " Üyeler"), count),
+      h("p", { class: "hint", style: "margin:-4px 0 12px", text: "Tüm hesaplar tek listede. Bir üyeye tıklayınca hesap ve güvenlik, koçluk (paket, verilen hizmet, planlar) ve forum etkinliği aynı sayfada açılır." }), bar, list, pager);
     if (!forumLevels) api("GET", "/forum/levels").then(function (l) { forumLevels = l; }, function () {});
-    function load(v) {
-      v = v || bar.values; AVF.mount(list, AVF.skeleton(3));
-      var qs = Object.keys(v).filter(function (k) { return v[k]; }).map(function (k) { return k + "=" + encodeURIComponent(v[k]); }).join("&");
-      api("GET", "/members" + (qs ? "?" + qs : "")).then(function (rows) {
-        count.textContent = rows.length + " kayıt";
-        if (!rows.length) return AVF.mount(list, AVF.state("users", "Sonuç yok", v.segment === "coaching" ? "Koçluk üyesi bulunamadı. Ödemesi onaylanan ya da plan erişimi verilen üyeler burada görünür." : "Filtrelere uyan üye bulunamadı."));
-        AVF.mount(list, h("div", { class: "card tbl-w" }, h("table", { class: "t stackm mtab" },
-          h("thead", null, h("tr", null, ["Ad Soyad · Kullanıcı adı", "E-posta", "Kayıt", "Doğrulama · Google Auth", "Koçluk", "Durum", ""].map(function (x) { return h("th", { text: x }); }))),
-          h("tbody", null, rows.map(function (m) { return memberRow(m); })))));
+    function load() {
+      var v = bar.values; AVF.mount(list, AVF.skeleton(3)); AVF.mount(pager, null);
+      var o = Object.assign({}, v, { paged: "1", page: String(page) });
+      var qs = Object.keys(o).filter(function (k) { return o[k]; }).map(function (k) { return k + "=" + encodeURIComponent(o[k]); }).join("&");
+      api("GET", "/members?" + qs).then(function (r) {
+        page = r.page; count.textContent = r.total + " üye" + (r.pages > 1 ? " · sayfa " + r.page + " / " + r.pages : "");
+        if (!r.rows.length) return AVF.mount(list, AVF.state("users", "Sonuç yok", "Filtrelere uyan üye bulunamadı."));
+        AVF.mount(list, h("div", { class: "card tbl-w" }, h("table", { class: "t stackm mtab mall" },
+          h("thead", null, h("tr", null, ["Üye", "Kayıt", "Güvenlik", "Koçluk", "Forum", "Durum", ""].map(function (x) { return h("th", { text: x }); }))),
+          h("tbody", null, r.rows.map(memberRow)))));
+        paintPager(r);
       }, function (e) { err(list, e); });
     }
+    function paintPager(r) {
+      if (r.pages < 2) return AVF.mount(pager, null);
+      function pb(n, label, dis, cur) { return h("button", { type: "button", class: "pg-b" + (cur ? " on" : ""), disabled: dis ? "" : null, "aria-current": cur ? "page" : null, "aria-label": label ? AVF.t(label) : AVF.t("Sayfa") + " " + n, onclick: function () { page = n; load(); window.scrollTo({ top: list.getBoundingClientRect().top + window.scrollY - 90, behavior: "smooth" }); } }, label ? AVF.icon(label === "Önceki sayfa" ? "back" : "arrow") : String(n)); }
+      var nums = [], from = Math.max(1, r.page - 2), to = Math.min(r.pages, from + 4); from = Math.max(1, to - 4);
+      if (from > 1) nums.push(pb(1), from > 2 ? h("span", { class: "pg-gap", text: "…" }) : null);
+      for (var i = from; i <= to; i++) nums.push(pb(i, null, false, i === r.page));
+      if (to < r.pages) nums.push(to < r.pages - 1 ? h("span", { class: "pg-gap", text: "…" }) : null, pb(r.pages));
+      AVF.mount(pager, pb(r.page - 1, "Önceki sayfa", r.page <= 1), nums, pb(r.page + 1, "Sonraki sayfa", r.page >= r.pages));
+    }
     function memberRow(m) {
-      var st = STATE[m.state] || STATE.active, detail = h("tr", { class: "mdet", hidden: "" }, h("td", { colspan: "7" }));
-      var row = h("tr", null,
-        h("td", { "data-l": "Ad Soyad · Kullanıcı adı" }, h("b", { "data-notr": "", text: m.full_name }), h("small", { class: "sub", "data-notr": "", text: "@" + m.username + " · " + m.user_code }), m.role !== "user" ? h("span", { class: "chip lime", text: ROLES[m.role] }) : null),
-        h("td", { "data-l": "E-posta", class: "emc", title: m.email }, emailCell(m.email)),
-        h("td", { "data-l": "Kayıt" }, h("span", { class: "nw", text: AVF.fmtDate(m.created_at) }), h("small", { class: "sub", text: new Date(m.created_at).toLocaleTimeString(AVF.lang === "en" ? "en-GB" : "tr-TR", { hour: "2-digit", minute: "2-digit" }) })),
-        h("td", { "data-l": "Doğrulama · Google Auth" }, yesNo(m.verified, "Doğrulandı", "Doğrulanmadı"), h("br"), yesNo(m.totp_enabled, "Google Auth açık", "Google Auth kapalı")),
-        h("td", { "data-l": "Koçluk" }, m.coaching ? h("span", { class: "chip lime" }, AVF.icon("notes"), h("span", { text: "Koçluk üyesi" })) : h("span", { class: "sub", text: m.role === "user" ? "Paket yok" : "—" }),
-          m.forum_joined ? h("small", { class: "sub", text: "Forumda da üye · " + m.forumLevel.name }) : null),
-        h("td", { "data-l": "Durum" }, h("span", { class: st[1] }, AVF.icon(st[2]), st[0]), m.state === "banned" && m.locked_until ? h("small", { class: "sub", text: "Bitiş: " + AVF.fmtDateTime(m.locked_until) }) : null,
-          unbanBtn(m, load)),
-        h("td", { class: "mact" }, m.role === "user" ? h("button", { class: "btn sm", type: "button", onclick: function (e) {
-          var b = e.currentTarget; AVF.busy(b, true, "Açılıyor…");
-          api("GET", "/clients?id=" + m.id).then(function (rows) { var r = rows.filter(function (x) { return x.id === m.id; })[0]; AVF.busy(b, false); if (r) { sel = r; render(); window.scrollTo(0, 0); } else AVF.toast("Üye bulunamadı."); }, function (er) { AVF.busy(b, false); AVF.toast(AVF.errText(er)); });
-        } }, AVF.icon("notes", "bico"), "Planlar") : null, h("button", { class: "btn ghost sm", type: "button", "aria-expanded": "false", onclick: function (e) {
-          var open = detail.hidden; detail.hidden = !open; e.currentTarget.setAttribute("aria-expanded", String(open));
-          if (open) manage(detail.firstChild, m, "coaching", load);
-        } }, AVF.icon("cog", "bico"), "Yönet")));
-      return [row, detail];
+      var st = STATE[m.state] || STATE.active;
+      function open() { hub = m.id; hubTab = "hesap"; render(); window.scrollTo(0, 0); }
+      return h("tr", { class: "rowlink", tabindex: "0", onclick: function (e) { if (!e.target.closest("button")) open(); }, onkeydown: function (e) { if (e.key === "Enter" && e.target === e.currentTarget) open(); } },
+        h("td", { "data-l": "Üye" }, h("b", { "data-notr": "", text: m.full_name }), h("small", { class: "sub", "data-notr": "", text: "@" + m.username + " · " + m.user_code }), h("small", { class: "sub em1", "data-notr": "", text: m.email }),
+          m.role !== "user" ? h("span", { class: "chip lime", text: ROLES[m.role] }) : m.forum_role === "moderator" ? h("span", { class: "chip lime", text: "Moderatör" }) : null),
+        h("td", { "data-l": "Kayıt" }, h("span", { class: "nw", text: AVF.fmtDate(m.created_at) }), h("small", { class: "sub", text: AVF.fmtTime(m.created_at) })),
+        h("td", { "data-l": "Güvenlik" }, yesNo(m.verified, "E-posta doğrulandı", "E-posta doğrulanmadı"), h("br"), yesNo(m.totp_enabled, "Google Auth açık", "Google Auth kapalı")),
+        h("td", { "data-l": "Koçluk" }, coachCell(m)),
+        h("td", { "data-l": "Forum" }, m.forum_joined ? [h("span", { class: "lvl" }, AVF.icon("award"), h("span", { text: m.forumLevel.name })),
+          h("span", { class: "fstats" }, h("span", { title: AVF.t("Konu") }, AVF.icon("file"), String(m.topics)), h("span", { title: AVF.t("Mesaj") }, AVF.icon("chat"), String(m.posts)), m.reports_received ? h("span", { title: AVF.t("Alınan şikâyet") }, AVF.icon("flag"), String(m.reports_received)) : null),
+          m.forum_ban ? fbanChip(m) : null] : h("span", { class: "sub", text: "Foruma katılmadı" })),
+        h("td", { "data-l": "Durum" }, h("span", { class: st[1] }, AVF.icon(st[2]), st[0]), m.state === "banned" && m.locked_until ? h("small", { class: "sub", text: "Bitiş: " + AVF.fmtDateTime(m.locked_until) }) : null, unbanBtn(m, load)),
+        h("td", { class: "mact" }, h("button", { class: "btn sm", type: "button", onclick: open }, AVF.icon("id", "bico"), "Ayrıntı")));
     }
     load();
+  }
+  var GSRC = { free: ["Ücretsiz", "spark"], guest: ["Misafir", "users"], external: ["Harici ödeme", "card"] };
+  function coachCell(m) {
+    if (m.role !== "user") return h("span", { class: "sub", text: "—" });
+    var out = [];
+    if (m.package) out.push(h("span", { class: "chip lime" }, AVF.icon("tag"), h("span", { text: PKG[m.package.package_key] || m.package.package_key })));
+    if (m.grant_active) { var g = GSRC[m.grant_active.source] || GSRC.free; out.push(h("span", { class: "chip" }, AVF.icon(g[1]), h("span", { text: g[0] })), h("small", { class: "sub", text: AVF.t("Bitiş") + ": " + AVF.fmtDate(m.grant_active.ends_at) })); }
+    if (!out.length) out.push(m.coaching ? h("span", { class: "chip" }, AVF.icon("notes"), h("span", { text: "Koçluk üyesi" })) : h("span", { class: "sub", text: "Koçluk yok" }));
+    return out;
+  }
+
+  // ---------- v29: ÜYE AYRINTISI — hesap ve güvenlik, koçluk, forum tek sayfada ----------
+  var HUB_TABS = [["hesap", "shield", "Hesap ve güvenlik"], ["kocluk", "notes", "Koçluk"], ["forum", "msg", "Forum"]];
+  function memberHub(c, id) {
+    var back = h("button", { class: "btn ghost sm", type: "button", onclick: function () { hub = null; render(); } }, AVF.icon("back", "bico"), "Üyelere dön");
+    AVF.mount(c, back, AVF.skeleton(3));
+    function reload() { memberHub(c, id); }
+    api("GET", "/members/" + id + "/overview").then(function (d) {
+      var m = d.member, S = d.security, st = STATE[m.state] || STATE.active, last = S.logins[0];
+      var head = h("section", { class: "card hub-h" }, h("span", { class: "hub-av" }, AVF.icon("user")),
+        h("div", { class: "hub-id" }, h("h2", { "data-notr": "", text: m.full_name }), h("p", null, h("span", { "data-notr": "", text: "@" + m.username + " · " + m.user_code }),
+          h("span", { class: "chip lime", text: ROLES[m.role] }), h("span", { class: st[1] }, AVF.icon(st[2]), st[0]), m.forum_ban ? fbanChip(m) : null)),
+        h("div", { class: "hub-tiles" },
+          tile("calendar", "Kayıt", AVF.fmtDate(m.created_at)), tile("out", "Son giriş", last ? AVF.fmtDateTime(last.at) : "—"),
+          tile("key", "Google Auth", S.totpEnabled ? "Açık" : "Kapalı", S.totpEnabled ? "ok" : "no"), tile("notes", "Koçluk", coachState(m, d), m.coaching ? "ok" : ""),
+          tile("award", "Forum", m.forum_joined ? m.forumLevel.name : "Katılmadı")));
+      var tabsEl = h("div", { class: "ftabs hub-tabs", role: "tablist", "aria-label": "Üye ayrıntısı bölümleri" }), body = h("div", { class: "hub-b" });
+      function paintTabs() {
+        AVF.mount(tabsEl, HUB_TABS.map(function (t) {
+          var on = t[0] === hubTab;
+          return h("button", { type: "button", role: "tab", class: "ftab" + (on ? " on" : ""), "aria-selected": String(on), onclick: function () { hubTab = t[0]; paintTabs(); show(); } }, AVF.icon(t[1]), h("span", { text: t[2] }));
+        }));
+      }
+      function show() {
+        if (hubTab === "kocluk") return coachingPane(body, m, d, reload);
+        if (hubTab === "forum") return forumPane(body, m, d, reload);
+        return accountPane(body, m, d, reload);
+      }
+      AVF.mount(c, back, head, tabsEl, body); paintTabs(); show();
+    }, function (e) { AVF.mount(c, back, AVF.state("alert", "Üye yüklenemedi", AVF.errText(e), h("button", { class: "btn", type: "button", onclick: reload }, "Tekrar dene"))); });
+  }
+  function tile(icon, label, val, cls) { return h("div", { class: "hub-t" + (cls ? " " + cls : "") }, AVF.icon(icon), h("small", { text: label }), h("b", { text: val })); }
+  function coachState(m, d) {
+    if (m.role !== "user") return "—";
+    if (m.grant_active) return (GSRC[m.grant_active.source] || GSRC.free)[0];
+    if (m.package) return PKG[m.package.package_key] || "Paket";
+    return d.coaching.access.length ? "Erişim var" : "Yok";
+  }
+  function accountPane(box, m, d, reload) {
+    var S = d.security, cell = h("div");
+    AVF.mount(box,
+      h("div", { class: "hub-g" },
+        h("section", { class: "card hub-s" }, h("h3", null, AVF.icon("id"), h("span", { text: "Hesap bilgileri" })), h("div", { class: "kv" },
+          kv("id", "Ad Soyad", m.full_name), kv("user", "Kullanıcı adı", "@" + m.username), kv("mail", "E-posta", m.email), kv("tag", "Üye kodu", m.user_code),
+          kv("calendar", "Kayıt", AVF.fmtFull ? AVF.fmtFull(m.created_at) : AVF.fmtDateTime(m.created_at)), kv("cog", "Yetki", AVF.t(ROLES[m.role])), kv("globe", "Dil", S.lang === "en" ? "English" : "Türkçe"))),
+        h("section", { class: "card hub-s" }, h("h3", null, AVF.icon("shield"), h("span", { text: "Güvenlik ve doğrulama" })),
+          h("ul", { class: "hub-sec" },
+            h("li", { class: S.emailVerifiedAt ? "ok" : "no" }, AVF.icon(S.emailVerifiedAt ? "check" : "x"), h("span", null, h("b", { text: "E-posta doğrulaması" }), h("small", { text: S.emailVerifiedAt ? AVF.t("Doğrulandı") + " · " + AVF.fmtDateTime(S.emailVerifiedAt) : "Doğrulanmadı" }))),
+            h("li", { class: S.totpEnabled ? "ok" : "no" }, AVF.icon(S.totpEnabled ? "check" : "x"), h("span", null, h("b", { text: "Google Authenticator (iki adımlı doğrulama)" }), h("small", { text: S.totpEnabled ? AVF.t("Açık") + " · " + AVF.t("kalan yedek kod") + ": " + S.backupCodesLeft : "Kapalı" }))),
+            h("li", { class: S.failedLogins30d ? "warn" : "ok" }, AVF.icon(S.failedLogins30d ? "alert" : "check"), h("span", null, h("b", { text: "Başarısız giriş denemesi (son 30 gün)" }), h("small", { "data-notr": "", text: String(S.failedLogins30d) })))),
+          h("h4", { class: "hub-sub", text: "Son girişler" }),
+          S.logins.length ? h("ul", { class: "hub-log" }, S.logins.map(function (l) { return h("li", null, AVF.icon("out"), h("span", { "data-notr": "", text: AVF.fmtFull ? AVF.fmtFull(l.at) : AVF.fmtDateTime(l.at) }), h("small", { "data-notr": "", text: l.device + (l.ip ? " · " + l.ip : "") })); }))
+            : h("p", { class: "hint", text: "Kayıtlı giriş yok." }))),
+      h("h3", { class: "hub-sh", text: "Hesap işlemleri" }), cell);
+    manage(cell, m, "account", reload);
+  }
+  function coachingPane(box, m, d, reload) {
+    if (m.role !== "user") return AVF.mount(box, AVF.state("notes", "Koçluk yalnız üye hesaplarında", "Bu hesap " + AVF.t(ROLES[m.role]).toLocaleLowerCase("tr") + " hesabıdır."));
+    var C = d.coaching, eb = h("div"), act = C.grants.filter(function (g) { return g.active; });
+    // hizmet ver
+    var src = "free", srcSeg = h("div", { class: "fseg gsrc", role: "radiogroup", "aria-label": "Hizmet türü" });
+    function paintSrc() { AVF.mount(srcSeg, Object.keys(GSRC).map(function (k) { return h("button", { type: "button", role: "radio", class: k === src ? "on" : "", "aria-checked": String(k === src), onclick: function () { src = k; paintSrc(); refBox.hidden = k !== "external"; } }, AVF.icon(GSRC[k][1]), h("span", { text: GSRC[k][0] })); })); }
+    var kchk = KINDS.map(function (k) { return h("label", { class: "check kchk" }, h("input", { type: "checkbox", checked: ["nutrition", "training", "supplement", "notes"].indexOf(k) >= 0, "data-k": k }), AVF.icon(AVF.KIND[k].icon), h("span", { text: AVF.KIND[k].label })); });
+    var weeks = h("select", { class: "inp", "aria-label": "Süre" }, [1, 2, 4, 8, 12, 16, 24, 52].map(function (w) { return h("option", { value: String(w), text: w + " hafta", selected: w === 4 }); }).concat([h("option", { value: "date", text: "Bitiş tarihi seç…" })]));
+    var tmr = new Date(Date.now() + 864e5), minD = tmr.getFullYear() + "-" + String(tmr.getMonth() + 1).padStart(2, "0") + "-" + String(tmr.getDate()).padStart(2, "0");
+    var endD = AVF.input("date", { min: minD, "aria-label": "Bitiş tarihi" }), endBox = h("div", { hidden: "" }, AVF.field("Bitiş tarihi", endD, { optional: true }));
+    var endTxt = h("p", { class: "hint gend" });
+    function paintEnd() { endBox.hidden = weeks.value !== "date"; var t = weeks.value === "date" ? (endD.value ? new Date(endD.value + "T23:59:59") : null) : new Date(Date.now() + Number(weeks.value) * 7 * 864e5); endTxt.textContent = t ? AVF.t("Hizmetin bitişi") + ": " + AVF.fmtDate(t.toISOString()) : ""; }
+    weeks.addEventListener("change", paintEnd); endD.addEventListener("change", paintEnd);
+    var note = AVF.input("text", { maxlength: "300", placeholder: "Not (isteğe bağlı; ör. kampanya, tanıdık, deneme)" }), ref = AVF.input("text", { maxlength: "80", placeholder: "Ödeme referansı / açıklaması (isteğe bağlı)" });
+    var refBox = h("div", { hidden: "" }, AVF.field("Ödeme bilgisi", ref, { optional: true }));
+    var gb = h("button", { class: "btn", type: "button", onclick: function () {
+      AVF.mount(eb, null);
+      var kinds = kchk.map(function (l) { return l.firstChild; }).filter(function (i) { return i.checked; }).map(function (i) { return i.getAttribute("data-k"); });
+      if (!kinds.length) return err(eb, { data: { error: "En az bir plan bölümü seçin." } });
+      if (weeks.value === "date" && !endD.value) return err(eb, { data: { error: "Bitiş tarihini seçin." } });
+      var body = { source: src, kinds: kinds, note: note.value.trim() || undefined, paymentRef: src === "external" ? ref.value.trim() || undefined : undefined };
+      if (weeks.value === "date") body.endsOn = endD.value; else body.weeks = Number(weeks.value);
+      AVF.confirmDialog({ icon: "spark", title: "Koçluk hizmeti verilsin mi?", text: m.full_name + " · " + GSRC[src][0] + " · " + endTxt.textContent, confirm: "Hizmeti ver", cancel: "Vazgeç" }).then(function (y) {
+        if (!y) return; AVF.busy(gb, true, "Kaydediliyor…");
+        api("POST", "/members/" + m.id + "/coaching", body).then(function () { AVF.toast(AVF.t("Koçluk hizmeti verildi; üyeye bildirim gitti.")); reload(); }, function (e) { AVF.busy(gb, false); err(eb, e); });
+      });
+    } }, AVF.icon("spark", "bico"), "Koçluk hizmeti ver");
+    paintSrc(); paintEnd();
+    var grantSec = h("section", { class: "card hub-s" }, h("h3", null, AVF.icon("spark"), h("span", { text: "Koçluk hizmeti ver" })),
+      h("p", { class: "hint", text: "Üye sistemden satın almamış olsa da hizmeti açabilirsiniz (ücretsiz, misafir ya da başka yoldan ödenmiş). Süre dolunca hizmet kendiliğinden kapanır; etkin paketi olan üyenin erişimi korunur." }),
+      h("p", { class: "fs-subh", text: "Hizmet türü" }), srcSeg, h("p", { class: "fs-subh", text: "Açılacak plan bölümleri" }), h("div", { class: "kgrid" }, kchk),
+      h("div", { class: "row", style: "gap:12px;align-items:flex-end;flex-wrap:wrap" }, h("div", { style: "flex:1;min-width:180px" }, AVF.field("Süre", weeks, { optional: true })), h("div", { style: "flex:1;min-width:180px" }, endBox)), endTxt,
+      refBox, AVF.field("Not", note, { optional: true }), eb, h("div", { class: "row" }, gb));
+    // hizmet geçmişi
+    var hist = h("section", { class: "card hub-s" }, h("h3", null, AVF.icon("list"), h("span", { text: "Verilen hizmetler" })),
+      C.grants.length ? h("ul", { class: "glist" }, C.grants.map(function (g) {
+        var s0 = GSRC[g.source] || GSRC.free, state = g.active ? ["Etkin", "chip lime"] : g.revoked_at ? ["Geri alındı", "chip mute"] : ["Süresi doldu", "chip mute"];
+        return h("li", { class: g.active ? "on" : "" }, h("span", { class: "tile sm" }, AVF.icon(s0[1])),
+          h("div", { class: "gl-t" }, h("b", null, h("span", { text: s0[0] }), h("span", { class: state[1], text: state[0] })),
+            h("small", { "data-notr": "", text: AVF.fmtDate(g.starts_at) + " → " + AVF.fmtDate(g.ends_at) + " · " + g.kinds.map(function (k) { return AVF.t(AVF.KIND[k] ? AVF.KIND[k].label : k); }).join(", ") }),
+            g.note || g.payment_ref ? h("small", { "data-notr": "", text: [g.note, g.payment_ref].filter(Boolean).join(" · ") }) : null,
+            h("small", { text: AVF.t("Veren") + ": " + (g.granted_by_name || "—") })),
+          g.active ? h("button", { class: "btn ghost sm", type: "button", onclick: function () {
+            AVF.confirmDialog({ icon: "x", danger: true, title: "Hizmet geri alınsın mı?", text: "Bu hizmete bağlı plan bölümleri üyenin panelinden kalkar (etkin paketi varsa korunur). Planlar silinmez.", confirm: "Geri al", cancel: "Vazgeç" }).then(function (y) {
+              if (y) api("DELETE", "/members/" + m.id + "/coaching/" + g.id).then(function () { AVF.toast(AVF.t("Hizmet geri alındı.")); reload(); }, function (e) { AVF.toast(AVF.errText(e), "err"); });
+            });
+          } }, AVF.icon("x", "bico"), "Geri al") : null);
+      })) : h("p", { class: "hint", text: "Bu üyeye henüz elle hizmet verilmedi." }),
+      C.orders.length ? [h("h4", { class: "hub-sub", text: "Siparişler" }), h("ul", { class: "glist" }, C.orders.map(function (o) {
+        return h("li", null, h("span", { class: "tile sm" }, AVF.icon("tag")), h("div", { class: "gl-t" }, h("b", null, h("span", { "data-notr": "", text: o.order_number }), h("span", { class: o.status === "paid" ? "chip lime" : "chip mute", text: OSTATUS[o.status] || o.status })),
+          h("small", { "data-notr": "", text: pkgText(o) + " · " + (AVF.fmtFull ? AVF.fmtFull(o.created_at) : AVF.fmtDateTime(o.created_at)) })));
+      }))] : null);
+    var plansBox = h("div");
+    AVF.mount(box, act.length ? h("div", { class: "note ok", role: "status" }, AVF.icon("check", "bico"), h("span", { text: AVF.t("Etkin hizmet") + ": " + GSRC[act[0].source][0] + " · " + AVF.t("bitiş") + " " + AVF.fmtDate(act[0].ends_at) })) : null,
+      h("div", { class: "hub-g" }, grantSec, hist), h("h3", { class: "hub-sh", text: "Planlar, kişisel bilgiler ve erişim" }), plansBox);
+    AVF.mount(plansBox, AVF.skeleton(2));
+    api("GET", "/clients?id=" + m.id).then(function (rows) { var r = rows.filter(function (x) { return x.id === m.id; })[0]; if (r) memberView(plansBox, r, { embedded: true }); else AVF.mount(plansBox, null); }, function (e) { err(plansBox, e); });
+  }
+  function forumPane(box, m, d, reload) {
+    var cont = h("div"), cell = h("div");
+    var F = d.forum;
+    AVF.mount(box,
+      m.forum_joined ? h("div", { class: "hub-fs" },
+        tile("award", "Seviye", m.forumLevel.name + (m.forumLevel.manual ? " (" + AVF.t("elle") + ")" : "")),
+        tile("file", "Konu", String(m.topics)), tile("chat", "Mesaj", String(m.posts)), tile("like", "Beğeni", String(m.likes)), tile("dislike", "Beğenmeme", String(m.dislikes)),
+        tile("flag", "Şikâyet (haklı)", m.reports_received + " (" + m.reports_upheld + ")", m.reports_upheld ? "no" : ""), tile("star", "Rozet", String(F.badges)), tile("users", "Arkadaş", String(F.friends)),
+        tile("calendar", "Katılım", m.forum_since ? AVF.fmtDate(m.forum_since) : "—"), tile("pulse", "Son görülme", m.forum_seen ? AVF.fmtDateTime(m.forum_seen) : "—"))
+        : h("div", { class: "note", role: "status" }, AVF.icon("lock", "bico"), h("span", { text: "Bu üye forum kurallarını henüz onaylamadı (foruma katılmadı). Forum ayarları yine de aşağıdan yönetilebilir." })),
+      h("h3", { class: "hub-sh", text: "Forum yönetimi" }), cell, h("h3", { class: "hub-sh", text: "Forum içerikleri" }), cont);
+    manage(cell, m, "forum", reload);
+    if (m.forum_joined) forumContent(cont, m); else AVF.mount(cont, h("p", { class: "hint", text: "İçerik yok." }));
   }
   /** Üye yönetimi — scope: "coaching" (yetki, hesap engeli/yasağı, silme) ya da "forum" (seviye, forum yasağı, forum kimliği, hesap engeli/yasağı). */
   function manage(cell, m, scope, load) {
@@ -503,10 +683,22 @@
             f.avatar_id || f.signature || f.sig_image_id || socs.length ? [freason, h("div", { class: "row" }, f.avatar_id ? rmItem("avatar", "Avatarı") : null, f.signature ? rmItem("signature", "İmzayı") : null, f.sig_image_id ? rmItem("sig", "İmza görselini") : null, socs.length ? rmItem("socials", "Bağlantıları") : null)] : null);
         }, function (e2) { err(fidBox, e2); });
       }
-      paintFid();
+      if (scope === "forum") paintFid();
       var fidSec = msec("image", "Forum kimliği", "Avatar, imza ve bağlantılar herkese açıktır. Müstehcen, siyasi/ideolojik veya reklam içerenleri gerekçe yazarak kaldırın.", [fidBox]);
-      AVF.mount(cell, h("div", { class: "mman" }, eb, h("div", { class: "mgrid" }, scope === "forum" ? [forumSec, forumBanSec(m, load, eb), fidSec, stateSec] : [roleSec, stateSec, permaSec])));
+      AVF.mount(cell, h("div", { class: "mman" }, eb, h("div", { class: "mgrid" }, scope === "forum" ? [forumSec, forumBanSec(m, load, eb), fidSec] : scope === "account" ? [roleSec, stateSec, tfaSec(m, load, eb), permaSec] : [roleSec, stateSec, permaSec])));
     }
+  /** v29: üye Authenticator cihazını kaybettiyse iki adımlı doğrulamayı sıfırla (yöneticinin kodu + gerekçe). */
+  function tfaSec(m, load, eb) {
+    if (m.role !== "user") return msec("key", "İki adımlı doğrulama", "Uzman ve yönetici hesaplarında zorunludur; sıfırlanamaz.", [h("p", { class: "hint", text: m.totp_enabled ? "Açık" : "Kapalı" })]);
+    if (!m.totp_enabled) return msec("key", "İki adımlı doğrulama", "Üyenin Google Authenticator'ı kapalı. Üye hesap ayarlarından kendisi açabilir.", [h("p", { class: "hint", text: "Sıfırlanacak bir kurulum yok." })]);
+    var why = AVF.input("text", { maxlength: "300", placeholder: "Gerekçe (en az 10 karakter; ör. telefonunu kaybetti, kimliği doğrulandı)" }), code = AVF.codeInput({ "aria-label": "Google Authenticator kodunuz" });
+    return msec("key", "İki adımlı doğrulamayı sıfırla", "Yalnız üyenin kimliğini doğruladıktan sonra kullanın (ör. telefonunu kaybetti). Üyenin tüm oturumları kapanır ve bildirim alır; üye yeniden kurabilir.", [why, AVF.field("Google Authenticator kodunuz", code, { optional: true }),
+      h("button", { class: "btn ghost sm", type: "button", onclick: function () {
+        AVF.confirmDialog({ icon: "key", danger: true, title: "İki adımlı doğrulama sıfırlansın mı?", text: "@" + m.username + " · " + AVF.t("oturumları kapanır"), confirm: "Sıfırla", cancel: "Vazgeç" }).then(function (y) {
+          if (y) api("POST", "/members/" + m.id + "/reset-2fa", { reason: why.value.trim(), token: code.value }).then(function () { AVF.toast(AVF.t("İki adımlı doğrulama sıfırlandı.")); load(); }, function (e) { err(eb, e); });
+        });
+      } }, AVF.icon("refresh", "bico"), "Sıfırla")]);
+  }
   /** Tek tıkla hesap engeli / süreli yasak / kilit kaldırma (onay penceresiyle) — koçluk ve forum listelerinde ortak. */
   function unbanBtn(m, load) {
     if (m.state === "active") return null;
@@ -529,7 +721,7 @@
       { key: "status", type: "select", label: "Ödeme", icon: "card", options: [["", "Tümü"], ["pending", "Ödeme bekleniyor"], ["paid", "Ödendi"], ["expired", "Süresi doldu"], ["cancelled", "İptal"]] },
       { key: "delivery", type: "select", label: "Teslim", icon: "check", options: [["", "Tümü"], ["waiting", "Bekliyor"], ["preparing", "Hazırlanıyor"], ["delivered", "Teslim edildi"]] },
       { key: "from", type: "date", label: "Başlangıç", icon: "calendar" }, { key: "to", type: "date", label: "Bitiş", icon: "calendar" }], load);
-    AVF.mount(c, h("h2", { class: "ptitle" }, AVF.icon("tag"), " Siparişler"), bar, list);
+    AVF.mount(c, h("h2", { class: "ptitle" }, AVF.icon("tag"), " Siparişler"), h("p", { class: "hint", style: "margin:-6px 0 12px", text: "Teslim bekleyen siparişler en üstte; teslim süresi en az kalan (veya geçmiş) ilk sırada. Sayaç ödeme onayından itibaren 24 saattir." }), bar, list);
     function load(v) {
       v = v || bar.values; AVF.mount(list, AVF.skeleton(3));
       var qs = Object.keys(v).filter(function (k) { return v[k]; }).map(function (k) { return k + "=" + encodeURIComponent(v[k]); }).join("&");
@@ -545,12 +737,14 @@
       var kchk = KINDS.map(function (k) { return h("label", { class: "check", style: "margin:2px 0" }, h("input", { type: "checkbox", checked: defKinds.indexOf(k) >= 0, "data-k": k }), AVF.icon(AVF.KIND[k].icon), AVF.KIND[k].label); });
       var dsel = h("select", { class: "inp", "aria-label": "Teslim durumu", disabled: o.status !== "paid" }, Object.keys(DST).map(function (k) { return h("option", { value: k, text: DST[k][0], selected: o.delivery_status === k }); }));
       var ds = DST[o.delivery_status] || DST.waiting;
-      return AVF.accordion({ icon: "tag", title: o.order_number + " · " + (OSTATUS[o.status] || o.status) + (o.status === "paid" ? " · " + ds[0] : ""), sub: [o.member_name || o.buyer_name, o.username ? "@" + o.username : "", AVF.fmtDateTime(o.created_at)].filter(Boolean).join(" · "), content: [
+      var openDel = o.status === "paid" && o.delivery_status !== "delivered" && o.plans_due_at;
+      var acc = AVF.accordion({ icon: "tag", title: o.order_number + " · " + (OSTATUS[o.status] || o.status) + (o.status === "paid" ? " · " + ds[0] : ""), sub: [o.member_name || o.buyer_name, o.username ? "@" + o.username : "", AVF.fmtDateTime(o.created_at)].filter(Boolean).join(" · "), content: [
+        openDel ? h("div", { class: "cd-box" }, countdown(o.plans_due_at, 24), h("p", { class: "hint", text: "Ödeme onayından itibaren 24 saat içinde planlar teslim edilmelidir. Teslim zamanı: " + (AVF.fmtFull ? AVF.fmtFull(o.plans_due_at) : AVF.fmtDateTime(o.plans_due_at)) })) : null,
         h("div", { class: "kv" }, kv("id", "Ad Soyad", o.member_name || o.buyer_name), kv("user", "Kullanıcı adı", o.username ? "@" + o.username : "—"), kv("mail", "E-posta", o.buyer_email),
-          kv("clock", "Sipariş zamanı", AVF.fmtFull ? AVF.fmtFull(o.created_at) : AVF.fmtDateTime(o.created_at)), kv("list", "Paket", pkgText(o)),
-          kv("coin", "Tutar", AVF.moneyC ? AVF.moneyC(o.subtotal, o.currency) : money(o.subtotal) + " " + o.currency), o.paid_at ? kv("card", "Ödeme", AVF.fmtDateTime(o.paid_at)) : null,
-          o.plans_due_at ? kv("calendar", "Plan teslim tarihi", AVF.fmtDate(o.plans_due_at)) : null, o.status === "paid" ? kv("check", "Yayınlanan plan", o.plans_published) : null,
-          o.delivered_at ? kv("check", "Teslim edildi", AVF.fmtDateTime(o.delivered_at)) : null, o.payment_ref ? kv("tag", "Ödeme referansı", o.payment_ref) : null),
+          kv("clock", "Sipariş zamanı", AVF.fmtFull ? AVF.fmtFull(o.created_at) : AVF.fmtDateTime(o.created_at)), kv("list", "Paket", pkgText(o)), o.paid_at ? kv("card", "Ödeme zamanı", AVF.fmtFull ? AVF.fmtFull(o.paid_at) : AVF.fmtDateTime(o.paid_at)) : null,
+          kv("coin", "Tutar", AVF.moneyC ? AVF.moneyC(o.subtotal, o.currency) : money(o.subtotal) + " " + o.currency), 
+          o.plans_due_at ? kv("calendar", "Plan teslim zamanı", AVF.fmtFull ? AVF.fmtFull(o.plans_due_at) : AVF.fmtDateTime(o.plans_due_at)) : null, o.status === "paid" ? kv("check", "Yayınlanan plan", o.plans_published) : null,
+          o.delivered_at ? kv("check", "Teslim edildi", AVF.fmtFull ? AVF.fmtFull(o.delivered_at) : AVF.fmtDateTime(o.delivered_at)) : null, o.payment_ref ? kv("tag", "Ödeme referansı", o.payment_ref) : null),
         o.status === "paid" ? msec("check", "Paketin teslim durumu", "“Teslim edildi” seçildiğinde üyeye bildirim gider.", [h("div", { class: "row", style: "gap:8px" }, dsel,
           h("button", { class: "btn sm", type: "button", onclick: function () { api("PATCH", "/orders/" + o.id + "/delivery", { status: dsel.value }).then(function () { AVF.toast("Teslim durumu güncellendi."); load(); }, function (e) { err(eb, e); }); } }, AVF.icon("save", "bico"), "Kaydet"))]) : null,
         canApprove ? msec("card", "Elle ödeme onayı", "Elle onay yalnız doğrulanmış ödemeler (ör. havale) için kullanılmalıdır; gerekçe denetim kaydına yazılır. Aşağıda üyenin panelinde açılacak plan bölümlerini seçin.", [
@@ -561,6 +755,9 @@
               if (y) api("POST", "/orders/" + o.id + "/approve", { reason: reason.value, paymentRef: tx.value.trim() || undefined, kinds: kinds }).then(function () { AVF.toast("Sipariş onaylandı."); load(); }, function (e) { err(eb, e); });
             });
           } }, AVF.icon("check", "bico"), "Elle onayla")]) : null, eb] });
+      // kapalıyken de görünsün: başlık satırında küçük sayaç
+      if (openDel) { var hd = acc.querySelector("button"); if (hd) hd.insertBefore(countdown(o.plans_due_at, 24, true), hd.lastChild); }
+      return acc;
     }
     load();
   }
@@ -624,52 +821,6 @@
     }
     paint();
   }
-  function forumMembersView(c) {
-    var list = h("div"), count = h("span", { class: "hint" });
-    var bar = filterBar([
-      { key: "q", type: "search", label: "Ara", icon: "users", placeholder: "Ad soyad, kullanıcı adı, e-posta, üye kodu" },
-      { key: "forumBan", type: "select", label: "Forum durumu", icon: "lock", options: [["", "Tümü"], ["any", "Uzaklaştırılmış"], ["temp", "Süreli uzaklaştırma"], ["permanent", "Kalıcı uzaklaştırma"]] },
-      { key: "state", type: "select", label: "Hesap", icon: "shield", options: [["", "Tümü"], ["active", "Aktif"], ["blocked", "Engelli"], ["banned", "Süreli yasaklı"], ["locked", "Kilitli"]] },
-      { key: "sort", type: "select", label: "Sırala", icon: "list", options: [["seen", "Son görülen"], ["posts", "En çok içerik"], ["reports", "En çok şikâyet"], ["new", "En yeni kayıt"], ["name", "Ada göre"]] }], load);
-    AVF.mount(c, h("div", { class: "row between", style: "margin-bottom:12px" }, h("h2", { class: "ptitle", style: "margin:0" }, AVF.icon("award"), " Forum Üyeleri"), count),
-      h("p", { class: "hint", style: "margin:-4px 0 12px", text: "Forum kurallarını onaylayıp foruma giren üyeler. “İçerikler” ile üyenin tüm konu ve mesajlarını burada görüp kaldırabilirsiniz; forum yasağı ve hesap engeli “Yönet” altındadır." }), bar, list);
-    if (!forumLevels) api("GET", "/forum/levels").then(function (l) { forumLevels = l; }, function () {});
-    function load(v) {
-      v = v || bar.values; AVF.mount(list, AVF.skeleton(3));
-      var o = Object.assign({ segment: "forum" }, v);
-      var qs = Object.keys(o).filter(function (k) { return o[k]; }).map(function (k) { return k + "=" + encodeURIComponent(o[k]); }).join("&");
-      api("GET", "/members?" + qs).then(function (rows) {
-        count.textContent = rows.length + " kayıt";
-        if (!rows.length) return AVF.mount(list, AVF.state("award", "Sonuç yok", "Filtrelere uyan forum üyesi bulunamadı."));
-        AVF.mount(list, h("div", { class: "card tbl-w" }, h("table", { class: "t stackm mtab" },
-          h("thead", null, h("tr", null, ["Üye", "Seviye", "İçerik", "Etkileşim", "Forum durumu", "Hesap", ""].map(function (x) { return h("th", { text: x }); }))),
-          h("tbody", null, rows.map(row)))));
-      }, function (e) { err(list, e); });
-    }
-    function row(m) {
-      var st = STATE[m.state] || STATE.active, detail = h("tr", { class: "mdet", hidden: "" }, h("td", { colspan: "7" })), open = null, bC, bM;
-      function toggle(which, btn) {
-        var same = open === which && !detail.hidden;
-        [bC, bM].forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
-        if (same) { detail.hidden = true; open = null; return; }
-        detail.hidden = false; open = which; btn.setAttribute("aria-expanded", "true");
-        if (which === "c") forumContent(detail.firstChild, m); else manage(detail.firstChild, m, "forum", load);
-      }
-      bC = h("button", { class: "btn sm", type: "button", "aria-expanded": "false", onclick: function (e) { toggle("c", e.currentTarget); } }, AVF.icon("file", "bico"), "İçerikler");
-      bM = h("button", { class: "btn ghost sm", type: "button", "aria-expanded": "false", onclick: function (e) { toggle("m", e.currentTarget); } }, AVF.icon("cog", "bico"), "Yönet");
-      return [h("tr", null,
-        h("td", { "data-l": "Üye" }, h("b", { "data-notr": "", text: m.full_name }), h("small", { class: "sub", "data-notr": "", text: "@" + m.username + " · " + m.user_code }), m.forum_role === "moderator" ? h("span", { class: "chip lime", text: "Moderatör" }) : m.role !== "user" ? h("span", { class: "chip lime", text: ROLES[m.role] }) : null),
-        h("td", { "data-l": "Seviye" }, h("span", { class: "lvl" }, AVF.icon("award"), h("span", { text: m.forumLevel.name })), m.forumLevel.manual ? h("small", { class: "sub", text: "elle verildi" }) : null,
-          h("small", { class: "sub", text: (m.forum_since ? "Katılım: " + AVF.fmtDate(m.forum_since) : "") + (m.forum_seen ? " · Son görülme: " + AVF.fmtDateTime(m.forum_seen) : "") })),
-        h("td", { "data-l": "İçerik" }, h("span", { class: "fstats" }, h("span", { title: "Konu" }, AVF.icon("file"), String(m.topics)), h("span", { title: "Mesaj" }, AVF.icon("chat"), String(m.posts)))),
-        h("td", { "data-l": "Etkileşim" }, h("span", { class: "fstats" }, h("span", { title: "Beğeni" }, AVF.icon("like"), String(m.likes)), h("span", { title: "Beğenmeme" }, AVF.icon("dislike"), String(m.dislikes)), h("span", { title: "Alınan şikâyet (haklı bulunan)" }, AVF.icon("flag"), m.reports_received + " (" + m.reports_upheld + ")"))),
-        h("td", { "data-l": "Forum durumu" }, fbanChip(m)),
-        h("td", { "data-l": "Hesap" }, h("span", { class: st[1] }, AVF.icon(st[2]), st[0]), m.state === "banned" && m.locked_until ? h("small", { class: "sub", text: "Bitiş: " + AVF.fmtDateTime(m.locked_until) }) : null, unbanBtn(m, load)),
-        h("td", { class: "mact" }, bC, bM)), detail];
-    }
-    load();
-  }
-
   // ---------- yönetici: FORUM YÖNETİMİ — şikâyet kuyruğu, yasaklar, kategoriler ve ayarlar, moderasyon kaydı, ölçümler (hepsi bu sayfada) ----------
   var FTABS = [["sikayet", "flag", "Şikâyet kuyruğu"], ["yasak", "lock", "Forum yasakları"], ["kategori", "cog", "Kategoriler ve ayarlar"], ["kayit", "list", "Moderasyon kaydı"], ["olcum", "chart", "Ölçümler"]], ftab = "sikayet", REASONS = null;
   function forumView(c) {
@@ -955,7 +1106,14 @@
   function boot() {
     shell();
     AVF.mount(view, h("div", { class: "wrap section" }, AVF.skeleton(3)));
-    api("GET", "/me").then(function (r) { me = r; render(); }, function (e) {
+    api("GET", "/me").then(function (r) {
+      me = r;
+      if (me.role !== "admin") return render();
+      // menü sayaçları: teslim bekleyen sipariş ve yanıt bekleyen destek talebi
+      Promise.all([api("GET", "/due-plans").catch(function () { return []; }), api("GET", "/support/summary").catch(function () { return { tickets: 0 }; })]).then(function (x) {
+        navCount = { orders: x[0].length, tickets: x[1].tickets || 0 }; render();
+      });
+    }, function (e) {
       var d = e.data || {};
       AVF.mount(view, h("div", { class: "wrap section" }, d.requiresTotpSetup
         ? AVF.state("shield", "Google Authenticator kurulumu gerekli", "Uzman ve yönetici paneli için iki adımlı doğrulama zorunludur. Hesap ayarlarından etkinleştirip tekrar deneyin.", h("a", { class: "btn", href: "/panel/hesap" }, "Hesap ayarlarına git"))

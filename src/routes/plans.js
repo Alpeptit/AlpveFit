@@ -22,10 +22,11 @@ plansRouter.get("/plan-catalog", requireAuth, (req, res) => { res.setHeader("Cac
 
 plansRouter.get("/plans/overview", requireAuth, async (req, res) => {
   const uid = req.user.sub;
-  const [acc, cnt, svc] = await Promise.all([
+  const [acc, cnt, svc, gr] = await Promise.all([
     pool.query(`SELECT kind FROM member_access WHERE member_id = $1`, [uid]),
     pool.query(`SELECT p.kind, count(*)::int AS n, max(p.published_at) AS last_at FROM plans p WHERE ${VISIBLE} GROUP BY p.kind`, [uid]),
     pool.query(`SELECT c.delivery, u.full_name AS coach_name FROM coach_clients c JOIN users u ON u.id = c.coach_id WHERE c.member_id = $1 ORDER BY c.created_at`, [uid]),
+    pool.query(`SELECT ends_at FROM coaching_grants WHERE member_id = $1 AND revoked_at IS NULL AND ended_at IS NULL AND starts_at <= now() AND ends_at > now() ORDER BY ends_at DESC LIMIT 1`, [uid]),
   ]);
   const granted = new Set(acc.rows.map((r) => r.kind));
   const counts = Object.fromEntries(cnt.rows.map((r) => [r.kind, r]));
@@ -33,6 +34,7 @@ plansRouter.get("/plans/overview", requireAuth, async (req, res) => {
     kinds: PLAN_KINDS.filter((k) => granted.has(k)).map((k) => ({ kind: k, label: KIND_LABELS[k], count: counts[k]?.n || 0, lastPublishedAt: counts[k]?.last_at || null })),
     coaches: svc.rows.map((r) => ({ name: r.coach_name, delivery: r.delivery })),
     assistant: granted.size > 0 && aiConfig().enabled,   // v25: koçluk asistanı yalnız koçluk üyelerine
+    service: gr.rows[0] ? { endsAt: gr.rows[0].ends_at } : null,   // v29: yöneticinin tanımladığı koçluk hizmeti (kaynağı üyeye gösterilmez)
   });
 });
 
