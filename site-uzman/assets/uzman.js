@@ -236,7 +236,18 @@
       var dirty = false, saveT = null, restored = readDraft();
       var kind = h("select", { class: "inp", id: "k" + Date.now(), disabled: !!p }, avail.map(function (k) { return h("option", { value: k, text: AVF.KIND[k].label, selected: p && p.kind === k }); }));
       var title = AVF.input("text", { maxlength: "140", value: p ? p.title : "", placeholder: "Plan başlığı" });
-      var s = AVF.input("date", { value: p && p.starts_on ? String(p.starts_on).slice(0, 10) : "" }), e2 = AVF.input("date", { value: p && p.ends_on ? String(p.ends_on).slice(0, 10) : "" });
+      // v29: önce başlangıç tarihi seçilir (bugün ve sonrası — cihazın yerel takvimine göre); bitiş, başlangıçtan önce olamaz
+      var nowD = new Date(), today = nowD.getFullYear() + "-" + String(nowD.getMonth() + 1).padStart(2, "0") + "-" + String(nowD.getDate()).padStart(2, "0");
+      var s0 = p && p.starts_on ? String(p.starts_on).slice(0, 10) : "", e0 = p && p.ends_on ? String(p.ends_on).slice(0, 10) : "";
+      var s = AVF.input("date", { value: s0, min: s0 && s0 < today ? s0 : today, "aria-label": "Başlangıç" }), e2 = AVF.input("date", { value: e0, min: s0 || today, disabled: s0 ? null : "", "aria-label": "Bitiş" });
+      var dHint = h("small", { class: "hint pl-dh" });
+      function paintDates() {
+        e2.disabled = !s.value; e2.min = s.value || today;
+        if (e2.value && s.value && e2.value < s.value) { e2.value = ""; }
+        dHint.textContent = !s.value ? AVF.t("Önce başlangıç tarihini seçin; ardından bitiş tarihi açılır.") : AVF.t("Bitiş tarihi başlangıçtan önce olamaz.") + " " + AVF.t("Bugün") + ": " + AVF.fmtDate(today + "T12:00:00");
+      }
+      s.addEventListener("change", paintDates); paintDates();
+      var profP = api("GET", "/clients/" + m.id + "/profile").catch(function () { return null; });
       var body = h("textarea", { class: "inp", id: "b" + Date.now(), maxlength: "20000", placeholder: "Ek açıklama (isteğe bağlı; siz yazarsınız, sistem içerik üretmez)" }); body.value = p ? p.body : "";
       var ebox = h("div"), rbox = h("div"), btn = h("button", { class: "btn", type: "submit" }, AVF.icon("save", "bico"), "Kaydet"), bld = h("div", { class: "pl-bld" }, AVF.skeleton(2)), ed = null, initData = p ? p.data : null;
       function snapshot() { return { at: Date.now(), kind: kind.value, title: title.value, body: body.value, s: s.value, e: e2.value, data: ed ? ed.get() : null }; }
@@ -245,8 +256,8 @@
         saveT = setTimeout(function () { try { localStorage.setItem(dkey, JSON.stringify(snapshot())); } catch (e) {} }, 400);
       }
       function build(data) {
-        AVF.planCatalog(true).then(function () {
-          ed = AVF.planEditor(kind.value, data !== undefined ? data : (p && p.kind === kind.value ? initData : null), touch);
+        Promise.all([AVF.planCatalog(true), profP]).then(function (rr) {
+          ed = AVF.planEditor(kind.value, data !== undefined ? data : (p && p.kind === kind.value ? initData : null), touch, { profile: rr[1] || null });
           AVF.mount(bld, h("h4", { class: "pl-bh" }, AVF.icon(AVF.KIND[kind.value].icon), AVF.KIND[kind.value].label + " oluşturucu"), ed);
         }, function (er) { ed = null; AVF.mount(bld, h("div", { class: "note err", role: "alert", text: "Plan kataloğu yüklenemedi: " + AVF.errText(er) })); });
       }
@@ -258,13 +269,17 @@
       if (restored) {
         AVF.mount(rbox, h("div", { class: "note warn", role: "status" }, AVF.icon("refresh", "bico"), h("span", { text: "Bu plan için kaydedilmemiş bir çalışmanız var (" + AVF.fmtDateTime(new Date(restored.at).toISOString()) + ")." }),
           h("button", { class: "btn sm", type: "button", onclick: function () {
-            kind.value = restored.kind || kind.value; title.value = restored.title || ""; body.value = restored.body || ""; s.value = restored.s || ""; e2.value = restored.e || "";
+            kind.value = restored.kind || kind.value; title.value = restored.title || ""; body.value = restored.body || ""; s.value = restored.s || ""; e2.value = restored.e || ""; paintDates();
             build(restored.data); dirty = true; AVF.mount(rbox, null); AVF.toast(AVF.t("Kaydedilmemiş çalışma geri yüklendi."));
           } }, "Geri yükle"), h("button", { class: "btn ghost sm", type: "button", onclick: function () { clearDraft(); AVF.mount(rbox, null); } }, "Yok say")));
       }
       AVF.mount(box, h("form", { class: "card pl-form", novalidate: true, onsubmit: function (ev) {
         ev.preventDefault(); AVF.mount(ebox, null);
         if (!title.value.trim()) { title.focus(); return err(ebox, { data: { error: "Plan başlığı gerekli." } }); }
+        if (e2.value && !s.value) { s.focus(); return err(ebox, { data: { error: "Önce başlangıç tarihini seçin." } }); }
+        if (s.value && e2.value && e2.value < s.value) { e2.focus(); return err(ebox, { data: { error: "Bitiş tarihi başlangıç tarihinden önce olamaz." } }); }
+        if (!p && s.value && s.value < today) { s.focus(); return err(ebox, { data: { error: "Başlangıç tarihi bugünden önce olamaz." } }); }
+        if (ed && ed.validate && ed.validate().length) return err(ebox, { data: { error: "Planda düzeltilmesi gereken alanlar var (yukarıda kırmızı ile gösterildi)." } });
         AVF.busy(btn, true, "Kaydediliyor…");
         var pl = { title: title.value.trim(), body: body.value, startsOn: s.value || null, endsOn: e2.value || null };
         if (ed) pl.data = ed.get();
@@ -277,7 +292,7 @@
       } }, h("h3", { style: "margin-bottom:12px", text: p ? "Planı düzenle" : "Yeni plan" }), rbox,
         h("p", { class: "hint", text: "Kaydettiğinizde plan üyenin panelinde hemen güncellenir. Art arda yaptığınız değişiklikler için üyeye tek bir e-posta gider." }),
         AVF.field("Tür", kind, { optional: true }), AVF.field("Başlık", title, { optional: true }),
-        h("div", { class: "row" }, h("div", { style: "flex:1;min-width:150px" }, AVF.field("Başlangıç", s, { optional: true })), h("div", { style: "flex:1;min-width:150px" }, AVF.field("Bitiş", e2, { optional: true }))),
+        h("div", { class: "row" }, h("div", { style: "flex:1;min-width:150px" }, AVF.field("Başlangıç", s, { optional: true, icon: "calendar" })), h("div", { style: "flex:1;min-width:150px" }, AVF.field("Bitiş", e2, { optional: true, icon: "calendar" }))), dHint,
         bld, AVF.field("Ek açıklama", body, { optional: true, icon: "notes" }), ebox,
         h("div", { class: "row pl-actions" }, btn, h("button", { class: "btn ghost", type: "button", onclick: function () { if (dirty && !window.confirm(AVF.t("Kaydedilmemiş değişiklikler silinsin mi?"))) return; clearDraft(); close(); } }, "Vazgeç"))));
       build(); box.scrollIntoView({ block: "start", behavior: "smooth" }); setTimeout(function () { title.focus({ preventScroll: true }); }, 250);

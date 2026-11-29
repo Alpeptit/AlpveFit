@@ -139,6 +139,9 @@ adminRouter.post("/plans", async (req, res) => {
   if (!acc.rows.length) return res.status(409).json({ error: `Üyenin "${KIND_LABELS[kind]}" için erişim izni yok. Önce yönetici erişim izni vermelidir.`, code: "no_access" });
   const v = validatePlanFields(req.body);
   if (v.error) return bad(res, v.error);
+  // v29: yeni planın başlangıcı geçmişte olamaz (saat dilimi farkı için 1 gün tolerans)
+  if (v.out.starts_on && v.out.starts_on < new Date(Date.now() - 864e5).toISOString().slice(0, 10)) return bad(res, "Başlangıç tarihi bugünden önce olamaz.");
+  if (v.out.ends_on && !v.out.starts_on) return bad(res, "Önce başlangıç tarihini seçin.");
   const pd = validatePlanData(kind, req.body.data);
   if (pd.error) return bad(res, pd.error);
   const { rows } = await pool.query(

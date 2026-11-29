@@ -24,7 +24,9 @@ async function ctxOf(p, o) {
 async function openPlans(q) {
   await q.goto(BASE + "/uzman"); await q.waitForTimeout(1300);
   const s = q.locator('input[type="search"]').first(); if (await s.count()) { await s.fill(uname); await q.waitForTimeout(900); }
-  await q.locator(`tr:has-text("${uname}") button:has-text("Planlar")`).first().click(); await q.waitForTimeout(1200);
+  // v29: üye ayrıntısı → Koçluk sekmesi (planlar burada)
+  await q.locator(`tr:has-text("${uname}") button:has-text("Ayrıntı")`).first().click(); await q.waitForTimeout(1300);
+  await q.locator('.hub-tabs .ftab:has-text("Koçluk")').click(); await q.waitForTimeout(1500);
 }
 async function newPlan(q, kind, title) {
   await q.locator('button:has-text("Yeni plan")').first().click(); await q.waitForTimeout(700);
@@ -38,7 +40,7 @@ const q = await ctxOf(A);
 await openPlans(q);
 await newPlan(q, "nutrition", "Haftalık beslenme");
 chk("beslenme oluşturucusunda 'Yazıyla gir' paneli var (kapalı)", await q.locator(".pl-txt-h").count() === 1 && await q.locator(".pl-txt-h").getAttribute("aria-expanded") === "false", null);
-chk("oluşturucuda sabit not görünür", /çiğ olarak tartılmıştır/.test(await txt(q, ".pl-form .pl-fixed")), await txt(q, ".pl-form .pl-fixed"));
+chk("oluşturucuda sabit not görünür", /yağ kesinlikle kullanılmamalıdır/.test(await txt(q, ".pl-form .pl-fixed")), await txt(q, ".pl-form .pl-fixed"));
 await q.locator(".pl-txt-h").click(); await q.waitForTimeout(300);
 const ta = q.locator(".pl-txt textarea");
 await ta.fill(["Kahvaltı", "4 yumurta beyazı", "80 g yulaf", "1 elma 150", "Öğle", "200 g tavuk göğsü", "pizza 100 g"].join("\n"));
@@ -52,7 +54,7 @@ await ta.fill([`${today}`, "Kahvaltı", "4 yumurta beyazı", "2 bütün yumurta 
 await q.locator('.pl-txt button:has-text("Çözümle")').click(); await q.waitForTimeout(500);
 o = await txt(q, ".pl-txt-o");
 chk("düzgün metin: kalemler tanınır, önizleme gün sekmeli", /kalem tanındı/.test(o) && await q.locator(".pl-txt-p .pl-day").count() === 2, o.slice(0, 300));
-chk("önizlemede sebze yalnız lif olarak görünür", /Lif .* g · makroya eklenmez/.test(o) && /Sebzelerden lif/.test(o), o.slice(0, 600));
+chk("önizlemede sebze yalnız lif olarak görünür", /Lif .* g · makroya eklenmez/.test(o) && /Toplam lif/.test(o), o.slice(0, 600));
 chk("aktar düğmesi açıldı", !(await q.locator('.pl-txt button:has-text("Plana aktar")').isDisabled()), null);
 await q.locator('.pl-txt button:has-text("Plana aktar")').click(); await q.waitForTimeout(700);
 chk("aktarım sonrası panel kapanır, editörde 2 gün sekmesi", await q.locator(".pl-txt-h").getAttribute("aria-expanded") === "false" && await q.locator(".pl-dayed .pl-day").count() === 2, await q.locator(".pl-dayed .pl-day").count());
@@ -82,7 +84,7 @@ const td = JSON.parse(sql(`SELECT data::text FROM plans WHERE member_id='${M.id}
 chk("antrenman kaydedildi", td && td.days.length === 2 && td.days[0].exercises.length === 3, td);
 await newPlan(q, "supplement", "Supplement");
 await q.locator(".pl-txt-h").click();
-await q.locator(".pl-txt textarea").fill(["Kreatin 5 g günde 1", "Omega 3 1000 mg sabah ve akşam", "Magnezyum 400 mg yatmadan önce"].join("\n"));
+await q.locator(".pl-txt textarea").fill(["Kreatin 5 g sabah", "Omega 3 1000 mg sabah ve akşam", "Magnezyum 400 mg yatmadan önce"].join("\n"));
 await q.locator('.pl-txt button:has-text("Çözümle")').click(); await q.waitForTimeout(400);
 await q.locator('.pl-txt button:has-text("Plana aktar")').click(); await q.waitForTimeout(600);
 await q.locator('.pl-form button[type="submit"]').click(); await q.waitForTimeout(1200);
@@ -105,8 +107,8 @@ for (const [tag, o2] of [["masaüstü", null], ["mobil", { ...devices["iPhone 13
   await u.goto(BASE + "/panel/beslenme"); await u.waitForTimeout(1500);
   const on = await txt(u, ".pl-view .pl-day.on");
   chk(`[${tag}] üye: beslenmede bugünün günü seçili ('Bugün' etiketli)`, on.includes(today) && /Bugün/i.test(on), on);
-  chk(`[${tag}] üye: sabit not görünür`, /çiğ olarak tartılmıştır/.test(await txt(u, ".pl-view .pl-fixed")), null);
-  chk(`[${tag}] üye: brokoli lif olarak gösterilir`, /Brokoli/.test(await txt(u, ".pl-view")) && /Sebzelerden lif/.test(await txt(u, ".pl-view")), null);
+  chk(`[${tag}] üye: sabit not görünür`, /yağ kesinlikle kullanılmamalıdır/.test(await txt(u, ".pl-view .pl-fixed")), null);
+  chk(`[${tag}] üye: brokoli lif olarak gösterilir`, /Brokoli/.test(await txt(u, ".pl-view")) && /Toplam lif/.test(await txt(u, ".pl-view")), null);
   await u.locator(".pl-view .pl-day").nth(1).click(); await u.waitForTimeout(300);
   chk(`[${tag}] üye: diğer gün sekmesi açılır`, /Somon/.test(await txt(u, ".pl-view")) && !/Fıstık Ezmesi/.test(await txt(u, ".pl-view")), (await txt(u, ".pl-view")).slice(0, 300));
   const ov = await u.evaluate(() => document.documentElement.scrollWidth - innerWidth);

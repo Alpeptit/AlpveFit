@@ -24,25 +24,25 @@ export const FOODS = [
   ["whiting", "Mezgit Balık", "protein", "g", 0, [90, 18.31, 0, 1.31], "USDA SR Legacy: Fish, whiting, mixed species, raw"],
   ["greek_yogurt", "Süzme Yoğurt", "protein", "g", 0, [73, 9.95, 3.94, 1.92], "USDA SR Legacy: Yogurt, Greek, plain, lowfat (az yağlı süzme yoğurt)"],
   ["lor", "Lor Peyniri", "protein", "g", 0, [72, 12.39, 2.72, 1.02], "USDA SR Legacy: Cheese, cottage, lowfat, 1% milkfat — az yağlı lor için en yakın karşılık"],
-  ["sweet_potato", "Tatlı Patates", "carb", "g", 0, [86, 1.57, 20.12, 0.05], "USDA SR Legacy: Sweet potato, raw, unprepared"],
-  ["potato", "Sarı Patates", "carb", "g", 0, [77, 2.05, 17.49, 0.09], "USDA SR Legacy: Potatoes, flesh and skin, raw"],
-  ["oats", "Yulaf Ezmesi", "carb", "g", 0, [379, 13.15, 67.7, 6.52], "USDA Foundation: Oats, whole grain, rolled, old fashioned"],
-  ["rice_basmati", "Basmati Pirinç", "carb", "g", 0, [365, 7.13, 79.95, 0.66], "USDA SR Legacy: Rice, white, long-grain, regular, raw"],
-  ["rice_jasmine", "Yasemin Pirinç", "carb", "g", 0, [365, 7.13, 79.95, 0.66], "USDA SR Legacy: Rice, white, long-grain, regular, raw"],
-  ["rice_baldo", "Baldo Pirinç", "carb", "g", 0, [360, 6.61, 79.34, 0.58], "USDA SR Legacy: Rice, white, medium-grain, raw"],
-  ["rye_bread", "Çavdar Ekmek", "carb", "g", 0, [259, 8.5, 48.3, 3.3], "USDA SR Legacy: Bread, rye"],
-  ["ww_bread", "Tam Buğday Ekmek", "carb", "g", 0, [252, 12.45, 42.71, 3.5], "USDA SR Legacy: Bread, whole-wheat, commercially prepared"],
-  ["banana", "Muz", "fruit", "g", 0, [89, 1.09, 22.84, 0.33], "USDA SR Legacy: Bananas, raw"],
-  ["pineapple", "Ananas", "fruit", "g", 0, [50, 0.54, 13.12, 0.12], "USDA SR Legacy: Pineapple, raw, all varieties"],
-  ["apple_green", "Yeşil Elma", "fruit", "g", 0, [58, 0.44, 13.61, 0.19], "USDA SR Legacy: Apples, raw, granny smith, with skin"],
-  ["apple_red", "Kırmızı Elma", "fruit", "g", 0, [59, 0.27, 14.06, 0.2], "USDA SR Legacy: Apples, raw, red delicious, with skin"],
-  ["blueberry", "Yaban Mersini", "fruit", "g", 0, [57, 0.74, 14.49, 0.33], "USDA SR Legacy: Blueberries, raw"],
-  ["raspberry", "Ahududu", "fruit", "g", 0, [52, 1.2, 11.94, 0.65], "USDA SR Legacy: Raspberries, raw"],
-  ["blackberry", "Böğürtlen", "fruit", "g", 0, [43, 1.39, 9.61, 0.49], "USDA SR Legacy: Blackberries, raw"],
-  ["honey", "Bal", "fruit", "g", 0, [304, 0.3, 82.4, 0], "USDA SR Legacy: Honey"],
+  ["sweet_potato", "Tatlı Patates", "carb", "g", 0, [86, 1.57, 20.12, 0.05, 3.0], "USDA SR Legacy: Sweet potato, raw, unprepared"],
+  ["potato", "Sarı Patates", "carb", "g", 0, [77, 2.05, 17.49, 0.09, 2.1], "USDA SR Legacy: Potatoes, flesh and skin, raw"],
+  ["oats", "Yulaf Ezmesi", "carb", "g", 0, [379, 13.15, 67.7, 6.52, 10.1], "USDA Foundation: Oats, whole grain, rolled, old fashioned"],
+  ["rice_basmati", "Basmati Pirinç", "carb", "g", 0, [365, 7.13, 79.95, 0.66, 1.3], "USDA SR Legacy: Rice, white, long-grain, regular, raw"],
+  ["rice_jasmine", "Yasemin Pirinç", "carb", "g", 0, [365, 7.13, 79.95, 0.66, 1.3], "USDA SR Legacy: Rice, white, long-grain, regular, raw"],
+  ["rice_baldo", "Baldo Pirinç", "carb", "g", 0, [360, 6.61, 79.34, 0.58, 1.4], "USDA SR Legacy: Rice, white, medium-grain, raw"],
+  ["rye_bread", "Çavdar Ekmek", "carb", "g", 0, [259, 8.5, 48.3, 3.3, 5.8], "USDA SR Legacy: Bread, rye"],
+  ["ww_bread", "Tam Buğday Ekmek", "carb", "g", 0, [252, 12.45, 42.71, 3.5, 6.0], "USDA SR Legacy: Bread, whole-wheat, commercially prepared"],
+  ["banana", "Muz", "fruit", "g", 0, [89, 1.09, 22.84, 0.33, 2.6], "USDA SR Legacy: Bananas, raw"],
+  ["pineapple", "Ananas", "fruit", "g", 0, [50, 0.54, 13.12, 0.12, 1.4], "USDA SR Legacy: Pineapple, raw, all varieties"],
+  ["apple_green", "Yeşil Elma", "fruit", "g", 0, [58, 0.44, 13.61, 0.19, 2.8], "USDA SR Legacy: Apples, raw, granny smith, with skin"],
+  ["apple_red", "Kırmızı Elma", "fruit", "g", 0, [59, 0.27, 14.06, 0.2, 2.3], "USDA SR Legacy: Apples, raw, red delicious, with skin"],
+  ["blueberry", "Yaban Mersini", "fruit", "g", 0, [57, 0.74, 14.49, 0.33, 2.4], "USDA SR Legacy: Blueberries, raw"],
+  ["raspberry", "Ahududu", "fruit", "g", 0, [52, 1.2, 11.94, 0.65, 6.5], "USDA SR Legacy: Raspberries, raw"],
+  ["blackberry", "Böğürtlen", "fruit", "g", 0, [43, 1.39, 9.61, 0.49, 5.3], "USDA SR Legacy: Blackberries, raw"],
+  ["honey", "Bal", "fruit", "g", 0, [304, 0.3, 82.4, 0, 0.2], "USDA SR Legacy: Honey"],
   ["olive_oil", "Zeytinyağı (Soğuk Sıkım)", "fat", "g", 0, [884, 0, 0, 100], "USDA SR Legacy: Oil, olive, salad or cooking"],
   ["coconut_oil", "Hindistancevizi Yağı (Soğuk Sıkım)", "fat", "g", 0, [892, 0, 0, 99.06], "USDA SR Legacy: Oil, coconut"],
-  ["avocado", "Avokado", "fat", "g", 0, [160, 2.0, 8.53, 14.66], "USDA SR Legacy: Avocados, raw, all commercial varieties"],
+  ["avocado", "Avokado", "fat", "g", 0, [160, 2.0, 8.53, 14.66, 6.7], "USDA SR Legacy: Avocados, raw, all commercial varieties"],
   // v25: yağ kaynağı ezmeler (100 g için [kcal, protein, karbonhidrat, yağ, lif])
   ["peanut_butter", "Fıstık Ezmesi (Şekersiz)", "fat", "g", 0, [588, 25.09, 19.56, 50.39, 6.0], "USDA SR Legacy: Peanut butter, smooth style, without salt (FDC 172470)"],
   ["almond_butter", "Badem Ezmesi (Şekersiz)", "fat", "g", 0, [614, 20.96, 18.82, 55.5, 10.3], "USDA SR Legacy: Nuts, almond butter, plain, without salt added (FDC 168588)"],
@@ -67,12 +67,33 @@ export const FOODS = [
   ["celery", "Kereviz Sapı", "veg", "g", 0, [0, 0, 0, 0, 1.6], "USDA SR Legacy: Celery, raw (lif)"],
   ["leek", "Pırasa", "veg", "g", 0, [0, 0, 0, 0, 1.8], "USDA SR Legacy: Leeks, (bulb and lower leaf-portion), raw (lif)"],
 ].map(([key, name, group, unit, pieceG, m, src]) => ({ key, name, group, unit, pieceG, kcal: m[0], protein: m[1], carb: m[2], fat: m[3], fiber: m[4] || 0, fiberOnly: group === "veg", source: src }));
+// v29: HAŞLANMIŞ AĞIRLIK — uzman besini haşlanmış (pişmiş) ağırlıkla da yazabilir. Makrolar her zaman ÇİĞ değerden hesaplanır:
+//   çiğ eşdeğer = haşlanmış ağırlık ÷ pişme verimi. Verim = USDA çiğ / pişmiş enerji yoğunluğu oranı (yaklaşık; su kaybı / su çekme).
+//   Ör. pirinç ≈ 2,8 (100 g çiğ → ≈ 280 g haşlanmış), tavuk göğüs ≈ 0,74 (100 g çiğ → ≈ 74 g pişmiş). Listede olmayan besin haşlanmaz.
+export const COOK_YIELD = {
+  chicken_breast: 0.74, beef_lean: 0.78, beef_low: 0.78, salmon: 0.8, tuna: 0.84, tilapia: 0.75, whiting: 0.78,
+  egg_white_m: 1, egg_whole_m: 1, egg_white_l: 1, egg_whole_l: 1,
+  sweet_potato: 1.13, potato: 0.89, oats: 5.3, rice_basmati: 2.8, rice_jasmine: 2.8, rice_baldo: 2.77,
+  artichoke: 0.95, asparagus: 0.92, broccoli: 0.92, cauliflower: 0.92, zucchini: 0.9, spinach: 0.8, green_beans: 0.95, brussels: 0.95, cabbage: 0.9, mushroom: 0.8, leek: 0.9,
+};
+for (const f of FOODS) f.cook = COOK_YIELD[f.key] || null;
 export const FOOD_BY_KEY = Object.fromEntries(FOODS.map((f) => [f.key, f]));
-export const MEALS_MAX = 8, FIRST_MEAL = "Sabah Kahvaltısı", LAST_MEAL = "Son Öğün";
+export const MEALS_MAX = 8, MEALS_MIN = 2, FIRST_MEAL = "Sabah Kahvaltısı", LAST_MEAL = "Son Öğün";   // v29: en az 2 öğün; ilk ve son öğün sabittir
 // v25: beslenme programı günlere göre değişebilir (ör. Pazartesi, Salı… ya da Antrenman günü / Dinlenme günü); en fazla 7 gün.
 export const NUTRITION_DAYS_MAX = 7;
 // v25: HER ÜYEYE GİDEN, DEĞİŞTİRİLEMEZ NOT (beslenme ve değerli notlar bölümünde her zaman gösterilir; planla saklanmaz, düzenlenemez)
-export const FIXED_NOTE = "Tüm gıdalar çiğ olarak tartılmıştır. Pişirme sırasında hiç yağ kullanmadan tüketmenizi tavsiye ediyoruz; dilerseniz pişirmede 1 çay kaşığı hindistan cevizi yağı kullanabilirsiniz.";
+export const FIXED_NOTE = "Pişirme esnasında yağ kesinlikle kullanılmamalıdır! Yemekler haşlanarak hazırlanır. Gramajlar aksi belirtilmedikçe çiğ ağırlıktır (“Haşlanmış ağırlık” yazan besinler pişmiş hâliyle tartılır).";
+// v29: değerli notlarda ve beslenme programında her üyeye gösterilen SABİT notlar (düzenlenemez; planla saklanmaz)
+export const FIXED_NOTES = [
+  ["flame", "Pişirme esnasında yağ kesinlikle kullanılmamalıdır!", "warn"],
+  ["drop", "Yemekler haşlanarak hazırlanır; ızgara veya fırın için koçunuza danışın."],
+  ["scale", "Gramajlar aksi belirtilmedikçe çiğ (pişirilmemiş) ağırlıktır; “Haşlanmış ağırlık” yazan besinler pişmiş hâliyle tartılır."],
+  ["leaf", "Sebze tüketmeyi ihmal etmeyin; her ana öğünde yeşillik veya sebze bulundurun."],
+  ["drop", "Su tüketimini ihmal etmeyin; gün içine yayarak için."],
+  ["clock", "Öğün saatlerine ve öğün sırasına sadık kalın; öğün atlamayın."],
+  ["scale", "Besinleri göz kararı değil, mutfak tartısıyla tartın."],
+  ["alert", "Planda olmayan bir besin, sos veya içecek eklemeden önce koçunuza danışın."],
+];
 
 // ------------------------------------------------------------------ ANTRENMAN
 export const MUSCLE_GROUPS = [
@@ -95,6 +116,9 @@ export const MUSCLE_GROUPS = [
 ].map(([key, name, icon, exercises]) => ({ key, name, icon, exercises }));
 export const GROUP_BY_KEY = Object.fromEntries(MUSCLE_GROUPS.map((g) => [g.key, g]));
 export const DAYS_MAX = 7, EXERCISES_PER_DAY_MAX = 20;
+// v29: set en fazla 5; tekrar 3–20 (tek sayı ya da "8-12" gibi aralık). Aynı gün aynı hareket iki kez yazılamaz.
+export const SETS_MAX = 5, REPS_MIN = 3, REPS_MAX = 20;
+export const WEEKDAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
 
 // ------------------------------------------------------------------ SUPPLEMENT
 export const SUPP_GROUPS = [
@@ -141,8 +165,27 @@ export const SUPP_MACROS = {
   "MCT Yağı": { m: [830, 0, 0, 100], unitG: { "mL": 0.94, "ölçek": 15 } },
 };
 export const SUPP_UNITS = ["g", "mg", "mcg", "IU", "kapsül", "tablet", "ölçek", "mL", "damla"];
+// v29: her supplementin ölçüldüğü birimler (ilki varsayılan). Toz ürünler gram / ölçek (gram değerinin lbs karşılığı arayüzde gösterilir),
+// vitaminler etikete göre IU / mcg / mg, mineraller mg / mcg, kapsül ve tablet ürünler adetle.
+const U_POWDER = ["g", "ölçek"], U_CAPS = ["kapsül", "mg"], U_MG = ["mg", "kapsül", "tablet"];
+export const SUPP_UNIT_MAP = {
+  "Whey Protein": U_POWDER, "Whey Protein İzolat": U_POWDER, "Hidrolize Whey": U_POWDER, "Kazein": U_POWDER, "Yumurta Proteini": U_POWDER, "Vegan Protein (Bezelye / Pirinç)": U_POWDER, "Sığır Proteini": U_POWDER,
+  "BCAA": U_POWDER, "EAA": U_POWDER, "L-Glutamin": U_POWDER, "L-Karnitin": ["mL", "g", "mg", "kapsül"], "Asetil L-Karnitin": ["mg", "g", "kapsül"], "Beta-Alanin": U_POWDER, "L-Sitrülin Malat": U_POWDER,
+  "L-Arjinin": ["g", "mg", "kapsül"], "Taurin": U_POWDER, "Glisin": U_POWDER, "L-Tirozin": ["mg", "kapsül"], "HMB": ["g", "kapsül"],
+  "Kreatin Monohidrat": U_POWDER, "Kreatin HCl": ["g", "kapsül"], "Kre-Alkalyn": ["g", "kapsül"],
+  "Kafein": ["mg", "tablet", "kapsül"], "Pre-Workout": U_POWDER, "Nitrat (Pancar Kökü)": U_POWDER, "Elektrolit": U_POWDER,
+  "Maltodekstrin": U_POWDER, "Dekstroz": U_POWDER, "Cyclic Dextrin": U_POWDER, "Waxy Maize": U_POWDER, "Gainer (Kilo alımı)": U_POWDER,
+  "Omega-3 (Balık Yağı)": ["kapsül", "mg", "mL"], "Krill Yağı": ["kapsül", "mg"], "CLA": ["kapsül", "mg", "g"], "MCT Yağı": ["mL", "g", "ölçek"],
+  "Multivitamin": ["tablet", "kapsül"], "Vitamin A": ["IU", "mcg"], "Vitamin B1 (Tiamin)": ["mg"], "Vitamin B2 (Riboflavin)": ["mg"], "Vitamin B3 (Niasin)": ["mg"], "Vitamin B5 (Pantotenik asit)": ["mg"],
+  "Vitamin B6": ["mg"], "Vitamin B7 (Biotin)": ["mcg"], "Vitamin B9 (Folat)": ["mcg"], "Vitamin B12": ["mcg"], "B Kompleks": ["tablet", "kapsül"], "Vitamin C": ["mg", "g"],
+  "Vitamin D3": ["IU"], "Vitamin D3 + K2": ["IU"], "Vitamin E": ["IU", "mg"], "Vitamin K2": ["mcg"],
+  "Magnezyum (Sitrat / Bisglisinat)": ["mg"], "Çinko": ["mg"], "ZMA": ["kapsül"], "Kalsiyum": ["mg"], "Demir": ["mg"], "Potasyum": ["mg"], "Selenyum": ["mcg"], "İyot": ["mcg"], "Krom": ["mcg"], "Bakır": ["mg"], "Manganez": ["mg"], "Sodyum (Tuz tableti)": ["tablet", "mg"],
+  "Kolajen": U_POWDER, "Glukozamin + Kondroitin": ["mg", "tablet"], "MSM": ["g", "mg", "kapsül"], "Ashwagandha": U_MG, "Rhodiola": U_MG, "Melatonin": ["mg"], "Probiyotik": ["kapsül"],
+  "Koenzim Q10": U_MG, "Psyllium (Lif)": U_POWDER, "Yeşil Çay Ekstresi": U_MG, "Zerdeçal (Kurkumin)": U_MG, "Alfa Lipoik Asit": U_MG, "NAC": U_MG, "Elektrolit Tozu": U_POWDER, "Sindirim Enzimi": ["kapsül"],
+};
 export const SUPP_STATE = [["fasted", "Açlık"], ["fed", "Tokluk"], ["any", "Farketmez"]];
-export const SUPP_WHEN = [["morning", "Sabah"], ["pre", "Antrenman öncesi"], ["intra", "Antrenman sırasında"], ["post", "Antrenman sonrası"], ["meal", "Öğünle"], ["night", "Yatmadan önce"]];
+// v29: kullanım zamanları (aynı supplement aynı zamana iki kez yazılamaz; farklı zamanlara yazılabilir — ör. sabah ve 2. öğünde kreatin)
+export const SUPP_WHEN = [["morning", "Sabah"], ["noon", "Öğle"], ["evening", "Akşam"], ["pre", "Antrenman öncesi"], ["intra", "Antrenman sırasında"], ["post", "Antrenman sonrası"], ["meal", "Öğünle"], ["night", "Yatmadan önce"]];
 export const ITEMS_MAX = 40;
 
 // ------------------------------------------------------------------ FARMAKOLOJİ
@@ -154,7 +197,8 @@ export const PHARMA_GROUPS = [
   ["oral", "Oral Steroidler", "pill", "oral", ["Oksandrolon (Anavar)", "Metandrostenolon (Dianabol)", "Stanozolol (Oral)", "Oksimetolon (Anadrol)", "Klorodehidrometiltestosteron (Turinabol)", "Metiltestosteron", "Fluoksimesteron (Halotestin)", "Mesterolon (Proviron)"]],
   ["peptide", "Peptitler", "flask", "pep", ["BPC-157", "TB-500", "BPC-157 + TB-500", "Ipamorelin", "CJC-1295 (DAC'sız)", "CJC-1295 + Ipamorelin", "GHRP-6", "Hexarelin", "Tesamorelin", "Sermorelin", "HGH (Somatropin)",
     "Semaglutide", "Tirzepatide", "Retatrutide", "AOD-9604", "MOTS-c", "GHK-Cu", "Epitalon", "Melanotan II", "PT-141", "Selank", "Semax", "Thymosin Alpha-1", "KPV", "SS-31", "NAD+", "IGF-1 LR3", "HCG"]],
-  ["protect", "Koruyucular", "shield", "oral", ["Arimidex (Anastrozol)", "Tamoxifen (Nolvadex)", "Klomen (Klomifen)", "Proviron (Mesterolon)", "Dostinex (Kabergolin)", "Cialis (Tadalafil)", "Aspirin"]],
+  ["protect", "Koruyucular", "shield", "oral", ["Arimidex (Anastrozol)", "Tamoxifen (Nolvadex)", "Klomen (Klomifen)", "Proviron (Mesterolon)", "Dostinex (Kabergolin)", "Cialis (Tadalafil)", "Aspirin",
+    "NAC-600 (N-Asetil Sistein)", "TUDCA", "Liv-52", "Deve Dikeni (Silimarin)", "Saw Palmetto", "Omega-3 (Balık Yağı)", "Koenzim Q10"]],
 ].map(([key, name, icon, mode, items]) => ({ key, name, icon, mode, items }));
 // Görsel kimlik ve klasik piyasa sunumu (etiket bilgisi — doz değildir):
 //   inj: [kod, mg/mL]  · oral/koruyucu: [kod, tablet başına mg]  · peptit: [kod, şişe seçenekleri (Alpeptit kataloğu), birim]
@@ -165,6 +209,7 @@ export const PHARMA_INFO = {
   "Oksandrolon (Anavar)": ["VAR", 10], "Metandrostenolon (Dianabol)": ["DBL", 10], "Stanozolol (Oral)": ["WO", 10], "Oksimetolon (Anadrol)": ["ADR", 50], "Klorodehidrometiltestosteron (Turinabol)": ["TBL", 10],
   "Metiltestosteron": ["MT", 25], "Fluoksimesteron (Halotestin)": ["HAL", 10], "Mesterolon (Proviron)": ["PRV", 25],
   "Arimidex (Anastrozol)": ["ARI", 1], "Tamoxifen (Nolvadex)": ["NOL", 20], "Klomen (Klomifen)": ["CLO", 50], "Proviron (Mesterolon)": ["PRV", 25], "Dostinex (Kabergolin)": ["CAB", 0.5], "Cialis (Tadalafil)": ["CIA", 5], "Aspirin": ["ASP", 100],
+  "NAC-600 (N-Asetil Sistein)": ["NAC", 600], "TUDCA": ["TUD", 250], "Liv-52": ["L52", null], "Deve Dikeni (Silimarin)": ["SIL", 140], "Saw Palmetto": ["SAW", 320], "Omega-3 (Balık Yağı)": ["Ω3", 1000], "Koenzim Q10": ["Q10", 100],
   "AOD-9604": ["AOD", [2, 5]], "BPC-157": ["BPC", [5, 10]], "BPC-157 + TB-500": ["B+T", [10, 20]], "CJC-1295 (DAC'sız)": ["CJC", [2, 5]], "CJC-1295 + Ipamorelin": ["C+I", [10]], "Epitalon": ["EPI", [10, 50]],
   "GHK-Cu": ["GHK", [50, 100]], "GHRP-6": ["GH6", [5, 10]], "Hexarelin": ["HEX", [2, 5]], "HGH (Somatropin)": ["HGH", [10, 15, 24], "IU"], "Ipamorelin": ["IPA", [5, 10]], "KPV": ["KPV", [5, 10]],
   "Melanotan II": ["MT2", [10]], "MOTS-c": ["MOT", [10, 40]], "NAD+": ["NAD", [100, 500]], "PT-141": ["PT", [10]], "Retatrutide": ["RET", [5, 10, 20]], "Selank": ["SEL", [5, 10]],
@@ -183,12 +228,20 @@ export const NOTE_FIELDS = {
   salt: { label: "Günlük Himalaya tuzu", icon: "flask", options: ["Tuzsuz", "1 g", "2 g", "3 g", "4 g", "5 g", "6 g", "7 g", "8 g", "10 g", "12 g", "15 g"] },
   sleep: { label: "Uyku süresi", icon: "clock", options: ["6 saat", "6,5 saat", "7 saat", "7,5 saat", "8 saat", "8,5 saat", "9 saat", "9,5 saat", "10 saat"] },
   bedtime: { label: "Yatış saati", icon: "clock", options: ["21:00", "21:30", "22:00", "22:30", "23:00", "23:30", "00:00", "00:30", "01:00"] },
+  // v29
+  steps: { label: "Günlük adım hedefi", icon: "steps", options: ["6.000", "7.000", "8.000", "9.000", "10.000", "12.000", "14.000", "15.000", "18.000", "20.000"] },
+  cardio: { label: "Kardiyo zamanı", icon: "pulse", options: ["Sabah aç karnına", "Antrenman sonrası", "Akşam", "Antrenmandan ayrı bir saatte", "Kardiyo yok"] },
+  cheat: { label: "Serbest öğün", icon: "utensils", options: ["Yok", "Haftada 1", "2 haftada 1", "Ayda 1"] },
+  weighin: { label: "Tartılma günü", icon: "scale", options: ["Her sabah", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"] },
+  photo: { label: "Gelişim fotoğrafı günü", icon: "image", options: ["Haftada 1 (Pazartesi)", "Haftada 1 (Pazar)", "2 haftada 1", "Ayda 1"] },
+  caffeine: { label: "Kafein sınırı", icon: "coffee", options: ["Serbest", "Günde 1 fincan", "Günde 2 fincan", "Öğleden sonra yok", "Kafein yok"] },
 };
 
 export const NOTE_MAX = 500;
 export function catalog() {
-  return { foods: FOODS, foodGroups: FOOD_GROUPS, mealsMax: MEALS_MAX, firstMeal: FIRST_MEAL, lastMeal: LAST_MEAL, nutritionDaysMax: NUTRITION_DAYS_MAX, fixedNote: FIXED_NOTE, groups: MUSCLE_GROUPS, daysMax: DAYS_MAX, exercisesMax: EXERCISES_PER_DAY_MAX,
-    supps: SUPP_GROUPS, suppUnits: SUPP_UNITS, suppState: SUPP_STATE, suppWhen: SUPP_WHEN, itemsMax: ITEMS_MAX,
+  return { foods: FOODS, foodGroups: FOOD_GROUPS, mealsMax: MEALS_MAX, mealsMin: MEALS_MIN, firstMeal: FIRST_MEAL, lastMeal: LAST_MEAL, nutritionDaysMax: NUTRITION_DAYS_MAX, fixedNote: FIXED_NOTE, fixedNotes: FIXED_NOTES,
+    groups: MUSCLE_GROUPS, daysMax: DAYS_MAX, exercisesMax: EXERCISES_PER_DAY_MAX, setsMax: SETS_MAX, repsMin: REPS_MIN, repsMax: REPS_MAX, weekdays: WEEKDAYS,
+    supps: SUPP_GROUPS, suppUnits: SUPP_UNITS, suppUnitMap: SUPP_UNIT_MAP, suppState: SUPP_STATE, suppWhen: SUPP_WHEN, itemsMax: ITEMS_MAX,
     suppGlyph: SUPP_GLYPH, suppMacros: SUPP_MACROS, pharmaInfo: PHARMA_INFO,
     pharma: PHARMA_GROUPS, pharmaFreq: PHARMA_FREQ, freqPerWeek: FREQ_PER_WEEK, doseUnits: DOSE_UNITS, notes: NOTE_FIELDS, noteMax: NOTE_MAX };
 }

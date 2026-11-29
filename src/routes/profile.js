@@ -74,7 +74,7 @@ profileRouter.get("/profile", requireAuth, async (req, res) => {
 
 profileRouter.put("/profile", requireAuth, async (req, res) => {
   const b = req.body || {};
-  const h = intIn(b.heightCm, 100, 250, "Boy"), bd = dateIn(b.birthDate), td = intIn(b.trainingDays, 1, 6, "Haftalık antrenman günü"), meals = intIn(b.mealsPerDay, 1, 6, "Günlük öğün sayısı");
+  const h = intIn(b.heightCm, 100, 250, "Boy"), bd = dateIn(b.birthDate), td = intIn(b.trainingDays, 1, 6, "Haftalık antrenman günü"), meals = intIn(b.mealsPerDay, 2, 6, "Günlük öğün sayısı");
   const ms = {}; for (const k of Object.keys(MEASURES)) ms[k] = cmIn(b[k + "Cm"], ...MEASURES[k]);
   const wh = workIn(b.workHours);
   // Gün gün saat ve not yalnız vardiyalı / esnek / çalışmıyorum düzeninde saklanır.

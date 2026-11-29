@@ -8,7 +8,7 @@ sql(`UPDATE users SET role='admin' WHERE id='${A.id}'`); await enableTotp(A);
 for (const k of ["nutrition", "training", "supplement", "pharmacology", "notes"]) sql(`INSERT INTO member_access (member_id, kind) VALUES ('${M.id}', '${k}') ON CONFLICT DO NOTHING`);
 
 let r = await M.c.call("GET", "/plan-catalog");
-chk("üye kataloğu görür", r.status === 200 && r.body.foods.length === 53 && r.body.foods.filter((f) => f.fiberOnly).length === 19 && /çiğ olarak tartılmıştır/.test(r.body.fixedNote) && r.body.nutritionDaysMax === 7 && r.body.firstMeal === "Sabah Kahvaltısı" && r.body.lastMeal === "Son Öğün", r.status);
+chk("üye kataloğu görür", r.status === 200 && r.body.foods.length === 53 && r.body.foods.filter((f) => f.fiberOnly).length === 19 && /yağ kesinlikle kullanılmamalıdır/.test(r.body.fixedNote) && r.body.mealsMin === 2 && r.body.nutritionDaysMax === 7 && r.body.firstMeal === "Sabah Kahvaltısı" && r.body.lastMeal === "Son Öğün", r.status);
 const C = r.body;
 chk("yalnız yumurtalar adet", C.foods.filter((f) => f.unit === "adet").every((f) => /Yumurta/.test(f.name)) && C.foods.filter((f) => f.unit === "adet").length === 4, null);
 chk("8 kas grubu (kardiyo dahil)", C.groups.map((g) => g.key).join() === "chest,shoulder,back,legs,abs,biceps,triceps,cardio", C.groups.map((g) => g.key));
@@ -29,7 +29,7 @@ chk("bilinmeyen alanlar atılır, not metin olarak saklanır", !("evil" in nd) &
 // v25: günlere bölünmüş beslenme + sebze (yalnız lif)
 r = await post("nutrition", { days: [] }); chk("gün listesi boş olamaz", r.status === 400, r.body);
 r = await post("nutrition", { days: Array.from({ length: 8 }, () => ({ meals: [] })) }); chk("en fazla 7 beslenme günü", r.status === 400, r.body);
-r = await post("nutrition", { days: [{ title: "Pazartesi", meals: [{ items: [{ food: "chicken_breast", qty: 200 }, { food: "broccoli", qty: 150 }, { food: "peanut_butter", qty: 30 }] }], note: "Antrenman günü" }, { title: "", meals: [{ items: [{ food: "oats", qty: 80 }] }] }], note: "Genel" });
+r = await post("nutrition", { days: [{ title: "Pazartesi", meals: [{ items: [{ food: "chicken_breast", qty: 200 }, { food: "broccoli", qty: 150 }, { food: "peanut_butter", qty: 30 }] }, { items: [{ food: "banana", qty: 100 }] }], note: "Antrenman günü" }, { title: "", meals: [{ items: [{ food: "oats", qty: 80 }] }, { items: [{ food: "lor", qty: 100 }] }] }], note: "Genel" });
 chk("günlü beslenme planı kaydedilir", r.status === 201, r.body);
 const dd = JSON.parse(sql(`SELECT data::text FROM plans WHERE id='${r.body.id}'`));
 chk("gün adları saklanır, boş ad '2. Gün' olur, sebze ve fıstık ezmesi geçerli", dd.days.length === 2 && dd.days[0].title === "Pazartesi" && dd.days[1].title === "2. Gün" && dd.days[0].meals[0].items.length === 3 && dd.days[0].note === "Antrenman günü", dd);
@@ -47,10 +47,10 @@ chk("bilinmeyen kas grubu atılır", td.days[0].groups.join() === "chest,triceps
 // ---- supplement ----
 r = await post("supplement", { items: [{ group: "vitamin", name: "Kreatin Monohidrat", times: 1 }] }); chk("yanlış gruptaki supplement reddedilir", r.status === 400, r.body);
 r = await post("supplement", { items: [{ group: "creatine", name: "Kreatin Monohidrat", amount: 5, unit: "g", times: 7 }] }); chk("günde 6'dan fazla reddedilir", r.status === 400, r.body);
-r = await post("supplement", { items: [{ group: "creatine", name: "Kreatin Monohidrat", amount: 5, unit: "g", times: 1, state: "fed", when: ["post", "x"] }, { group: "mineral", name: "Çinko", times: 1, state: "fasted" }] });
+r = await post("supplement", { items: [{ group: "creatine", name: "Kreatin Monohidrat", amount: 5, unit: "g", times: 1, state: "fed", when: ["post", "x"] }, { group: "mineral", name: "Çinko", amount: 15, unit: "mg", times: 1, state: "fasted", when: ["morning"] }] });
 chk("supplement planı kaydedilir", r.status === 201, r.body);
 const sd = JSON.parse(sql(`SELECT data::text FROM plans WHERE id='${r.body.id}'`));
-chk("açlık/tokluk ve zaman temizlenir", sd.items[0].state === "fed" && sd.items[0].when.join() === "post" && sd.items[1].amount === null, sd.items);
+chk("açlık/tokluk ve zaman temizlenir", sd.items[0].state === "fed" && sd.items[0].when.join() === "post" && sd.items[1].amount === 15 && sd.items[1].unit === "mg", sd.items);
 
 // ---- farmakoloji ----
 r = await post("pharmacology", { items: [{ group: "inj", name: "Bilinmeyen", dose: 1 }] }); chk("listede olmayan madde reddedilir", r.status === 400, r.body);
@@ -66,7 +66,7 @@ r = await post("notes", { values: { rest: "90 sn", water: "4 L", salt: "5 g", sl
 const xid = r.body.id; chk("değerli notlar kaydedilir", r.status === 201, r.body);
 
 // ---- düzenleme ve gösterim ----
-r = await A.c.call("PATCH", "/admin/plans/" + nid, { data: { meals: [{ items: [{ food: "banana", qty: 120 }] }] } }); chk("plan verisi güncellenir", r.status === 200, r.body);
+r = await A.c.call("PATCH", "/admin/plans/" + nid, { data: { meals: [{ items: [{ food: "banana", qty: 120 }] }, { items: [{ food: "oats", qty: 60 }] }] } }); chk("plan verisi güncellenir", r.status === 200, r.body);
 r = await A.c.call("PATCH", "/admin/plans/" + nid, { data: { meals: [{ items: [{ food: "banana", qty: 0 }] }] } }); chk("güncellemede de doğrulanır", r.status === 400, r.body);
 r = await A.c.call("PATCH", "/admin/plans/" + nid, { data: "x" }); chk("geçersiz veri tipi reddedilir", r.status === 400, r.body);
 r = await A.c.call("GET", `/admin/clients/${M.id}/plans`); chk("panel listesinde veri döner", r.body.some((p) => p.id === nid && p.data && p.data.meals[0].items[0].food === "banana"), null);
