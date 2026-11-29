@@ -18,10 +18,20 @@
   var Z = { g: 0, kcal: 0, p: 0, c: 0, f: 0, fib: 0 };
   function foodOf(k) { return (CAT.foods || []).filter(function (f) { return f.key === k; })[0]; }
   // v25: sebzeler yalnız lif sayılır (makro 0); fib = lif (g)
-  function macro(f, qty) { var g = f.unit === "adet" ? qty * f.pieceG : qty, r = g / 100; return { g: g, kcal: f.kcal * r, p: f.protein * r, c: f.carb * r, f: f.fat * r, fib: (f.fiber || 0) * r }; }
+  // v29: basis "cooked" → haşlanmış (pişmiş) ağırlık; makro, çiğ eşdeğerden (ağırlık ÷ pişme verimi) hesaplanır
+  function rawG(f, qty, basis) { return f.unit === "adet" ? qty * f.pieceG : basis === "cooked" && f.cook ? qty / f.cook : qty; }
+  function macro(f, qty, basis) { var g = rawG(f, qty, basis), r = g / 100; return { g: g, kcal: f.kcal * r, p: f.protein * r, c: f.carb * r, f: f.fat * r, fib: (f.fiber || 0) * r }; }
   function sum(list) { return list.reduce(function (a, m) { return { g: a.g + m.g, kcal: a.kcal + m.kcal, p: a.p + m.p, c: a.c + m.c, f: a.f + m.f, fib: a.fib + (m.fib || 0) }; }, Z); }
   /** v25: HER ÜYEYE GİDEN, DEĞİŞTİRİLEMEZ NOT (katalogdan; planla saklanmaz) */
-  AVF.fixedNote = function () { return CAT && CAT.fixedNote ? h("div", { class: "pl-fixed", role: "note" }, h("span", { class: "tile" }, AVF.icon("scale")), h("div", null, h("b", { text: "Önemli not" }), h("p", { text: CAT.fixedNote }))) : null; };
+  // v29: sabit notlar listesi (simgeli); "short" ile beslenmede ilk 3 not, değerli notlarda tamamı
+  AVF.fixedNote = function (all) {
+    if (!CAT) return null;
+    var list = CAT.fixedNotes || (CAT.fixedNote ? [["scale", CAT.fixedNote]] : []);
+    if (!list.length) return null;
+    if (!all) list = list.slice(0, 3);
+    return h("div", { class: "pl-fixed", role: "note" }, h("span", { class: "tile" }, AVF.icon("alert")), h("div", null, h("b", { text: "Önemli notlar" }),
+      h("ul", { class: "pl-fx" }, list.map(function (x) { return h("li", { class: x[2] === "warn" ? "warn" : "" }, AVF.icon(x[0]), h("span", { text: x[1] })); }))));
+  };
   // v25: bugünün gün adı (beslenme / antrenman günlerinde bugünkü sekme açık gelir)
   var WD = [["pazar", "sunday"], ["pazartesi", "monday"], ["sali", "tuesday"], ["carsamba", "wednesday"], ["persembe", "thursday"], ["cuma", "friday"], ["cumartesi", "saturday"]];
   function foldTr(x) { return String(x || "").toLocaleLowerCase("tr").replace(/[çğıöşü]/g, function (c) { return { "ç": "c", "ğ": "g", "ı": "i", "ö": "o", "ş": "s", "ü": "u" }[c]; }); }
@@ -85,8 +95,9 @@
       h("span", { class: "mb-c" }, h("i", { class: "dot c" }), h("small", { text: "Karbonhidrat" }), h("b", { "data-notr": "", text: nf(t.c) + " g" })),
       h("span", { class: "mb-f" }, h("i", { class: "dot f" }), h("small", { text: "Yağ" }), h("b", { "data-notr": "", text: nf(t.f) + " g" })));
   }
-  function qtyText(f, qty) {
+  function qtyText(f, qty, basis) {
     if (f.unit === "adet") return qty + (EN() ? " pcs" : " adet") + " · ≈ " + nf(qty * f.pieceG, 0) + " g";
+    if (basis === "cooked" && f.cook) return nf(qty, 1) + " g · " + nf(qty / LB, 2) + " lbs · ≈ " + nf(qty / f.cook, 0) + (EN() ? " g raw" : " g çiğ");
     return nf(qty, 1) + " g · " + nf(qty / LB, 2) + " lbs";
   }
   function mtxt(mc) { return nf(mc.kcal, 0) + " kcal · P " + nf(mc.p) + (EN() ? " · C " : " · K ") + nf(mc.c) + (EN() ? " · F " : " · Y ") + nf(mc.f); }
@@ -109,25 +120,46 @@
   };
   function nutritionView(d, ctx) {
     var days = d.days || [{ title: "", meals: d.meals || [], note: "" }];
-    return [AVF.fixedNote(), dayTabs(days.map(function (x, i) { return x.title || (i + 1) + ". Gün"; }), function (i) { return nutritionDay(days[i], ctx); }, ctx.print)];
+    return [AVF.fixedNote(), dayTabs(days.map(function (x, i) { return x.title || (days.length > 1 ? (i + 1) + ". Gün" : T("Her gün")); }), function (i) { return nutritionDay(days[i], ctx, "n" + i); }, ctx.print)];
   }
-  function nutritionDay(dy, ctx) {
+  // v29: öğünler tek tek açılıp kapanır (üye ve uzman önizlemesi); yazdırmada hepsi açık
+  var mealOpen = {};
+  function foldCard(key, open0, headKids, bodyKids, print) {
+    if (print) return h("section", { class: "pl-card" }, h("div", { class: "pl-h" }, headKids), bodyKids);
+    var open = mealOpen[key] === undefined ? open0 !== false : mealOpen[key], body = h("div", { class: "pl-fb" }, bodyKids);
+    var head = h("button", { type: "button", class: "pl-h pl-fh", "aria-expanded": String(open), onclick: function () { open = !open; mealOpen[key] = open; sec.classList.toggle("shut", !open); head.setAttribute("aria-expanded", String(open)); } }, headKids, AVF.icon("chev", "pl-fc"));
+    var sec = h("section", { class: "pl-card pl-fold" + (open ? "" : " shut") }, head, body);
+    sec._set = function (v) { open = v; mealOpen[key] = v; sec.classList.toggle("shut", !v); head.setAttribute("aria-expanded", String(v)); };
+    return sec;
+  }
+  function allToggle(cards) {
+    if (cards.length < 2) return null;
+    return h("div", { class: "pl-tog" }, h("button", { type: "button", class: "lnk sm", onclick: function () { cards.forEach(function (c) { c._set && c._set(true); }); } }, AVF.icon("plus", "bico"), h("span", { text: "Tümünü aç" })),
+      h("button", { type: "button", class: "lnk sm", onclick: function () { cards.forEach(function (c) { c._set && c._set(false); }); } }, AVF.icon("x", "bico"), h("span", { text: "Tümünü kapat" })));
+  }
+  function basisChip(f, it) {
+    if (f.unit === "adet" || f.fiberOnly && !f.cook) return null;
+    var c = it.basis === "cooked";
+    return h("span", { class: "pl-bas" + (c ? " ck" : "") }, AVF.icon(c ? "flame" : "scale"), h("span", { text: c ? "Haşlanmış ağırlık" : "Çiğ ağırlık" }));
+  }
+  function nutritionDay(dy, ctx, dkey) {
     var n = dy.meals.length, all = [];
     var meals = dy.meals.map(function (m, i) {
-      var rows = m.items.map(function (it) { var f = foodOf(it.food); if (!f) return null; var mc = macro(f, it.qty); all.push(mc); return { f: f, it: it, mc: mc }; }).filter(Boolean);
+      var rows = m.items.map(function (it) { var f = foodOf(it.food); if (!f) return null; var mc = macro(f, it.qty, it.basis); all.push(mc); return { f: f, it: it, mc: mc }; }).filter(Boolean);
       var t = sum(rows.map(function (r) { return r.mc; }));
-      return h("section", { class: "pl-card" }, h("div", { class: "pl-h" }, h("span", { class: "tile" }, AVF.icon(i === 0 ? "sun" : i === n - 1 && n > 1 ? "moon" : "utensils")), h("div", null, h("b", { text: mealName(i, n) }), h("small", { class: "pl-kc", "data-notr": "", text: nf(t.kcal, 0) + " kcal" + (t.fib ? " · " + nf(t.fib) + (EN() ? " g fibre" : " g lif") : "") }))),
-        h("ul", { class: "pl-list" }, rows.map(function (r) {
+      return foldCard((dkey || "d") + ":" + i, true, [h("span", { class: "tile" }, AVF.icon(i === 0 ? "sun" : i === n - 1 && n > 1 ? "moon" : "utensils")), h("div", null, h("b", { text: mealName(i, n) }), h("small", { class: "pl-kc", "data-notr": "", text: nf(t.kcal, 0) + " kcal · " + rows.length + (EN() ? " items" : " besin") + (t.fib ? " · " + nf(t.fib) + (EN() ? " g fibre" : " g lif") : "") }))],
+        [h("ul", { class: "pl-list" }, rows.map(function (r) {
           return h("li", null, h("span", { class: "pl-n" }, AVF.glyph("food", r.f.key), h("span", { text: r.f.name })),
-            h("b", { class: "pl-q", "data-notr": "", text: qtyText(r.f, r.it.qty) }), h("small", { class: "pl-m", "data-notr": "", text: r.f.fiberOnly ? fibTxt(r.mc) : mtxt(r.mc) }), r.it.note ? h("small", { class: "pl-in", "data-notr": "", text: r.it.note }) : null);
-        })), macroBar(t), noteBox(m.note));
+            h("b", { class: "pl-q", "data-notr": "", text: qtyText(r.f, r.it.qty, r.it.basis) }), basisChip(r.f, r.it), h("small", { class: "pl-m", "data-notr": "", text: r.f.fiberOnly ? fibTxt(r.mc) : mtxt(r.mc) }), r.it.note ? h("small", { class: "pl-in", "data-notr": "", text: r.it.note }) : null);
+        })), macroBar(t), noteBox(m.note)], ctx.print);
     });
+    meals = [allToggle(meals)].concat(meals);
     var food = sum(all), st = suppTotal(ctx.supp), hasSupp = st.kcal > 0;
     return [h("div", { class: "pl-total" }, h("b", { class: "pl-tt", text: "Günlük toplam" }), macroBar(food, true),
-      food.fib ? h("div", { class: "pl-fib" }, AVF.icon("leaf"), h("small", { text: "Sebzelerden lif (makroya eklenmez)" }), h("b", { "data-notr": "", text: nf(food.fib) + " g" })) : null,
+      food.fib ? h("div", { class: "pl-fib" }, AVF.icon("leaf"), h("small", { text: "Toplam lif (sebzeler makroya eklenmez)" }), h("b", { "data-notr": "", text: nf(food.fib) + " g" })) : null,
       hasSupp ? h("div", { class: "pl-sup" }, h("small", { text: "Supplementler (tipik değer)" }), macroBar(st)) : null,
       hasSupp ? h("div", { class: "pl-sup all" }, h("small", { text: "Supplementler dahil genel toplam" }), macroBar(sum([food, st]), true)) : null,
-      h("small", { class: "hint", text: "Tüm besinler çiğ (pişirilmeden önceki) ağırlıktır. Besin değerleri: USDA FoodData Central." })), meals, noteBox(dy.note)];
+      h("small", { class: "hint", text: "Aksi belirtilmedikçe besinler çiğ (pişirilmeden önceki) ağırlıktır; haşlanmış ağırlıkla yazılanların değeri çiğ karşılığından hesaplanır. Besin değerleri: USDA FoodData Central." })), meals, noteBox(dy.note)];
   }
   function fibTxt(mc) { return (EN() ? "Fibre " : "Lif ") + nf(mc.fib) + " g" + (EN() ? " · no macros counted" : " · makroya eklenmez"); }
   function trainingView(d, ctx) {
@@ -141,7 +173,7 @@
         h("div", { class: "pl-h" }, h("span", { class: "tile" }, AVF.icon("dumb")), h("div", null, h("b", { "data-notr": "", text: dy.title }), h("small", { text: dy.groups.map(function (k) { var g = groupOf(k); return g ? short(g.name) : k; }).join(" · ") }))),
         h("ul", { class: "pl-list" }, dy.exercises.map(function (e) {
           var g = groupOf(e.group);
-          return h("li", null, h("span", { class: "pl-n" }, h("span", { class: "gly t-s" }, AVF.icon(g ? g.icon : "dumb", "gly-s")), h("span", { "data-notr": "", text: e.name })),
+          return h("li", null, h("span", { class: "pl-n" }, h("span", { class: "gly t-s" }, AVF.icon(g ? g.icon : "dumb", "gly-s")), h("span", { "data-notr": "", text: e.name }), AVF.moveButton ? AVF.moveButton(e.name, e.group) : null),
             h("b", { class: "pl-q big", "data-notr": "", text: e.group === "cardio" ? e.minutes + (EN() ? " min" : " dk") : e.sets + " × " + e.reps }),
             e.group !== "cardio" ? h("small", { class: "pl-m", text: e.sets + (EN() ? " sets · " : " set · ") + e.reps + (EN() ? " reps" : " tekrar") }) : null,
             e.note ? h("small", { class: "pl-in", "data-notr": "", text: e.note }) : null);
@@ -159,7 +191,7 @@
         var mc = AVF.suppMacro(it);
         return h("li", null, h("span", { class: "pl-n" }, AVF.suppGlyph(CAT, it.name), h("span", { text: it.name })),
           h("b", { class: "pl-q", "data-notr": "", text: (it.amount ? nf(it.amount, 3) + " " + T(it.unit) + " · " : "") + (EN() ? it.times + "× a day" : "günde " + it.times + " kez") }),
-          h("small", { class: "pl-m", text: [label(CAT.suppState, it.state)].concat(it.when.map(function (w) { return label(CAT.suppWhen, w); })).join(" · ") }),
+          h("small", { class: "pl-m", text: [label(CAT.suppState, it.state)].concat(it.when.map(function (w) { return label(CAT.suppWhen, w); })).concat([daysText(it.days)]).join(" · ") }),
           mc ? h("small", { class: "pl-m", "data-notr": "", text: (EN() ? "Daily: " : "Günlük: ") + mtxt(mc) }) : null,
           it.note ? h("small", { class: "pl-in", "data-notr": "", text: it.note }) : null);
       })));
@@ -178,8 +210,9 @@
           it.note ? h("small", { class: "pl-in", "data-notr": "", text: it.note }) : null);
       })));
   }
+  function daysText(days) { var W = (CAT && CAT.weekdays) || []; return !days || !days.length || days.length === 7 ? T("Her gün") : days.map(function (i) { return T(W[i] || "").slice(0, 3); }).join(", "); }
   function notesView(d) {
-    return [AVF.fixedNote(), h("div", { class: "pl-grid" }, Object.keys(CAT.notes).map(function (k) {
+    return [AVF.fixedNote(true), h("div", { class: "pl-grid" }, Object.keys(CAT.notes).map(function (k) {
       var f = CAT.notes[k], v = d.values && d.values[k], t = d.notes && d.notes[k];
       if (!v && !t) return null;
       return h("section", { class: "pl-card" }, h("div", { class: "pl-h" }, h("span", { class: "tile" }, AVF.icon(f.icon)), h("div", null, h("small", { text: f.label }), h("b", { class: "pl-big", text: v || "—" }))), noteBox(t));
@@ -252,7 +285,8 @@
         var items = [];
         gs.forEach(function (g) { g.items.forEach(function (it) { if (!term || (it.label + " " + T(it.label)).toLocaleLowerCase("tr-TR").indexOf(term) >= 0) items.push([g, it]); }); });
         AVF.mount(grid, items.length ? items.map(function (x) {
-          return h("button", { type: "button", class: "pk-i", role: "listitem", onclick: function () { o.onPick(x[0].key, x[1].value); } }, x[1].glyph(), h("span", { class: "pk-l", text: x[1].label }), x[1].sub ? h("small", { "data-notr": "", text: x[1].sub }) : null);
+          var on = o.isOn && o.isOn(x[1].value);
+          return h("button", { type: "button", class: "pk-i" + (on ? " on" : ""), role: "listitem", "aria-pressed": on ? "true" : null, onclick: function () { o.onPick(x[0].key, x[1].value); paintGrid(); } }, x[1].glyph(), h("span", { class: "pk-l", text: x[1].label }), on ? h("span", { class: "pk-on", title: T("Eklendi") }, AVF.icon("check")) : null, x[1].sub ? h("small", { "data-notr": "", text: x[1].sub }) : null);
         }) : h("p", { class: "hint", text: "Sonuç yok." }));
       }
       q.addEventListener("input", function () { st.q = q.value; paintGrid(); });
@@ -268,32 +302,110 @@
     return wrap;
   }
 
-  AVF.planEditor = function (kind, data, onChange) {
+  AVF.planEditor = function (kind, data, onChange, ctx) {
     var E = { nutrition: nutritionEd, training: trainingEd, supplement: suppEd, pharmacology: pharmaEd, notes: notesEd }[kind];
     if (!E) return null;
     var wrap = h("div", { class: "pl-ed" }), host = h("div"), cb = onChange || function () {}, api;
-    function build(dt) { api = E(host, dt ? JSON.parse(JSON.stringify(dt)) : null, cb); }
+    function build(dt) { api = E(host, dt ? JSON.parse(JSON.stringify(dt)) : null, cb, ctx || {}); }
     build(data);
     var P = AVF.planParse;
     // v25: yazıyla giriş — serbest metin çözümlenir, önizlenir, onayla plana aktarılır (farmakoloji bilerek hariç: elle girilir)
     if (P && P.kinds.indexOf(kind) >= 0) wrap.appendChild(textPanel(kind, function () { return api.get(); }, function (dt) { build(dt); cb(); }));
     wrap.appendChild(host);
     wrap.get = function () { return api.get(); };
+    wrap.validate = function () { return api.validate ? api.validate() : []; };   // v29: kaydetmeden önce kurallar (boş öğün / gün, tekrar, birim…)
     return wrap;
   };
   var TXT_HELP = {
-    nutrition: ["Kahvaltı", "4 yumurta beyazı", "2 bütün yumurta (L)", "80 g yulaf", "", "Öğle", "200 g tavuk göğsü", "150 g pirinç", "100 g brokoli", "", "Not: Su tüketimi en az 3 litre"],
-    training: ["Pazartesi — Göğüs + Arka kol", "Bench Press 4x10", "Incline Dumbbell Press 3 x 8-12", "Triceps Pushdown 4 set 12 tekrar", "Koşu bandı 20 dk", "", "Çarşamba — Sırt", "Lat Pulldown 4x12", "Barbell Row 3x10"],
-    supplement: ["Whey protein 30 g antrenman sonrası", "Kreatin 5 g günde 1", "Omega 3 1000 mg sabah ve akşam", "Magnezyum 400 mg yatmadan önce", "D3 vitamini 2000 IU sabah aç karnına"]
+    nutrition: ["Sabah Kahvaltısı", "4 yumurta beyazı", "2 bütün yumurta (L)", "80 g yulaf", "", "2. Öğün", "200 g tavuk göğsü", "250 g haşlanmış basmati pirinç", "100 g brokoli", "", "Son Öğün", "150 g somon", "100 g roka", "", "Not: Su tüketimi en az 3 litre"],
+    training: ["Pazartesi — Göğüs + Arka kol", "Bench Press 4x10", "Incline Dumbbell Press 3 x 8-12", "Rope Pushdown 4 set 12 tekrar", "Koşu bandı (yürüyüş) 20 dk", "", "Çarşamba — Sırt", "Lat Pulldown (Geniş) 4x12", "Barbell Row 3x10"],
+    supplement: ["Whey protein 30 g antrenman sonrası", "Kreatin 5 g sabah", "Omega 3 1 kapsül sabah ve akşam", "Magnezyum 400 mg yatmadan önce", "D3 vitamini 2000 IU sabah aç karnına"]
   };
   function textPanel(kind, getCur, apply) {
-    var open = false, res = null, P = AVF.planParse;
+    var open = false, res = null, P = AVF.planParse, big = false;
     var box = h("section", { class: "pl-txt" }), body = h("div", { class: "pl-txt-b" });
-    var ta2 = h("textarea", { class: "inp", rows: "9", maxlength: "8000", spellcheck: "false", "aria-label": "Plan metni", placeholder: TXT_HELP[kind].join("\n") });
-    var out = h("div", { class: "pl-txt-o", "aria-live": "polite" });
+    var ta2 = h("textarea", { class: "inp pl-txt-ta", rows: "10", maxlength: "8000", spellcheck: "false", "aria-label": "Plan metni", placeholder: TXT_HELP[kind].join("\n"), autocomplete: "off" });
+    var out = h("div", { class: "pl-txt-o", "aria-live": "polite" }), live = h("ol", { class: "pl-txt-live", "aria-label": "Satırların tanınması" }), sug = h("div", { class: "pl-sug", role: "listbox", hidden: "" });
     var go = h("button", { type: "button", class: "btn sm", onclick: run }, AVF.icon("spark"), h("span", { text: "Çözümle" }));
     var imp = h("button", { type: "button", class: "btn ghost sm", disabled: "", onclick: doApply }, AVF.icon("check"), h("span", { text: "Plana aktar" }));
-    ta2.addEventListener("input", function () { res = null; imp.disabled = true; AVF.mount(out); });
+    var grow = h("button", { type: "button", class: "btn ghost sm pl-grow", "aria-pressed": "false", onclick: function () { big = !big; ta2.rows = big ? 24 : 10; ta2.classList.toggle("big", big); ta2.style.height = ""; grow.setAttribute("aria-pressed", String(big)); AVF.mount(grow, AVF.icon(big ? "x" : "plus", "bico"), h("span", { text: big ? "Küçült" : "Büyüt" })); } }, AVF.icon("plus", "bico"), h("span", { text: "Büyüt" }));
+    // v29: sabit ifadeler — gün adları, öğün başlıkları, not; supplementte zamanlar. Tıklayınca imlecin olduğu yere satır olarak eklenir.
+    function insertLine(txt) {
+      var v = ta2.value, p = ta2.selectionStart || v.length, ls = v.lastIndexOf("\n", p - 1) + 1, le = v.indexOf("\n", p); if (le < 0) le = v.length;
+      var curLine = v.slice(ls, le).trim(), pre = curLine ? v.slice(0, le) + "\n" : v.slice(0, ls), post = curLine ? v.slice(le) : v.slice(le);
+      var add = txt + "\n"; ta2.value = pre + add + post.replace(/^\n/, ""); var np = (pre + add).length; ta2.focus(); ta2.setSelectionRange(np, np); onInput();
+    }
+    function insertWord(txt) { var v = ta2.value, p = ta2.selectionStart || v.length, sp = p && !/\s$/.test(v.slice(0, p)) ? " " : ""; ta2.value = v.slice(0, p) + sp + txt + " " + v.slice(p); var np = p + sp.length + txt.length + 1; ta2.focus(); ta2.setSelectionRange(np, np); onInput(); }
+    function nextMeal() { var v = ta2.value.slice(0, ta2.selectionStart || ta2.value.length).split("\n"), n = 0; for (var i = v.length - 1; i >= 0; i--) { var f = P.fold(v[i]); if (/^(pazartesi|sali|carsamba|persembe|cuma|cumartesi|pazar|her gun)\b/.test(f)) break; if (/^(sabah kahvaltisi|kahvalti|\d+\s*\.?\s*ogun|ogun \d+|son ogun)/.test(f)) n++; } return n === 0 ? CAT.firstMeal : (n + 1) + ". Öğün"; }
+    function chip(icon, label, fn, cls) { return h("button", { type: "button", class: "ch pl-tchip" + (cls ? " " + cls : ""), onmousedown: function (e) { e.preventDefault(); }, onclick: fn }, AVF.icon(icon), h("span", { text: label })); }
+    var W = WK(), bar = h("div", { class: "pl-tbar", role: "toolbar", "aria-label": "Sabit ifadeler" },
+      kind !== "supplement" ? h("div", { class: "pl-tgrp" }, h("small", { text: "Gün" }), (kind === "nutrition" ? [chip("calendar", T("Her gün"), function () { insertLine(T("Her gün")); })] : []).concat(W.map(function (w) { return chip("calendar", T(w), function () { insertLine(T(w) + (kind === "training" ? " — " : "")); }); }))) : null,
+      kind === "nutrition" ? h("div", { class: "pl-tgrp" }, h("small", { text: "Öğün" }), chip("sun", CAT.firstMeal, function () { insertLine(CAT.firstMeal); }), chip("plus", "Öğün ekle", function () { insertLine(nextMeal()); }, "on"), chip("moon", CAT.lastMeal, function () { insertLine(CAT.lastMeal); }),
+        chip("flame", "Haşlanmış", function () { insertWord(T("haşlanmış")); }), chip("scale", "Çiğ", function () { insertWord(T("çiğ")); })) : null,
+      kind === "training" ? h("div", { class: "pl-tgrp" }, h("small", { text: "Kas grubu" }), CAT.groups.map(function (g) { return chip(g.icon, short(g.name), function () { insertWord(short(g.name)); }); }), chip("layers", "4x10", function () { insertWord("4x10"); }), chip("layers", "3x8-12", function () { insertWord("3x8-12"); })) : null,
+      kind === "supplement" ? h("div", { class: "pl-tgrp" }, h("small", { text: "Zaman" }), CAT.suppWhen.map(function (w) { return chip("clock", w[1], function () { insertWord(T(w[1]).toLocaleLowerCase("tr-TR")); }); }), chip("drop", "Aç karnına", function () { insertWord("aç karnına"); }), chip("refresh", "Günde 2", function () { insertWord("günde 2"); })) : null,
+      h("div", { class: "pl-tgrp" }, chip("notes", "Not:", function () { insertLine("Not: "); })));
+    // v29: yazarken öneri (yalnız o bölümün kalemleri: beslenmede besin, antrenmanda hareket, supplementte supplement)
+    var sel2 = -1, cands = [], qInfo = null;
+    function lineCtx() {
+      var v = ta2.value, p = ta2.selectionStart; if (p !== ta2.selectionEnd) return null;
+      var ls = v.lastIndexOf("\n", p - 1) + 1, before = v.slice(ls, p);
+      if (/\d\s*[x×]\s*\d*$|\d$/.test(before)) return null;
+      var words = before.replace(/^\s*[\d.,]+\s*(kg|gr|gram|g|adet|tane|ml|mg|mcg|iu|kapsül|kapsul|tablet|ölçek|olcek)?\.?\s+/i, "").split(/\s+/).filter(Boolean);
+      for (var n = Math.min(3, words.length); n >= 1; n--) {
+        var q = words.slice(-n).join(" "); if (q.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ]/g, "").length < 2) continue;
+        var r = P.suggest(kind, q, CAT); if (r.length) return { q: q, start: p - q.length, end: p, list: r };
+      }
+      return null;
+    }
+    function paintSug() {
+      if (!cands.length) { sug.hidden = true; return; }
+      sug.hidden = false;
+      AVF.mount(sug, cands.map(function (c, i) {
+        var ic = c.kind === "food" ? AVF.glyph("food", c.key) : c.kind === "supp" ? AVF.suppGlyph(CAT, c.name) : h("span", { class: "gly t-s" }, AVF.icon(c.icon || "dumb", "gly-s"));
+        return h("button", { type: "button", role: "option", class: "pl-sg" + (i === sel2 ? " on" : ""), "aria-selected": String(i === sel2), onmousedown: function (e) { e.preventDefault(); pick(i); } }, ic, h("span", { text: c.name }));
+      }), h("small", { class: "pl-sgk", text: "↑ ↓ seç · Enter / Tab ekle · Esc kapat" }));
+    }
+    function pick(i) {
+      var c = cands[i]; if (!c || !qInfo) return;
+      var v = ta2.value; ta2.value = v.slice(0, qInfo.start) + c.name + v.slice(qInfo.end);
+      var np = qInfo.start + c.name.length; ta2.focus(); ta2.setSelectionRange(np, np); cands = []; paintSug(); onInput(true);
+    }
+    var liveT = null;
+    function onInput(noSug) {
+      res = null; imp.disabled = true; AVF.mount(out);
+      if (!noSug) { qInfo = lineCtx(); cands = qInfo ? qInfo.list : []; sel2 = cands.length ? 0 : -1; paintSug(); }
+      clearTimeout(liveT); liveT = setTimeout(paintLive, 220);
+    }
+    // v29: satır satır anında tanıma (besin / hareket / supplement simgesiyle)
+    function paintLive() {
+      var t = ta2.value; if (!t.trim()) return AVF.mount(live, null);
+      var r = P[kind](t, CAT), byLine = {}; (r.trace || []).forEach(function (x) { if (x.line) byLine[x.line] = x; });
+      var rows = t.split("\n").map(function (ln, i) {
+        var x = byLine[i + 1]; if (!ln.trim()) return null;
+        var ic, txt, cls = "";
+        if (!x) { ic = AVF.icon("more"); txt = ln.trim(); cls = "skip"; }
+        else if (x.kind === "error") { ic = AVF.icon("alert"); txt = x.msg; cls = "bad"; }
+        else if (x.kind === "day") { ic = AVF.icon("calendar"); txt = x.name || T("Gün"); cls = "hd"; }
+        else if (x.kind === "meal") { ic = AVF.icon("utensils"); txt = x.name || T("Öğün"); cls = "hd"; }
+        else if (x.kind === "note") { ic = AVF.icon("notes"); txt = ln.trim(); cls = "nt"; }
+        else if (x.kind === "item") { ic = AVF.glyph("food", x.key); txt = x.name + " · " + nf(x.qty, 1) + (x.unit === "adet" ? " adet" : " g") + (x.basis === "cooked" ? " · " + T("haşlanmış") : ""); }
+        else if (x.kind === "ex") { var g = groupOf(x.group); ic = h("span", { class: "gly t-s" }, AVF.icon(g ? g.icon : "dumb", "gly-s")); txt = x.name + (x.minutes ? " · " + x.minutes + " dk" : " · " + x.sets + "×" + x.reps); }
+        else if (x.kind === "supp") { ic = AVF.suppGlyph(CAT, x.name); txt = x.name + " · " + nf(x.amount, 3) + " " + x.unit; }
+        return h("li", { class: cls }, h("b", { "data-notr": "", text: String(i + 1) }), ic, h("span", { "data-notr": "", text: txt }));
+      }).filter(Boolean);
+      AVF.mount(live, rows);
+    }
+    ta2.addEventListener("input", function () { onInput(false); });
+    ta2.addEventListener("click", function () { onInput(false); });
+    ta2.addEventListener("keydown", function (e) {
+      if (sug.hidden || !cands.length) return;
+      if (e.key === "ArrowDown") { e.preventDefault(); sel2 = (sel2 + 1) % cands.length; paintSug(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); sel2 = (sel2 - 1 + cands.length) % cands.length; paintSug(); }
+      else if (e.key === "Enter" || e.key === "Tab") { if (sel2 >= 0) { e.preventDefault(); pick(sel2); } }
+      else if (e.key === "Escape") { cands = []; paintSug(); }
+    });
+    ta2.addEventListener("blur", function () { setTimeout(function () { cands = []; paintSug(); }, 120); });
     function run() {
       var t = ta2.value.trim();
       if (!t) { AVF.mount(out, h("p", { class: "hint", text: "Önce plan metnini yazın veya yapıştırın." })); return; }
@@ -302,8 +414,8 @@
       AVF.mount(out,
         h("div", { class: "pl-txt-s " + (errs.length ? "bad" : "ok") }, AVF.icon(errs.length ? "x" : "check"),
           h("b", { "data-notr": "", text: errs.length ? (EN() ? errs.length + " line(s) need fixing" : errs.length + " satır düzeltilmeli") : (EN() ? res.count + " item(s) recognised" : res.count + " kalem tanındı") })),
-        errs.length ? h("ul", { class: "pl-txt-l bad" }, errs.map(function (e) { return h("li", null, h("b", { "data-notr": "", text: (EN() ? "Line " : "Satır ") + e.line }), h("code", { "data-notr": "", text: e.text }), h("span", { text: e.msg })); })) : null,
-        warns.length ? h("ul", { class: "pl-txt-l warn" }, warns.map(function (e) { return h("li", null, h("b", { "data-notr": "", text: (EN() ? "Line " : "Satır ") + e.line }), h("code", { "data-notr": "", text: e.text }), h("span", { text: e.msg })); })) : null,
+        errs.length ? h("ul", { class: "pl-txt-l bad" }, errs.map(function (e) { return h("li", null, h("b", { "data-notr": "", text: e.line ? (EN() ? "Line " : "Satır ") + e.line : "—" }), h("code", { "data-notr": "", text: e.text }), h("span", { text: e.msg })); })) : null,
+        warns.length ? h("ul", { class: "pl-txt-l warn" }, warns.map(function (e) { return h("li", null, h("b", { "data-notr": "", text: e.line ? (EN() ? "Line " : "Satır ") + e.line : "—" }), h("code", { "data-notr": "", text: e.text }), h("span", { text: e.msg })); })) : null,
         !errs.length && res.count ? h("div", { class: "pl-txt-p" }, h("small", { class: "hint", text: "Önizleme — üyenin göreceği hâli:" }), AVF.planDataView(kind, res.data, { print: false })) : null);
       imp.disabled = !!errs.length || !res.count;
     }
@@ -316,108 +428,180 @@
     function doApply() {
       if (!res || (res.errors || []).length) return;
       if (hasData(getCur()) && !window.confirm(T("Editördeki mevcut içerik metinden çözümlenen planla değiştirilsin mi?"))) return;
-      apply(res.data); res = null; imp.disabled = true; ta2.value = ""; AVF.mount(out); toggle(false);
+      apply(res.data); res = null; imp.disabled = true; ta2.value = ""; AVF.mount(out); AVF.mount(live, null); toggle(false);
       AVF.toast(T("Plan metinden aktarıldı. Kaydetmeden önce kontrol edebilirsiniz."));
     }
     var head = h("button", { type: "button", class: "pl-txt-h", "aria-expanded": "false", onclick: function () { toggle(!open); } },
       h("span", { class: "tile" }, AVF.icon("pen")), h("span", { class: "pl-txt-t" }, h("b", { text: "Yazıyla gir" }), h("small", { text: kind === "supplement" ? "Supplementleri tek tek seçmek yerine yazın; sistem kalemlere ayırır." : "Planı tek tek seçmek yerine yazın veya yapıştırın; sistem kalemlere ayırır." })), AVF.icon("chev", "pl-txt-c"));
     function toggle(v) { open = v; head.setAttribute("aria-expanded", String(v)); body.hidden = !v; if (v) setTimeout(function () { ta2.focus(); }, 30); }
-    AVF.mount(body, ta2, h("small", { class: "hint", text: kind === "nutrition" ? "Her satıra bir besin: miktar + ad (ör. “200 g tavuk göğsü”, “3 yumurta beyazı”). Öğün başlığı (Kahvaltı, Ara öğün, Öğle…) ve gün başlığı (Pazartesi, 2. Gün…) yazabilirsiniz. “Not:” ile başlayan satır nota eklenir." : kind === "training" ? "Gün başlığı (ör. “Pazartesi — Göğüs”), ardından her satıra bir hareket: ad + set×tekrar (4x10, 3 x 8-12, 4 set 12 tekrar). Kardiyo için “20 dk”." : "Her satıra bir supplement: ad + miktar + zaman (sabah, antrenman sonrası, yatmadan önce, aç karnına, günde 2…)." }),
-      h("div", { class: "row" }, go, imp), out);
+    AVF.mount(body, bar, h("div", { class: "pl-txt-w" }, h("div", { class: "pl-txt-in" }, ta2, sug), live),
+      h("small", { class: "hint", text: kind === "nutrition" ? "Her satıra bir besin: miktar + ad (ör. “200 g tavuk göğsü”, “250 g haşlanmış basmati pirinç”). Gün ve öğün başlıklarını yukarıdaki düğmelerle ekleyin; yazarken besin önerileri çıkar. “Not:” ile başlayan satır nota eklenir. Supplement ve hareket yazılamaz." : kind === "training" ? "Gün başlığı (ör. “Pazartesi — Göğüs”), ardından her satıra bir hareket: ad + set×tekrar (en fazla 5 set, tekrar 3–20; ör. 4x10, 3 x 8-12). Kardiyo için “20 dk”. Aynı güne aynı hareket bir kez yazılır; besin ve supplement yazılamaz." : "Her satıra bir supplement: ad + miktar + birim + zaman (ör. “sabah 5 g kreatin”, “2000 IU D3 sabah aç karnına”). Aynı supplement farklı zamanlara yazılabilir, aynı zamana iki kez yazılamaz. Besin yazılamaz." }),
+      h("div", { class: "row" }, go, imp, grow), out);
     toggle(false);
     AVF.mount(box, head, body);
     return box;
   }
 
-  // ---- beslenme (v25: günlere bölünebilir — her gün kendi öğünleri; tek gün = eski biçim)
-  function nutritionEd(root, d, changed) {
-    d = d || { meals: [{ items: [], note: "" }, { items: [], note: "" }], note: "" };
-    var days = d.days ? d.days : [{ title: "", meals: d.meals || [{ items: [], note: "" }, { items: [], note: "" }], note: "" }];
-    var cur = 0, DMAX = CAT.nutritionDaysMax || 7;
-    var total = h("div", { class: "pl-total" }), list = h("div", { class: "stack" }), dayBar = h("div", { class: "pl-dayed" }), gnote = ta(d.note, "Genel not (isteğe bağlı)"), pk = {};
+  // ---- ortak: gün adları (Pazartesi … Pazar) — v29: günler sayı yerine adla
+  function WK() { return (CAT && CAT.weekdays) || ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]; }
+  var SPREAD = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
+  function nextFreeDay(used) { var W = WK(); for (var i = 0; i < 7; i++) if (used.indexOf(W[i]) < 0) return W[i]; return ""; }
+  /** Gün adı seçimi: haftanın günleri (başka günde kullanılanlar kapalı); tek günde "Her gün" seçeneği; eski serbest ad korunur. */
+  function daySelect(cur, used, single, onSet) {
+    var W = WK(), opts = (single ? [["", T("Her gün")]] : []).concat(W.map(function (w) { return [w, T(w)]; }));
+    if (cur && W.indexOf(cur) < 0) opts.push([cur, cur]);
+    var s = h("select", { class: "inp pl-dsel", "aria-label": "Gün" }, opts.map(function (o) { return h("option", { value: o[0], text: o[1], disabled: o[0] && o[0] !== cur && used.indexOf(o[0]) >= 0 ? "" : null }); }));
+    s.value = cur || ""; s.addEventListener("change", function () { onSet(s.value); });
+    return s;
+  }
+  function profileNote(ctx, kind) {
+    var P = ctx && ctx.profile; if (!P) return null;
+    var t = kind === "nutrition" ? (P.meals_per_day ? T("Üyenin beyanı") + ": " + (EN() ? P.meals_per_day + " meals a day" : "günde " + P.meals_per_day + " öğün") : null)
+      : P.training_days ? T("Üyenin beyanı") + ": " + (EN() ? P.training_days + " training days a week" : "haftada " + P.training_days + " gün antrenman") : null;
+    return t ? h("p", { class: "pl-prof" }, AVF.icon(kind === "nutrition" ? "apple" : "dumb"), h("span", { "data-notr": "", text: t })) : null;
+  }
+  function errList(errs, extra) { return errs.length ? h("div", { class: "note err pl-errs", role: "alert" }, h("b", { text: "Kaydetmeden önce düzeltin:" }), h("ul", null, errs.map(function (e) { return h("li", { "data-notr": "", text: e }); })), extra || null) : null; }
+
+  // ---- beslenme (günler adla; en az 2 öğün, ilk ve son öğün sabit; öğünler açılıp kapanır; çiğ / haşlanmış ağırlık)
+  function nutritionEd(root, d, changed, ctx) {
+    var P = ctx && ctx.profile, nm0 = P && P.meals_per_day >= 2 ? Math.min(CAT.mealsMax, P.meals_per_day) : 2;
+    function blankMeals(n) { var a = []; for (var i = 0; i < n; i++) a.push({ items: [], note: "" }); return a; }
+    d = d || { meals: blankMeals(nm0), note: "" };
+    var days = d.days ? d.days : [{ title: "", meals: d.meals && d.meals.length ? d.meals : blankMeals(nm0), note: "" }];
+    days.forEach(function (x) { while (x.meals.length < (CAT.mealsMin || 2)) x.meals.push({ items: [], note: "" }); });
+    var cur = 0, DMAX = CAT.nutritionDaysMax || 7, shut = {};
+    var total = h("div", { class: "pl-total" }), list = h("div", { class: "stack" }), dayBar = h("div", { class: "pl-dayed" }), gnote = ta(d.note, "Genel not (isteğe bağlı)"), pk = {}, ebox = h("div");
     gnote.addEventListener("input", function () { d.note = gnote.value; changed(); });
     var groups = CAT.foodGroups.map(function (gr) { return { key: gr[0], name: gr[1], icon: gr[2], items: CAT.foods.filter(function (f) { return f.group === gr[0]; }).map(function (f) {
       return { value: f.key, label: f.name, sub: f.fiberOnly ? (EN() ? "fibre " : "lif ") + nf(f.fiber) + " g/100 g" : f.unit === "adet" ? (EN() ? "by count" : "adet") : nf(f.kcal, 0) + " kcal/100 g", glyph: function () { return AVF.glyph("food", f.key); } }; }) }; });
     function dm() { return days[cur]; }
-    function dayName(i) { return days[i].title || (i + 1) + ". Gün"; }
+    function dayName(i) { return days[i].title || (days.length > 1 ? (i + 1) + ". Gün" : T("Her gün")); }
     function paintTotal() {
-      var all = []; dm().meals.forEach(function (m) { m.items.forEach(function (it) { var f = foodOf(it.food); if (f && it.qty) all.push(macro(f, Number(it.qty) || 0)); }); });
+      var all = []; dm().meals.forEach(function (m) { m.items.forEach(function (it) { var f = foodOf(it.food); if (f && it.qty) all.push(macro(f, Number(it.qty) || 0, it.basis)); }); });
       var t = sum(all);
-      AVF.mount(total, h("b", { class: "pl-tt", "data-notr": "", text: (days.length > 1 ? dayName(cur) + " — " : "") + T("Günlük toplam") }), macroBar(t, true),
-        t.fib ? h("div", { class: "pl-fib" }, AVF.icon("leaf"), h("small", { text: "Sebzelerden lif (makroya eklenmez)" }), h("b", { "data-notr": "", text: nf(t.fib) + " g" })) : null,
-        h("small", { class: "hint", text: "Tüm besinler çiğ ağırlıktır. Yumurta adet, diğerleri gram olarak girilir; üyeye gram ve lbs olarak gösterilir." }));
+      AVF.mount(total, h("b", { class: "pl-tt", "data-notr": "", text: dayName(cur) + " — " + T("Günlük toplam") }), macroBar(t, true),
+        t.fib ? h("div", { class: "pl-fib" }, AVF.icon("leaf"), h("small", { text: "Toplam lif (sebzeler makroya eklenmez)" }), h("b", { "data-notr": "", text: nf(t.fib) + " g" })) : null,
+        h("small", { class: "hint", text: "Besinler varsayılan olarak çiğ ağırlıktır; pişirilen besinlerde “Haşlanmış” seçilirse değer çiğ karşılığından hesaplanır. Yumurta adet, diğerleri gram; üyeye gram ve lbs gösterilir." }));
     }
+    function used(except) { return days.filter(function (x, i) { return i !== except && x.title; }).map(function (x) { return x.title; }); }
     function paintDays() {
-      var title = AVF.input("text", { maxlength: "60", value: dm().title, placeholder: days.length > 1 ? (cur + 1) + ". Gün" : (EN() ? "e.g. Monday (optional)" : "ör. Pazartesi (isteğe bağlı)"), "aria-label": "Gün adı" });
-      title.addEventListener("input", function () { dm().title = title.value; changed(); var b = dayBar.querySelector(".pl-day.on span"); if (b) b.textContent = dayName(cur); });
+      var sel2 = daySelect(dm().title, used(cur), days.length === 1, function (v) { dm().title = v; changed(); paintDays(); paintTotal(); });
       AVF.mount(dayBar,
         h("div", { class: "pl-days", role: "tablist", "aria-label": "Beslenme günleri" }, days.map(function (x, i) {
-          return h("button", { type: "button", role: "tab", class: "pl-day" + (i === cur ? " on" : ""), "aria-selected": String(i === cur), onclick: function () { cur = i; pk = {}; paintAll(); } }, h("span", { "data-notr": "", text: dayName(i) }));
+          return h("button", { type: "button", role: "tab", class: "pl-day" + (i === cur ? " on" : ""), "aria-selected": String(i === cur), onclick: function () { cur = i; pk = {}; paintAll(); } }, h("span", { text: dayName(i) }));
         })),
-        h("div", { class: "pl-dayrow" }, AVF.field("Gün adı", title, { optional: true, icon: "calendar" }),
+        h("div", { class: "pl-dayrow" }, AVF.field("Gün", sel2, { optional: true, icon: "calendar" }),
           h("div", { class: "row" },
-            days.length < DMAX ? addBtn("Gün ekle", function () { days.push({ title: "", meals: [{ items: [], note: "" }, { items: [], note: "" }], note: "" }); cur = days.length - 1; pk = {}; paintAll(); changed(); }) : null,
-            days.length < DMAX ? h("button", { type: "button", class: "btn ghost sm", onclick: function () { var c = JSON.parse(JSON.stringify(dm())); c.title = ""; days.splice(cur + 1, 0, c); cur++; pk = {}; paintAll(); changed(); } }, AVF.icon("copy"), h("span", { text: "Günü kopyala" })) : null,
+            days.length < DMAX ? addBtn("Gün ekle", function () {
+              if (days.length === 1 && !days[0].title) days[0].title = WK()[0];
+              days.push({ title: nextFreeDay(used(-1)), meals: blankMeals(Math.max(2, dm().meals.length)), note: "" }); cur = days.length - 1; pk = {}; paintAll(); changed();
+            }) : null,
+            days.length < DMAX ? h("button", { type: "button", class: "btn ghost sm", onclick: function () {
+              if (days.length === 1 && !days[0].title) days[0].title = WK()[0];
+              var c = JSON.parse(JSON.stringify(dm())); c.title = nextFreeDay(used(-1)); days.splice(cur + 1, 0, c); cur++; pk = {}; paintAll(); changed();
+            } }, AVF.icon("copy"), h("span", { text: "Günü kopyala" })) : null,
             days.length > 1 ? h("button", { type: "button", class: "btn ghost sm", onclick: function () { if (!window.confirm(T("Bu gün ve içindeki öğünler kaldırılsın mı?"))) return; days.splice(cur, 1); cur = Math.max(0, cur - 1); pk = {}; paintAll(); changed(); } }, AVF.icon("trash"), h("span", { text: "Günü kaldır" })) : null)),
-        h("small", { class: "hint", "data-notr": "", text: EN() ? days.length + " / " + DMAX + " days · a single day applies to every day; add days for a plan that changes day to day. Members see today's day first." : days.length + " / " + DMAX + " gün · Tek gün her gün için geçerlidir; günden güne değişen plan için gün ekleyin. Üye bugünün gününü ilk görür." }));
+        h("small", { class: "hint", "data-notr": "", text: EN() ? days.length + " / " + DMAX + " days · a single day (“Every day”) applies to the whole week; add days for a plan that changes day to day." : days.length + " / " + DMAX + " gün · Tek gün (“Her gün”) tüm hafta geçerlidir; günden güne değişen plan için gün ekleyin." }));
     }
     function paintAll(focusMeal) { paintDays(); paint(focusMeal); }
     function paint(focusMeal) {
-      var dd = dm();
+      var dd = dm(), n = dd.meals.length, cards = [];
       keepScroll(list, function () {
-        AVF.mount(list, dd.meals.map(function (m, i) {
-          var mm = h("div"), card;
-          function paintMeal() { AVF.mount(mm, macroBar(sum(m.items.map(function (it) { var f = foodOf(it.food); return f && it.qty ? macro(f, Number(it.qty) || 0) : Z; })))); }
+        var mealsEl = dd.meals.map(function (m, i) {
+          var fixed = i === 0 || i === n - 1, key = cur + ":" + i, mm = h("div"), kc = h("small", { class: "pl-kc", "data-notr": "" });
+          function mt() { return sum(m.items.map(function (it) { var f = foodOf(it.food); return f && it.qty ? macro(f, Number(it.qty) || 0, it.basis) : Z; })); }
+          function paintMeal() { var t = mt(); AVF.mount(mm, macroBar(t)); kc.textContent = m.items.length + (EN() ? " items · " : " besin · ") + nf(t.kcal, 0) + " kcal"; }
           pk[i] = pk[i] || {};
-          var add = picker({ label: "Besin ekle", state: pk[i], groups: groups, onPick: function (g, key) {
-            var f = foodOf(key); m.items.push({ food: f.key, qty: f.unit === "adet" ? 1 : 100, note: "" }); paint(); changed();
+          var add = picker({ label: "Besin ekle", state: pk[i], groups: groups, isOn: function (key2) { return m.items.some(function (x) { return x.food === key2; }); }, onPick: function (g, key2) {
+            var f = foodOf(key2), ex = m.items.filter(function (x) { return x.food === f.key; })[0];
+            if (ex) { AVF.toast(T("Bu besin bu öğünde zaten var; miktarını güncelleyin.")); var q0 = list.querySelector('[data-meal="' + i + '"] [data-food="' + f.key + '"] input'); if (q0) { q0.focus(); q0.select(); } return; }
+            m.items.push({ food: f.key, qty: f.unit === "adet" ? 1 : 100, note: "" }); shut[key] = false; paint(); changed();
           } });
           var mn = ta(m.note, "Öğün notu (isteğe bağlı)"); mn.addEventListener("input", function () { m.note = mn.value; changed(); });
-          card = h("section", { class: "pl-card", "data-meal": String(i) },
-            h("div", { class: "pl-h" }, h("span", { class: "tile" }, AVF.icon(i === 0 ? "sun" : i === dd.meals.length - 1 && dd.meals.length > 1 ? "moon" : "utensils")), h("div", null, h("b", { text: mealName(i, dd.meals.length) }), h("small", { text: i === 0 || (i === dd.meals.length - 1 && dd.meals.length > 1) ? "Sabit ad" : "Ara öğün" })),
-              dd.meals.length > 1 ? xBtn(function () { if (m.items.length && !window.confirm(T("Bu öğün ve içindeki besinler kaldırılsın mı?"))) return; dd.meals.splice(i, 1); pk = {}; paint(); changed(); }, "Öğünü kaldır") : null),
-            h("div", { class: "pl-rows" }, m.items.map(function (it, j) {
-              var f = foodOf(it.food); if (!f) return null;
-              var q = numIn(it.qty, f.unit === "adet" ? "adet" : "g", "96px", f.unit === "adet" ? 0 : 1), out = h("small", { class: "pl-m", "data-notr": "" }), nt = AVF.input("text", { maxlength: "200", placeholder: "Not", value: it.note || "", "aria-label": "Not" });
-              function upd() { var v = Number(q.value) || 0, mc = macro(f, v); out.textContent = (f.unit === "adet" ? "≈ " + nf(mc.g, 0) + " g · " : nf(v / LB, 2) + " lbs · ") + (f.fiberOnly ? fibTxt(mc) : mtxt(mc)); }
-              q.addEventListener("input", function () { it.qty = q.value === "" ? "" : Number(q.value); upd(); paintMeal(); paintTotal(); changed(); });
-              nt.addEventListener("input", function () { it.note = nt.value; changed(); });
-              upd();
-              return h("div", { class: "pl-row" }, h("span", { class: "pl-n" }, AVF.glyph("food", f.key), h("span", { text: f.name })),
-                h("label", { class: "pl-qi" }, q, h("span", { text: f.unit === "adet" ? "adet" : "g" })), nt, xBtn(function () { m.items.splice(j, 1); paint(); changed(); }), out);
-            })), add, mm, mn);
-          paintMeal();
+          var rows = h("div", { class: "pl-rows" }, m.items.map(function (it, j) {
+            var f = foodOf(it.food); if (!f) return null;
+            var q = numIn(it.qty, f.unit === "adet" ? "adet" : "g", "96px", f.unit === "adet" ? 0 : 1), out = h("small", { class: "pl-m", "data-notr": "" }), nt = AVF.input("text", { maxlength: "200", placeholder: "Not", value: it.note || "", "aria-label": "Not" });
+            function upd() { var v = Number(q.value) || 0, mc = macro(f, v, it.basis); out.textContent = (f.unit === "adet" ? "≈ " + nf(mc.g, 0) + " g · " : it.basis === "cooked" ? "≈ " + nf(mc.g, 0) + (EN() ? " g raw · " : " g çiğ · ") : nf(v / LB, 2) + " lbs · ") + (f.fiberOnly ? fibTxt(mc) : mtxt(mc)); }
+            q.addEventListener("input", function () { it.qty = q.value === "" ? "" : Number(q.value); upd(); paintMeal(); paintTotal(); changed(); });
+            nt.addEventListener("input", function () { it.note = nt.value; changed(); });
+            // v29: ağırlık türü — Çiğ / Haşlanmış (yalnız pişirilen besinler)
+            var bas = f.unit !== "adet" && f.cook ? h("div", { class: "useg pl-basis", role: "radiogroup", "aria-label": "Ağırlık türü" }, [["raw", "scale", "Çiğ ağırlık"], ["cooked", "flame", "Haşlanmış ağırlık"]].map(function (b) {
+              var on = (it.basis || "raw") === b[0];
+              return h("button", { type: "button", role: "radio", "aria-checked": String(on), "aria-pressed": String(on), title: T(b[2]), onclick: function () { if (b[0] === "raw") delete it.basis; else it.basis = "cooked"; paint(); paintTotal(); changed(); } }, AVF.icon(b[1]), h("span", { text: b[2] }));
+            })) : null;
+            upd();
+            return h("div", { class: "pl-row", "data-food": f.key }, h("span", { class: "pl-n" }, AVF.glyph("food", f.key), h("span", { text: f.name })),
+              h("label", { class: "pl-qi" }, q, h("span", { text: f.unit === "adet" ? "adet" : "g" })), bas, nt, xBtn(function () { m.items.splice(j, 1); paint(); changed(); }), out);
+          }));
+          var empty = !m.items.length;
+          var card = h("section", { class: "pl-card pl-fold" + (shut[key] ? " shut" : "") + (empty ? " empty" : ""), "data-meal": String(i) });
+          var head = h("div", { class: "pl-h pl-fh" },
+            h("button", { type: "button", class: "pl-fbtn", "aria-expanded": String(!shut[key]), onclick: function () { shut[key] = !shut[key]; card.classList.toggle("shut", !!shut[key]); this.setAttribute("aria-expanded", String(!shut[key])); } },
+              h("span", { class: "tile" }, AVF.icon(i === 0 ? "sun" : i === n - 1 ? "moon" : "utensils")), h("span", { class: "pl-ft" }, h("b", { text: mealName(i, n) }), kc), AVF.icon("chev", "pl-fc")),
+            fixed ? h("span", { class: "chip pl-fix", title: T("İlk ve son öğün kaldırılamaz; yalnız içindekiler silinebilir.") }, AVF.icon("lock"), h("span", { text: "Sabit öğün" }))
+              : xBtn(function () { if (m.items.length && !window.confirm(T("Bu öğün ve içindeki besinler kaldırılsın mı?"))) return; dd.meals.splice(i, 1); shut = {}; pk = {}; paint(); changed(); }, "Öğünü kaldır"));
+          AVF.mount(card, head, h("div", { class: "pl-fb" }, empty ? h("p", { class: "pl-need", text: fixed ? "Bu öğüne en az bir besin ekleyin." : "Bu öğüne en az bir besin ekleyin; kullanmayacaksanız öğünü kaldırın." }) : null, rows, add, mm, mn));
+          card._set = function (v) { shut[key] = !v; card.classList.toggle("shut", !v); };
+          paintMeal(); cards.push(card);
           return card;
-        }), h("div", { class: "row" }, dd.meals.length < CAT.mealsMax ? addBtn("Öğün ekle", function () {
-            var at = Math.max(1, dd.meals.length - 1); dd.meals.splice(at, 0, { items: [], note: "" }); if (dd.meals.length === 1) dd.meals.push({ items: [], note: "" });
-            pk = {}; paint(at); changed();
+        });
+        AVF.mount(list, allToggle(cards), mealsEl, h("div", { class: "row" }, dd.meals.length < CAT.mealsMax ? addBtn("Öğün ekle", function () {
+            var at = dd.meals.length - 1; dd.meals.splice(at, 0, { items: [], note: "" }); shut = {}; pk = {}; paint(at); changed();
           }) : null,
-          h("small", { class: "hint", "data-notr": "", text: EN() ? dd.meals.length + " / " + CAT.mealsMax + " meals · the first meal is always “" + T(CAT.firstMeal) + "”, the last “" + T(CAT.lastMeal) + "”." : dd.meals.length + " / " + CAT.mealsMax + " öğün · İlk öğün “" + CAT.firstMeal + "”, son öğün “" + CAT.lastMeal + "” adını taşır." })),
+          h("small", { class: "hint", "data-notr": "", text: EN() ? dd.meals.length + " / " + CAT.mealsMax + " meals · at least 2. “" + T(CAT.firstMeal) + "” and “" + T(CAT.lastMeal) + "” are fixed; meals you add go in between." : dd.meals.length + " / " + CAT.mealsMax + " öğün · en az 2. “" + CAT.firstMeal + "” ve “" + CAT.lastMeal + "” sabittir; eklenen öğünler araya girer." })),
           (function () { var dn = ta(dd.note, days.length > 1 ? "Gün notu (isteğe bağlı)" : "Ek not (isteğe bağlı)"); dn.addEventListener("input", function () { dd.note = dn.value; changed(); }); return days.length > 1 || dd.note ? dn : null; })());
       });
       paintTotal();
       if (focusMeal !== undefined) reveal(list.querySelector('[data-meal="' + focusMeal + '"]'));
     }
     paintAll();
-    AVF.mount(root, dayBar, total, list, AVF.field("Genel not", gnote, { optional: true, icon: "notes" }), AVF.fixedNote());
-    function clean(meals) { return meals.map(function (m) { return { items: m.items.filter(function (it) { return it.qty !== "" && it.qty !== null && Number(it.qty) > 0; }), note: m.note }; }); }
-    return { get: function () {
+    AVF.mount(root, profileNote(ctx, "nutrition"), dayBar, total, list, ebox, AVF.field("Genel not", gnote, { optional: true, icon: "notes" }), AVF.fixedNote(true));
+    function clean(meals) { return meals.map(function (m) { return { items: m.items.filter(function (it) { return it.qty !== "" && it.qty !== null && Number(it.qty) > 0; }).map(function (it) { var o = { food: it.food, qty: it.qty, note: it.note || "" }; if (it.basis === "cooked") o.basis = "cooked"; return o; }), note: m.note }; }); }
+    function validate() {
+      var errs = [], emptyMid = 0;
+      days.forEach(function (x, di) {
+        var any = x.meals.some(function (m) { return m.items.length; });
+        if (!any) return;
+        x.meals.forEach(function (m, i) { if (!m.items.length) { errs.push((days.length > 1 ? dayName(di) + " · " : "") + mealName(i, x.meals.length) + ": " + T("en az bir besin ekleyin.")); if (i > 0 && i < x.meals.length - 1) emptyMid++; } });
+      });
+      AVF.mount(ebox, errList(errs, emptyMid ? h("button", { type: "button", class: "btn sm", onclick: function () {
+        days.forEach(function (x) { x.meals = x.meals.filter(function (m, i) { return m.items.length || i === 0 || i === x.meals.length - 1; }); }); shut = {}; pk = {}; paintAll(); changed(); AVF.mount(ebox, null);
+      } }, AVF.icon("trash", "bico"), h("span", { text: "Boş ara öğünleri sil" })) : null));
+      if (errs.length) reveal(ebox);
+      return errs;
+    }
+    return { validate: validate, get: function () {
       if (days.length === 1 && !days[0].title && !days[0].note) return { meals: clean(days[0].meals), note: d.note };
-      return { days: days.map(function (x) { return { title: x.title, meals: clean(x.meals), note: x.note }; }), note: d.note };
+      return { days: days.map(function (x, i) { return { title: x.title || (i + 1) + ". Gün", meals: clean(x.meals), note: x.note }; }), note: d.note };
     } };
   }
 
-  // ---- antrenman (ağırlık / kg girilmez: set ve tekrar)
-  function trainingEd(root, d, changed) {
-    d = d || { days: [{ title: "1. Gün", groups: [], exercises: [], note: "" }], note: "" };
+  // ---- antrenman (gün sayısı üyenin beyanına göre; günler adla; set ≤ 5, tekrar 3–20; aynı gün aynı hareket bir kez; İzle)
+  function trainingEd(root, d, changed, ctx) {
+    var P = ctx && ctx.profile, nd0 = P && P.training_days ? Math.min(CAT.daysMax, P.training_days) : 3, W = WK();
+    function blankDay(t) { return { title: t, groups: [], exercises: [], note: "" }; }
+    d = d || { days: SPREAD[nd0].map(function (i) { return blankDay(W[i]); }), note: "" };
     d.days.forEach(function (dy) { dy.exercises.forEach(function (e) { delete e.weight; }); });
-    var list = h("div", { class: "stack" }), gnote = ta(d.note, "Genel not (isteğe bağlı)"), pk = {};
+    var list = h("div", { class: "stack" }), gnote = ta(d.note, "Genel not (isteğe bağlı)"), pk = {}, ebox = h("div"), cnt = h("div", { class: "pl-dcount" });
+    var SMAX = CAT.setsMax || 5, RMIN = CAT.repsMin || 3, RMAX = CAT.repsMax || 20;
     gnote.addEventListener("input", function () { d.note = gnote.value; changed(); });
+    function repsOk(r) { var m = /^(\d{1,2})(?:-(\d{1,2}))?$/.exec(String(r || "")); if (!m) return false; var a = +m[1], b = m[2] ? +m[2] : a; return a >= RMIN && a <= RMAX && b >= RMIN && b <= RMAX && b >= a; }
+    function paintCount() {
+      var s2 = h("select", { class: "inp", "aria-label": "Antrenman günü sayısı" }, [1, 2, 3, 4, 5, 6, 7].map(function (x) { return h("option", { value: String(x), text: x + (EN() ? " days" : " gün") }); }));
+      s2.value = String(d.days.length);
+      s2.addEventListener("change", function () {
+        var n = Number(s2.value);
+        if (n < d.days.length) { var cut = d.days.slice(n); if (cut.some(function (x) { return x.exercises.length; }) && !window.confirm(T("Fazla günler ve içindeki hareketler kaldırılsın mı?"))) { s2.value = String(d.days.length); return; } d.days = d.days.slice(0, n); }
+        while (d.days.length < n) d.days.push(blankDay(nextFreeDay(d.days.map(function (x) { return x.title; }))));
+        pk = {}; paintCount(); paint(); changed();
+      });
+      var diff = P && P.training_days && P.training_days !== d.days.length;
+      AVF.mount(cnt, AVF.field("Antrenman günü sayısı", s2, { optional: true, icon: "calendar" }), diff ? h("p", { class: "hint warnc", text: EN() ? "The member declared " + P.training_days + " days; the plan has " + d.days.length + "." : "Üye " + P.training_days + " gün belirtti; planda " + d.days.length + " gün var." }) : null);
+    }
     function paint(focusDay) {
       keepScroll(list, function () {
         AVF.mount(list, d.days.map(function (dy, i) {
-          var title = AVF.input("text", { maxlength: "60", value: dy.title, placeholder: (i + 1) + ". Gün", "aria-label": "Gün adı" });
-          title.addEventListener("input", function () { dy.title = title.value; changed(); });
+          var dsel = daySelect(dy.title, d.days.filter(function (x, k) { return k !== i && x.title; }).map(function (x) { return x.title; }), false, function (v) { dy.title = v; changed(); paint(); });
           var chips = h("div", { class: "pl-gsel", role: "group", "aria-label": "Kas grupları" }, CAT.groups.map(function (g) {
             var on = dy.groups.indexOf(g.key) >= 0;
             return h("button", { type: "button", class: "ch" + (on ? " on" : ""), "aria-pressed": String(on), onclick: function () {
@@ -432,12 +616,14 @@
             AVF.mount(vol, stat("layers", "Toplam set", String(sets)), stat("refresh", "Toplam tekrar", nf(reps, 0)),
               Object.keys(perG).map(function (k) { var g = groupOf(k); return stat(g.icon, short(g.name), perG[k] + (EN() ? " sets" : " set")); }));
           }
+          var has = function (x) { return dy.exercises.some(function (e) { return !e.custom && e.name === x; }); };
           var secs = dy.groups.map(function (gk) {
             var g = groupOf(gk); pk[i + gk] = pk[i + gk] || {};
             var rows = dy.exercises.map(function (e, j) { return e.group === gk ? exRow(dy, e, j, paintVol) : null; }).filter(Boolean);
-            var add = picker({ label: short(g.name) + " hareketi ekle", state: pk[i + gk], groups: [{ key: gk, name: g.name, icon: g.icon, items: g.exercises.map(function (x) { return { value: x, label: x, glyph: function () { return h("span", { class: "gly t-s" }, AVF.icon(g.icon, "gly-s")); } }; }).concat([{ value: "__custom", label: "Listede yok — özel hareket", glyph: function () { return h("span", { class: "gly t-y" }, AVF.icon("pen", "gly-s")); } }]) }],
+            var add = picker({ label: short(g.name) + " hareketi ekle", state: pk[i + gk], isOn: has, groups: [{ key: gk, name: g.name, icon: g.icon, items: g.exercises.map(function (x) { return { value: x, label: x, glyph: function () { return h("span", { class: "gly t-s" }, AVF.icon(g.icon, "gly-s")); } }; }).concat([{ value: "__custom", label: "Listede yok — özel hareket", glyph: function () { return h("span", { class: "gly t-y" }, AVF.icon("pen", "gly-s")); } }]) }],
               onPick: function (gk2, x) {
                 if (dy.exercises.length >= CAT.exercisesMax) return AVF.toast(T("Bir günde en fazla 20 hareket olabilir."));
+                if (x !== "__custom" && has(x)) return AVF.toast(T("Bu hareket bu güne zaten eklendi."));
                 var custom = x === "__custom";
                 dy.exercises.push(gk === "cardio" ? { group: gk, name: custom ? "" : x, custom: custom, minutes: 20, note: "" } : { group: gk, name: custom ? "" : x, custom: custom, sets: 3, reps: "10", note: "" });
                 paint(); changed();
@@ -446,10 +632,11 @@
           });
           paintVol();
           var dn = ta(dy.note, "Gün notu (isteğe bağlı)"); dn.addEventListener("input", function () { dy.note = dn.value; changed(); });
-          return h("section", { class: "pl-card", "data-day": String(i) }, h("div", { class: "pl-h" }, h("span", { class: "tile" }, AVF.icon("dumb")), title, d.days.length > 1 ? xBtn(function () { if (dy.exercises.length && !window.confirm(T("Bu gün ve içindeki hareketler kaldırılsın mı?"))) return; d.days.splice(i, 1); pk = {}; paint(); changed(); }, "Günü kaldır") : null),
+          return h("section", { class: "pl-card" + (dy.exercises.length ? "" : " empty"), "data-day": String(i) }, h("div", { class: "pl-h" }, h("span", { class: "tile" }, AVF.icon("dumb")), dsel,
+              h("span", { class: "chip", "data-notr": "", text: (i + 1) + ". " + T("antrenman") })),
+            dy.exercises.length ? null : h("p", { class: "pl-need", text: "Bu güne en az bir hareket ekleyin." }),
             h("p", { class: "hint", text: "Kas gruplarını seçin (birden fazla seçilebilir):" }), chips, secs, vol, dn);
-        }), h("div", { class: "row" }, d.days.length < CAT.daysMax ? addBtn("Gün ekle", function () { d.days.push({ title: (d.days.length + 1) + ". Gün", groups: [], exercises: [], note: "" }); paint(d.days.length - 1); changed(); }) : null,
-          h("small", { class: "hint", "data-notr": "", text: d.days.length + " / " + CAT.daysMax })));
+        }));
       });
       if (focusDay !== undefined) reveal(list.querySelector('[data-day="' + focusDay + '"]'));
     }
@@ -458,61 +645,109 @@
       if (e.custom) name.addEventListener("input", function () { e.name = name.value; changed(); });
       var nt = AVF.input("text", { maxlength: "200", placeholder: "Not", value: e.note || "", "aria-label": "Not" }); nt.addEventListener("input", function () { e.note = nt.value; changed(); });
       var rm = xBtn(function () { dy.exercises.splice(j, 1); paint(); changed(); });
-      var g = groupOf(e.group), ic = h("span", { class: "gly t-s" }, AVF.icon(g ? g.icon : "dumb", "gly-s"));
+      var g = groupOf(e.group), ic = h("span", { class: "gly t-s" }, AVF.icon(g ? g.icon : "dumb", "gly-s")), mv = !e.custom && AVF.moveButton ? AVF.moveButton(e.name, e.group) : null;
       if (e.group === "cardio") {
         var mi = numIn(e.minutes, "dk", "84px", 0); mi.addEventListener("input", function () { e.minutes = num(mi.value); changed(); });
-        return h("div", { class: "pl-row" }, h("span", { class: "pl-n" }, ic, name), h("label", { class: "pl-qi" }, mi, h("span", { text: "dk" })), nt, rm);
+        return h("div", { class: "pl-row" }, h("span", { class: "pl-n" }, ic, name, mv), h("label", { class: "pl-qi" }, mi, h("span", { text: "dk" })), nt, rm);
       }
-      var st = sel([1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20].map(function (x) { return [String(x), x + " set"]; }), e.sets, "Set");
+      if (Number(e.sets) > SMAX) e.sets = SMAX;
+      var st = sel([1, 2, 3, 4, 5].slice(0, SMAX).map(function (x) { return [String(x), x + " set"]; }), e.sets, "Set");
       var rp = AVF.input("text", { maxlength: "5", value: e.reps, placeholder: "10 / 8-12", "aria-label": "Tekrar", inputmode: "numeric", style: "max-width:96px" });
-      rp.addEventListener("input", function () { var v = rp.value.replace(/[^0-9-]/g, "").replace(/-+/g, "-").replace(/^-/, ""); if (v !== rp.value) rp.value = v; e.reps = v; changed(); paintVol(); });
+      var rl = h("label", { class: "pl-qi" + (repsOk(e.reps) ? "" : " bad"), title: T("Tekrar 3–20 arasında olmalıdır (ör. 10 veya 8-12).") }, rp, h("span", { text: "tekrar" }));
+      rp.addEventListener("input", function () { var v = rp.value.replace(/[^0-9-]/g, "").replace(/-+/g, "-").replace(/^-/, ""); if (v !== rp.value) rp.value = v; e.reps = v; rl.classList.toggle("bad", !repsOk(v)); changed(); paintVol(); });
       st.addEventListener("change", function () { e.sets = Number(st.value); changed(); paintVol(); });
-      return h("div", { class: "pl-row" }, h("span", { class: "pl-n" }, ic, name), st, h("label", { class: "pl-qi" }, rp, h("span", { text: "tekrar" })), nt, rm);
+      return h("div", { class: "pl-row" }, h("span", { class: "pl-n" }, ic, name, mv), st, rl, nt, rm);
     }
-    paint();
-    AVF.mount(root, list, AVF.field("Genel not", gnote, { optional: true, icon: "notes" }));
-    return { get: function () { return { days: d.days.map(function (dy) { return { title: dy.title, groups: dy.groups, exercises: dy.exercises.filter(function (e) { return e.name; }), note: dy.note }; }), note: d.note }; } };
+    function validate() {
+      var errs = [];
+      d.days.forEach(function (dy, i) {
+        var nm = dy.title || (i + 1) + ". Gün";
+        if (!dy.title) errs.push((i + 1) + ". " + T("antrenman") + ": " + T("gün seçin."));
+        if (!dy.exercises.filter(function (e) { return e.name; }).length) errs.push(nm + ": " + T("en az bir hareket ekleyin."));
+        dy.exercises.forEach(function (e) { if (e.group !== "cardio" && e.name && !repsOk(e.reps)) errs.push(nm + " · " + e.name + ": " + T("tekrar 3–20 arasında olmalıdır.")); if (e.custom && !e.name) errs.push(nm + ": " + T("özel hareketin adını yazın.")); });
+      });
+      AVF.mount(ebox, errList(errs)); if (errs.length) reveal(ebox);
+      return errs;
+    }
+    paintCount(); paint();
+    AVF.mount(root, profileNote(ctx, "training"), cnt, list, ebox, AVF.field("Genel not", gnote, { optional: true, icon: "notes" }));
+    return { validate: validate, get: function () { return { days: d.days.map(function (dy) { return { title: dy.title, groups: dy.groups, exercises: dy.exercises.filter(function (e) { return e.name; }), note: dy.note }; }), note: d.note }; } };
   }
 
-  // ---- supplement
+  // ---- supplement (v29: ürüne uygun birim; miktar ve zaman zorunlu; aynı supplement aynı zamana bir kez; kullanım günleri)
   function suppEd(root, d, changed) {
     d = d || { items: [], note: "" };
-    var list = h("div", { class: "pl-rows" }), gnote = ta(d.note, "Genel not (isteğe bağlı)"), pk = { open: true }, tot = h("div", { class: "pl-total" }), pkBox = h("div");
+    var list = h("div", { class: "pl-rows" }), gnote = ta(d.note, "Genel not (isteğe bağlı)"), pk = { open: true }, tot = h("div", { class: "pl-total" }), pkBox = h("div"), ebox = h("div");
     gnote.addEventListener("input", function () { d.note = gnote.value; changed(); });
-    var groups = CAT.supps.map(function (g) { return { key: g.key, name: g.name, icon: g.icon, items: g.items.map(function (x) { return { value: x, label: x, glyph: function () { return AVF.suppGlyph(CAT, x); } }; }) }; });
+    var UM = CAT.suppUnitMap || {};
+    function unitsOf(n) { return UM[n] || CAT.suppUnits; }
+    d.items.forEach(function (it) { var u = unitsOf(it.name); if (u.indexOf(it.unit) < 0) it.unit = u[0]; it.days = it.days || []; });
+    var groups = CAT.supps.map(function (g) { return { key: g.key, name: g.name, icon: g.icon, items: g.items.map(function (x) { return { value: x, label: x, sub: unitsOf(x).join(" / "), glyph: function () { return AVF.suppGlyph(CAT, x); } }; }) }; });
     function paintTot() { var t = suppTotal(d); AVF.mount(tot, h("b", { class: "pl-tt", text: "Supplementlerin günlük makro değeri" }), macroBar(t, true), h("small", { class: "hint", text: "Kalori içeren supplementler (protein, karbonhidrat, yağ) tipik ürün değeriyle hesaplanır; beslenme programının genel tablosuna eklenir." })); }
+    function clash(it) {
+      var ds = it.days && it.days.length ? it.days : [0, 1, 2, 3, 4, 5, 6];
+      return d.items.some(function (o) { if (o === it || o.name !== it.name) return false; var od = o.days && o.days.length ? o.days : [0, 1, 2, 3, 4, 5, 6]; return o.when.some(function (w) { return it.when.indexOf(w) >= 0; }) && od.some(function (x) { return ds.indexOf(x) >= 0; }); });
+    }
     function paint() {
       keepScroll(list, function () {
         AVF.mount(list, d.items.length ? d.items.map(function (it, i) {
-          var am = numIn(it.amount, "Miktar", "96px"), un = sel(CAT.suppUnits.map(function (u) { return [u, u]; }), it.unit, "Birim"), tm = sel([1, 2, 3, 4, 5, 6].map(function (x) { return [String(x), "Günde " + x]; }), it.times, "Günde kaç kez");
-          var mo = h("small", { class: "pl-m", "data-notr": "" });
-          function upd() { var mc = AVF.suppMacro(it); mo.textContent = mc ? (EN() ? "Daily: " : "Günlük: ") + mtxt(mc) : ""; paintTot(); }
+          var am = numIn(it.amount, "Miktar", "96px"), U = unitsOf(it.name), un = sel(U.map(function (u) { return [u, u]; }), it.unit, "Birim"), tm = sel([1, 2, 3, 4, 5, 6].map(function (x) { return [String(x), "Günde " + x]; }), it.times, "Günde kaç kez");
+          var mo = h("small", { class: "pl-m", "data-notr": "" }), row;
+          function upd() {
+            var mc = AVF.suppMacro(it), lb = it.unit === "g" && it.amount ? nf(it.amount / LB, 4) + " lbs" : "";
+            mo.textContent = [lb, mc ? (EN() ? "Daily: " : "Günlük: ") + mtxt(mc) : ""].filter(Boolean).join(" · "); paintTot();
+            if (row) { row.classList.toggle("bad", !(Number(it.amount) > 0) || !it.when.length || clash(it)); }
+          }
           var stt = h("div", { class: "useg seg3", role: "radiogroup", "aria-label": "Açlık / tokluk" }, CAT.suppState.map(function (s) {
             return h("button", { type: "button", role: "radio", "aria-checked": String(it.state === s[0]), "aria-pressed": String(it.state === s[0]), onclick: function (ev) { it.state = s[0]; Array.prototype.forEach.call(ev.currentTarget.parentNode.children, function (b) { var on = b === ev.currentTarget; b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-checked", String(on)); }); changed(); } }, s[1]);
           }));
-          var whens = h("div", { class: "pl-when" }, CAT.suppWhen.map(function (w) {
+          var whens = h("div", { class: "pl-when", role: "group", "aria-label": "Kullanım zamanı" }, CAT.suppWhen.map(function (w) {
             var c = h("input", { type: "checkbox", checked: it.when.indexOf(w[0]) >= 0 });
-            c.addEventListener("change", function () { it.when = c.checked ? it.when.concat([w[0]]) : it.when.filter(function (x) { return x !== w[0]; }); changed(); });
+            c.addEventListener("change", function () { it.when = c.checked ? it.when.concat([w[0]]) : it.when.filter(function (x) { return x !== w[0]; }); if (it.times < it.when.length) { it.times = it.when.length; tm.value = String(it.times); } upd(); changed(); });
             return h("label", { class: "check" }, c, w[1]);
           }));
+          var W = WK(), dayEl = h("div", { class: "pl-sdays", role: "group", "aria-label": "Kullanım günleri" });
+          function paintDays() {
+            var every = !it.days.length || it.days.length === 7;
+            AVF.mount(dayEl, h("button", { type: "button", class: "ch" + (every ? " on" : ""), "aria-pressed": String(every), onclick: function () { it.days = []; paintDays(); upd(); changed(); } }, h("span", { text: "Her gün" })),
+              W.map(function (w, k) { var on = !every && it.days.indexOf(k) >= 0; return h("button", { type: "button", class: "ch" + (on ? " on" : ""), "aria-pressed": String(on), title: T(w), onclick: function () {
+                var cur = every ? [] : it.days.slice(); var ix = cur.indexOf(k); if (ix >= 0) cur.splice(ix, 1); else cur.push(k); cur.sort(); it.days = cur.length === 7 ? [] : cur; paintDays(); upd(); changed(); } }, h("span", { text: T(w).slice(0, 3) })); }));
+          }
+          paintDays();
           var nt = AVF.input("text", { maxlength: "200", placeholder: "Not", value: it.note || "", "aria-label": "Not" });
           am.addEventListener("input", function () { it.amount = num(am.value); upd(); changed(); });
           un.addEventListener("change", function () { it.unit = un.value; upd(); changed(); });
-          tm.addEventListener("change", function () { it.times = Number(tm.value); upd(); changed(); });
+          tm.addEventListener("change", function () { it.times = Math.max(Number(tm.value), it.when.length || 1); tm.value = String(it.times); upd(); changed(); });
           nt.addEventListener("input", function () { it.note = nt.value; changed(); });
+          row = h("div", { class: "pl-row pl-wide" }, h("span", { class: "pl-n" }, AVF.suppGlyph(CAT, it.name), h("span", { text: it.name })), xBtn(function () { d.items.splice(i, 1); paint(); changed(); }),
+            h("label", { class: "pl-qi" }, am, un), tm, stt, h("small", { class: "pl-lab", text: "Kullanım zamanı (zorunlu)" }), whens, h("small", { class: "pl-lab", text: "Kullanım günleri" }), dayEl, nt, mo);
           upd();
-          return h("div", { class: "pl-row pl-wide" }, h("span", { class: "pl-n" }, AVF.suppGlyph(CAT, it.name), h("span", { text: it.name })), xBtn(function () { d.items.splice(i, 1); paint(); changed(); }), am, un, tm, stt, whens, nt, mo);
+          return row;
         }) : h("p", { class: "hint", text: "Henüz kalem eklenmedi. Aşağıdaki listeden ekleyin." }));
       });
       paintTot();
     }
     function paintPk() { AVF.mount(pkBox, picker({ label: "Supplement / vitamin / mineral ekle", state: pk, groups: groups, onPick: function (g, x) {
       if (d.items.length >= CAT.itemsMax) return AVF.toast(T("En fazla 40 kalem eklenebilir."));
-      var M = CAT.suppMacros[x]; d.items.push({ group: g, name: x, amount: "", unit: M && M.unitG && M.unitG["ölçek"] ? "ölçek" : "g", times: 1, state: "any", when: [], note: "" }); paint(); changed(); AVF.toast(T("Eklendi."));
+      var U = unitsOf(x), M = CAT.suppMacros[x], unit = M && M.unitG && M.unitG["ölçek"] && U.indexOf("ölçek") >= 0 ? "ölçek" : U[0];
+      var dup = d.items.some(function (o) { return o.name === x; });
+      d.items.push({ group: g, name: x, amount: "", unit: unit, times: 1, state: "any", when: [], days: [], note: "" }); paint(); changed();
+      AVF.toast(T(dup ? "Eklendi. Aynı supplement için farklı bir kullanım zamanı seçin." : "Eklendi."));
     } })); }
+    function validate() {
+      var errs = [];
+      d.items.forEach(function (it) {
+        if (!(Number(it.amount) > 0)) errs.push(it.name + ": " + T("miktar girin."));
+        if (!it.when.length) errs.push(it.name + ": " + T("kullanım zamanını seçin."));
+        else if (clash(it)) errs.push(it.name + ": " + T("aynı zamana iki kez yazılamaz; farklı bir zaman seçin ya da tek kalemde birleştirin."));
+      });
+      var uniq = []; errs.forEach(function (e) { if (uniq.indexOf(e) < 0) uniq.push(e); });
+      AVF.mount(ebox, errList(uniq)); if (uniq.length) reveal(ebox);
+      return uniq;
+    }
     paint(); paintPk();
-    AVF.mount(root, tot, list, pkBox, AVF.field("Genel not", gnote, { optional: true, icon: "notes" }));
-    return { get: function () { return { items: d.items, note: d.note }; } };
+    AVF.mount(root, tot, list, ebox, pkBox, AVF.field("Genel not", gnote, { optional: true, icon: "notes" }));
+    return { validate: validate, get: function () { return { items: d.items.map(function (it) { var o = Object.assign({}, it); if (!o.days || o.days.length === 7) o.days = []; return o; }), note: d.note }; } };
   }
 
   // ---- farmakoloji
@@ -521,7 +756,7 @@
     var list = h("div", { class: "pl-rows" }), gnote = ta(d.note, "Genel not (isteğe bağlı)"), pk = { open: true }, pkBox = h("div");
     gnote.addEventListener("input", function () { d.note = gnote.value; changed(); });
     var groups = CAT.pharma.map(function (g) { return { key: g.key, name: g.name, icon: g.icon, items: g.items.map(function (x) {
-      var inf = CAT.pharmaInfo[x] || [], sub = g.mode === "inj" ? inf[1] + " mg/mL" : g.mode === "oral" ? inf[1] + " mg/tb" : Array.isArray(inf[1]) ? inf[1].join(" / ") + " " + (inf[2] || "mg") : "";
+      var inf = CAT.pharmaInfo[x] || [], sub = inf[1] == null ? "" : g.mode === "inj" ? inf[1] + " mg/mL" : g.mode === "oral" ? inf[1] + " mg/tb" : Array.isArray(inf[1]) ? inf[1].join(" / ") + " " + (inf[2] || "mg") : "";
       return { value: x, label: x, sub: sub, glyph: function () { return AVF.pharmaGlyph(CAT, g.key, x); } }; }) }; });
     function paint() {
       keepScroll(list, function () {
@@ -564,7 +799,7 @@
       if (d.items.length >= CAT.itemsMax) return AVF.toast(T("En fazla 40 kalem eklenebilir."));
       var g = phGroup(gk), info = CAT.pharmaInfo[x] || [], it = { group: gk, name: x, dose: "", unit: "mg", freq: g.mode === "inj" ? "w2" : "daily", weeks: "", note: "" };
       if (g.mode === "inj") it.conc = info[1] || "";
-      if (g.mode === "oral") it.tabMg = info[1] || "";
+      if (g.mode === "oral") it.tabMg = info[1] == null ? "" : info[1];
       if (g.mode === "pep") { it.vialMg = Array.isArray(info[1]) ? info[1][0] : ""; it.bacMl = 2; it.unit = info[2] === "IU" ? "IU" : "mcg"; }
       d.items.push(it); paint(); changed(); AVF.toast(T("Eklendi."));
     } })); }
@@ -577,7 +812,7 @@
   function notesEd(root, d, changed) {
     d = d || { values: {}, notes: {}, note: "" }; d.values = d.values || {}; d.notes = d.notes || {};
     var gnote = ta(d.note, "Genel not (isteğe bağlı)"); gnote.addEventListener("input", function () { d.note = gnote.value; changed(); });
-    AVF.mount(root, h("div", { class: "pl-grid" }, Object.keys(CAT.notes).map(function (k) {
+    AVF.mount(root, AVF.fixedNote(true), h("p", { class: "hint", text: "Yukarıdaki sabit notlar her üyeye otomatik gösterilir ve değiştirilemez. Aşağıdan üyeye özel değerleri seçin." }), h("div", { class: "pl-grid" }, Object.keys(CAT.notes).map(function (k) {
       var f = CAT.notes[k], s2 = sel([["", "Seçilmedi"]].concat(f.options.map(function (o) { return [o, o]; })), d.values[k] || "", f.label), t = ta(d.notes[k], f.label + " için not");
       s2.addEventListener("change", function () { if (s2.value) d.values[k] = s2.value; else delete d.values[k]; changed(); });
       t.addEventListener("input", function () { d.notes[k] = t.value; changed(); });

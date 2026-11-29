@@ -1,6 +1,7 @@
 // Plan yapılandırılmış verisi (plans.data, JSONB) — türe göre doğrulama ve temizleme.
 // Kural: yalnız katalogdaki (utils/planCatalog.js) kalemler, sınırlı sayılar ve kısa düz metin notlar kabul edilir; bilinmeyen alanlar atılır.
-import { FOOD_BY_KEY, MEALS_MAX, NUTRITION_DAYS_MAX, GROUP_BY_KEY, DAYS_MAX, EXERCISES_PER_DAY_MAX, SUPP_GROUPS, SUPP_UNITS, SUPP_STATE, SUPP_WHEN, ITEMS_MAX,
+import { FOOD_BY_KEY, MEALS_MAX, MEALS_MIN, FIRST_MEAL, LAST_MEAL, NUTRITION_DAYS_MAX, GROUP_BY_KEY, DAYS_MAX, EXERCISES_PER_DAY_MAX, SETS_MAX, REPS_MIN, REPS_MAX,
+  SUPP_GROUPS, SUPP_UNITS, SUPP_UNIT_MAP, SUPP_STATE, SUPP_WHEN, ITEMS_MAX,
   PHARMA_GROUPS, PHARMA_FREQ, DOSE_UNITS, NOTE_FIELDS, NOTE_MAX } from "./planCatalog.js";
 
 const text = (v, max = NOTE_MAX) => (typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, max) : "");
@@ -16,26 +17,42 @@ function nutrition(d) {
     const days = d.days;
     if (!days.length) fail("En az bir gün olmalıdır.");
     if (days.length > NUTRITION_DAYS_MAX) fail(`En fazla ${NUTRITION_DAYS_MAX} beslenme günü eklenebilir.`);
-    return { days: days.map((dy, i) => ({ title: text(dy && dy.title, 60) || `${i + 1}. Gün`, meals: mealsOf(dy && dy.meals), note: text(dy && dy.note) })), note: text(d.note) };
+    return { days: days.map((dy, i) => { const title = text(dy && dy.title, 60) || `${i + 1}. Gün`; return { title, meals: mealsOf(dy && dy.meals, title + ": "), note: text(dy && dy.note) }; }), note: text(d.note) };
   }
-  return { meals: mealsOf(d.meals), note: text(d.note) };
+  return { meals: mealsOf(d.meals, ""), note: text(d.note) };
 }
-function mealsOf(raw) {
+const mealLabel = (i, n) => (i === 0 ? FIRST_MEAL : i === n - 1 ? LAST_MEAL : `${i + 1}. Öğün`);
+function mealsOf(raw, pre) {
   const meals = arr(raw);
   if (meals.length > MEALS_MAX) fail(`En fazla ${MEALS_MAX} öğün eklenebilir.`);
-  return meals.map((m, i) => {
+  // v29: en az 2 öğün (Sabah Kahvaltısı ve Son Öğün sabittir, kaldırılamaz)
+  if (meals.length < MEALS_MIN) fail(`${pre}En az ${MEALS_MIN} öğün olmalıdır (${FIRST_MEAL} ve ${LAST_MEAL}).`);
+  const out = meals.map((m, i) => {
       const items = arr(m && m.items);
       if (items.length > 30) fail("Bir öğüne en fazla 30 besin eklenebilir.");
+      const seen = new Set();
       return {
         items: items.map((it) => {
           const f = FOOD_BY_KEY[it && it.food]; if (!f) fail("Listede olmayan bir besin seçildi.");
-          const qty = f.unit === "adet" ? int(it.qty, 1, 30) : num(it.qty, 1, 2000, 1);
-          if (qty === null) fail(f.unit === "adet" ? `${f.name}: adet 1–30 arasında olmalıdır.` : `${f.name}: miktar 1–2000 g arasında olmalıdır.`);
-          return { food: f.key, qty, note: text(it.note, 200) };
+          // v29: ağırlık türü — çiğ (varsayılan) ya da haşlanmış (yalnız pişirilebilen besinler; makro çiğ eşdeğerden hesaplanır)
+          const basis = it.basis === "cooked" ? "cooked" : "raw";
+          if (basis === "cooked" && !f.cook) fail(`${f.name} haşlanmış ağırlıkla yazılamaz.`);
+          const qty = f.unit === "adet" ? int(it.qty, 1, 30) : num(it.qty, 1, basis === "cooked" ? 5000 : 2000, 1);
+          if (qty === null) fail(f.unit === "adet" ? `${f.name}: adet 1–30 arasında olmalıdır.` : `${f.name}: miktar 1–${basis === "cooked" ? 5000 : 2000} g arasında olmalıdır.`);
+          const k = f.key + ":" + basis;
+          if (seen.has(k)) fail(`${pre}${mealLabel(i, meals.length)}: ${f.name} aynı öğüne iki kez yazılamaz; miktarını güncelleyin.`);
+          seen.add(k);
+          return basis === "cooked" ? { food: f.key, qty, basis, note: text(it.note, 200) } : { food: f.key, qty, note: text(it.note, 200) };
         }),
         note: text(m && m.note),
       };
   });
+  // v29: öğün eklendiyse içine en az bir besin girilmelidir (tamamen boş taslak hariç)
+  if (out.some((m) => m.items.length)) {
+    const empty = out.map((m, i) => (m.items.length ? null : mealLabel(i, out.length))).filter(Boolean);
+    if (empty.length) fail(`${pre}${empty.join(", ")} boş. Her öğüne en az bir besin ekleyin ya da boş ara öğünü silin.`);
+  }
+  return out;
 }
 
 function training(d) {
@@ -46,21 +63,26 @@ function training(d) {
       const groups = [...new Set(arr(dy && dy.groups).filter((g) => GROUP_BY_KEY[g]))];
       const ex = arr(dy && dy.exercises);
       if (ex.length > EXERCISES_PER_DAY_MAX) fail(`Bir güne en fazla ${EXERCISES_PER_DAY_MAX} hareket eklenebilir.`);
+      const title = text(dy && dy.title, 60) || `${i + 1}. Gün`, seen = new Set();
       return {
-        title: text(dy && dy.title, 60) || `${i + 1}. Gün`,
+        title,
         groups,
         exercises: ex.map((e) => {
           const g = GROUP_BY_KEY[e && e.group]; if (!g) fail("Geçersiz kas grubu.");
           const name = text(e.name, 60);
           if (!name) fail("Hareket adı gerekli.");
           if (!e.custom && !g.exercises.includes(name)) fail(`"${name}" bu grubun listesinde yok.`);
+          const nk = name.toLocaleLowerCase("tr-TR");
+          if (seen.has(nk)) fail(`${title}: "${name}" aynı güne iki kez eklenemez.`);
+          seen.add(nk);
           if (g.key === "cardio") {
             const minutes = int(e.minutes, 1, 300); if (minutes === null) fail(`${name}: süre 1–300 dakika olmalıdır.`);
             return { group: g.key, name, custom: !!e.custom, minutes, note: text(e.note, 200) };
           }
-          const sets = int(e.sets, 1, 20); if (sets === null) fail(`${name}: set sayısı 1–20 olmalıdır.`);
-          const reps = String(e.reps ?? "").trim();
-          if (!/^(\d{1,3}(-\d{1,3})?|MAX|TÜKENİŞ)$/i.test(reps)) fail(`${name}: tekrar sayısı (ör. 10 veya 8-12) geçersiz.`);
+          const sets = int(e.sets, 1, SETS_MAX); if (sets === null) fail(`${name}: set sayısı 1–${SETS_MAX} olmalıdır.`);
+          const reps = String(e.reps ?? "").trim(), rm = /^(\d{1,2})(?:-(\d{1,2}))?$/.exec(reps);
+          const okR = (x) => x >= REPS_MIN && x <= REPS_MAX;
+          if (!rm || !okR(+rm[1]) || (rm[2] && (!okR(+rm[2]) || +rm[2] < +rm[1]))) fail(`${name}: tekrar ${REPS_MIN}–${REPS_MAX} arasında olmalıdır (ör. 10 veya 8-12).`);
           // Antrenman planında ağırlık (kg) tutulmaz; üye ağırlıklarını "Ağırlık takibi"nden kendisi girer.
           return { group: g.key, name, custom: !!e.custom, sets, reps: reps.toUpperCase(), note: text(e.note, 200) };
         }),
@@ -70,6 +92,13 @@ function training(d) {
     note: text(d.note),
   };
 }
+/** v29: planda hareket varsa her antrenman gününe en az bir hareket girilmiş olmalıdır. */
+function trainingFilled(t) {
+  if (!t.days.some((dy) => dy.exercises.length)) return t;
+  const empty = t.days.filter((dy) => !dy.exercises.length).map((dy) => dy.title);
+  if (empty.length) fail(`${empty.join(", ")}: hareket girilmedi. Her antrenman gününü doldurun ya da günü kaldırın.`);
+  return t;
+}
 
 const SUPP_BY = Object.fromEntries(SUPP_GROUPS.map((g) => [g.key, g]));
 function supplement(d) {
@@ -78,15 +107,34 @@ function supplement(d) {
   return {
     items: items.map((it) => {
       const g = SUPP_BY[it && it.group]; if (!g || !g.items.includes(it.name)) fail("Listede olmayan bir supplement seçildi.");
-      const amount = it.amount === "" || it.amount == null ? null : num(it.amount, 0.001, 100000, 3);
-      if (it.amount !== "" && it.amount != null && amount === null) fail(`${it.name}: miktar geçersiz.`);
-      const unit = SUPP_UNITS.includes(it.unit) ? it.unit : SUPP_UNITS[0];
+      // v29: miktar, ürüne uygun birim ve en az bir kullanım zamanı ZORUNLU
+      const amount = num(it.amount, 0.001, 100000, 3);
+      if (amount === null) fail(`${it.name}: miktar girin.`);
+      const units = SUPP_UNIT_MAP[it.name] || SUPP_UNITS;
+      if (!units.includes(it.unit)) fail(`${it.name}: birim ${units.join(" / ")} olmalıdır.`);
+      const when = [...new Set(arr(it.when).filter((w) => whens.includes(w)))];
+      if (!when.length) fail(`${it.name}: kullanım zamanını seçin (sabah, antrenman sonrası, yatmadan önce…).`);
       const times = int(it.times, 1, 6); if (times === null) fail(`${it.name}: günde kullanım 1–6 olmalıdır.`);
+      if (times < when.length) fail(`${it.name}: günde kullanım sayısı seçilen zaman sayısından az olamaz.`);
       const state = states.includes(it.state) ? it.state : "any";
-      return { group: g.key, name: it.name, amount, unit, times, state, when: [...new Set(arr(it.when).filter((w) => whens.includes(w)))], note: text(it.note, 200) };
+      const days = [...new Set(arr(it.days).map(Number).filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))].sort();
+      return { group: g.key, name: it.name, amount, unit: it.unit, times, state, when, days: days.length === 7 ? [] : days, note: text(it.note, 200) };
     }),
     note: text(d.note),
   };
+}
+/** v29: aynı supplement aynı kullanım zamanına (ve aynı güne) iki kez yazılamaz; farklı zamanlara yazılabilir. */
+function suppNoDup(o) {
+  const seen = new Map();
+  for (const it of o.items) {
+    const days = it.days.length ? it.days : [0, 1, 2, 3, 4, 5, 6];
+    for (const w of it.when) for (const dd of days) {
+      const k = it.name + "|" + w + "|" + dd;
+      if (seen.has(k)) fail(`${it.name}: aynı zamana (${(SUPP_WHEN.find((x) => x[0] === w) || [w, w])[1]}) iki kez yazılamaz; miktarı tek kalemde girin.`);
+      seen.set(k, 1);
+    }
+  }
+  return o;
 }
 
 const PH_BY = Object.fromEntries(PHARMA_GROUPS.map((g) => [g.key, g]));
@@ -126,7 +174,7 @@ function notes(d) {
   return out;
 }
 
-const BY_KIND = { nutrition, training, supplement, pharmacology, notes };
+const BY_KIND = { nutrition, training: (d) => trainingFilled(training(d)), supplement: (d) => suppNoDup(supplement(d)), pharmacology, notes };
 /** @returns {{ data } | { error }} — data null ise yapılandırılmış veri yok (yalnız metin plan). */
 export function validatePlanData(kind, raw) {
   if (raw === undefined || raw === null) return { data: null };

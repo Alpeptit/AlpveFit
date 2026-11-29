@@ -360,6 +360,18 @@ AVF.framed = function (el, frame, size) {
   var t = AVF.FRAME_TIER[frame] || 1;
   return AVF.h("span", { class: "avf-fr fr-" + frame + " ft-" + t + (size ? " fz-" + size : ""), title: AVF.FRAME_NAMES[frame] + " çerçevesi" }, el, t >= 7 ? AVF.h("i", { class: "fr-sp", "aria-hidden": "true" }) : null);
 };
+// v29: yatay şeritler (sekme / gün / grup listeleri) fare tekerleğiyle de kaydırılır — kaydırma çubuğu gizli olsa bile
+if (!AVF._hwheel) {
+  AVF._hwheel = true;
+  document.addEventListener("wheel", function (e) {
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    var t = e.target && e.target.closest ? e.target.closest(".ktabs,.ftabs,.pl-days,.pk-tabs,.pm-row,.pm-group,.fo-chips,.jr-chips") : null;
+    if (!t || t.scrollWidth <= t.clientWidth + 2) return;
+    var max = t.scrollWidth - t.clientWidth, nx = Math.max(0, Math.min(max, t.scrollLeft + e.deltaY));
+    if (nx === t.scrollLeft) return;   // uca gelindiyse sayfa kayar
+    t.scrollLeft = nx; e.preventDefault();
+  }, { passive: false });
+}
 AVF.stripCenter = function (nav, key, sel) {
     var mem = AVF._strip || (AVF._strip = {});
     requestAnimationFrame(function () {

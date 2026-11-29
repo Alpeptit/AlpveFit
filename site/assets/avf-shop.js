@@ -275,7 +275,7 @@
       f.tdays = AVF.iconSelect({ label: "Haftada kaç gün antrenmana gidebilirsiniz", icon: "dumb", placeholder: "Gün sayısını seçin", value: P.training_days ? String(P.training_days) : "", onChange: changed,
         items: [1, 2, 3, 4, 5, 6].map(function (n) { return { value: String(n), label: n + " gün", icon: "dumb", level: (n - 1) / 5 }; }) });
       f.meals = AVF.iconSelect({ label: "Günde kaç öğün tüketebilirsiniz", icon: "apple", placeholder: "Öğün sayısını seçin", value: P.meals_per_day ? String(P.meals_per_day) : "", onChange: changed,
-        items: [1, 2, 3, 4, 5, 6].map(function (n) { return { value: String(n), label: n + " öğün", icon: "apple", level: (n - 1) / 5 }; }) });
+        items: [2, 3, 4, 5, 6].map(function (n) { return { value: String(n), label: n + " öğün", icon: "apple", level: (n - 2) / 4 }; }) });   // v29: en az 2 öğün (sabah kahvaltısı + son öğün)
       f.blood = AVF.iconSelect({ label: "Kan grubu", icon: "drop", placeholder: "Kan grubunuzu seçin", value: P.blood_type || "", onChange: changed, items: BLOOD.map(function (x) { return { value: x, label: x + (x.slice(-1) === "+" ? " · Rh pozitif" : " · Rh negatif"), icon: "drop" }; }) });
       f.goal = AVF.choice({ label: "Hedefiniz", value: P.goal || "", clearable: true, onChange: changed, items: GOALS.map(function (g) { return { value: g[0], label: g[0], icon: g[1] }; }) });
       f.steps = AVF.iconSelect({ label: "Günlük ortalama adım sayısı", icon: "steps", placeholder: "Adım aralığınızı seçin", value: P.steps_range || "", onChange: changed, items: STEPS.map(function (x, i) { return { value: x[0], label: x[1] + " adım", icon: "steps", level: i / (STEPS.length - 1) }; }) });

@@ -103,8 +103,9 @@ r = await C1.c.call("POST", "/admin/plans", { memberId: M2.id, kind: "nutrition"
 r = await C1.c.call("POST", "/admin/plans", { memberId: M1.id, kind: "supplement", title: "Yetkisiz tür" }); chk("uzman: yetkisi olmayan türde plan yazamaz (403 forbidden_kind)", r.status === 403 && r.body.code === "forbidden_kind", r);
 r = await C1.c.call("POST", "/admin/plans", { memberId: M1.id, kind: "training", title: "Erişimsiz tür" }); chk("uzman: üyenin erişimi olmayan türde plan açamaz (409 no_access)", r.status === 409 && r.body.code === "no_access", r);
 r = await C1.c.call("POST", "/admin/plans", { memberId: M1.id, kind: "nutrition", title: "   " }); chk("plan: boş başlık reddedilir", r.status === 400, r);
-r = await C1.c.call("POST", "/admin/plans", { memberId: M1.id, kind: "nutrition", title: "t", startsOn: "2026-12-10", endsOn: "2026-12-01" }); chk("plan: bitiş başlangıçtan önce olamaz", r.status === 400, r);
-r = await C1.c.call("POST", "/admin/plans", { memberId: M1.id, kind: "nutrition", title: "Haftalık beslenme", body: "Kahvaltı: yulaf & süt <b>1</b>\nAkşam: ızgara tavuk", startsOn: "2026-11-17", endsOn: "2026-12-14" });
+const dayOf = (k) => new Date(Date.now() + k * 864e5).toISOString().slice(0, 10);
+r = await C1.c.call("POST", "/admin/plans", { memberId: M1.id, kind: "nutrition", title: "t", startsOn: dayOf(10), endsOn: dayOf(1) }); chk("plan: bitiş başlangıçtan önce olamaz", r.status === 400, r);
+r = await C1.c.call("POST", "/admin/plans", { memberId: M1.id, kind: "nutrition", title: "Haftalık beslenme", body: "Kahvaltı: yulaf & süt <b>1</b>\nAkşam: ızgara tavuk", startsOn: dayOf(1), endsOn: dayOf(28) });
 chk("uzman: içerikli plan kaydedilince doğrudan üyede görünür (ayrı yayınlama yok)", r.status === 201 && r.body.id && r.body.status === "published", r); const P1 = r.body.id;
 r = await C1.c.call("POST", "/admin/plans", { memberId: M1.id, kind: "nutrition", title: "Boş taslak" }); const PD = r.body.id;
 chk("uzman: içeriği boş plan taslak kalır", r.status === 201 && r.body.status === "draft", r);
