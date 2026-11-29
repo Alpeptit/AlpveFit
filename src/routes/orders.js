@@ -31,7 +31,7 @@ ordersRouter.get("/packages", (req, res) => {
   });
 });
 
-const COLS = `id, order_number, package_key, weeks, pharmacology, list_price, subtotal, currency, status, payment_expires_at, payment_provider, paid_at, plans_due_at, created_at`;
+const COLS = `id, order_number, package_key, weeks, pharmacology, list_price, subtotal, currency, status, payment_expires_at, payment_provider, paid_at, plans_due_at, created_at, updated_at, consent_at, delivery_status, delivered_at`;
 
 ordersRouter.post("/orders", requireAuth, async (req, res) => {
   const { packageKey, weeks, consent } = req.body || {};

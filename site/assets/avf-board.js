@@ -1253,7 +1253,10 @@
       h("div", { class: "wrap fo-wrap", "data-norv": "" }, (function () {
         var cb = h("input", { type: "checkbox" }), cb2 = h("input", { type: "checkbox" }), ok = h("button", { class: "btn", type: "button", disabled: "" }, AVF.icon("arrow", "bico"), "Foruma gir"), m = h("div", { class: "fo-cmsg", role: "alert" });
         cb.addEventListener("change", function () { ok.disabled = !cb.checked; });
-        ok.onclick = function () { AVF.busy(ok, true); AVF.api("PUT", "/forum/me", { acceptRules: true, healthConsent: cb2.checked || undefined }).then(function () { try { sessionStorage.setItem(FKEY, "1"); } catch (e) { /* yok */ } again(); }, function (e) { AVF.busy(ok, false); m.textContent = AVF.errText(e); }); };
+        ok.onclick = function () { AVF.busy(ok, true); AVF.api("PUT", "/forum/me", { acceptRules: true, healthConsent: cb2.checked || undefined }).then(function () { var ret = null; try { sessionStorage.setItem(FKEY, "1"); ret = sessionStorage.getItem("avf_fs_ret"); sessionStorage.removeItem("avf_fs_ret"); } catch (e) { /* yok */ }
+          // forum ayarlarından gelindiyse üyelik tamamlanınca oraya geri dönülür (yalnız panel içi yol kabul edilir)
+          if (ret && /^\/panel\/forum-ayarlari(\/[a-z-]+)?$/.test(ret) && AVF.go) return AVF.go(ret);
+          again(); }, function (e) { AVF.busy(ok, false); m.textContent = AVF.errText(e); }); };
         return h("section", { class: "card fo-gate" }, h("span", { class: "tile" }, AVF.icon("shield")), h("h2", { text: "Forum kuralları" }),
           ruleList(rules, S.ruleIcons),
           h("label", { class: "fo-chk big" }, cb, h("span", { text: "18 yaşından büyüğüm; forum kurallarını okudum ve kabul ediyorum." })),

@@ -31,6 +31,10 @@
     cookie: "M12 3a9 9 0 109 9 4 4 0 01-4-4 4 4 0 01-5-5zM8.5 11h.01M12 16h.01M15.5 13h.01", out: "M9 21H5V3h4M16 17l5-5-5-5M21 12H9", refresh: "M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5", plus: "M12 5v14M5 12h14", card: "M2 6h20v12H2zM2 10h20M6 15h4", coin: "M12 21a9 9 0 100-18 9 9 0 000 18zM9 9h5a1.8 1.8 0 010 3.6H9m0 0h5.4a1.8 1.8 0 010 3.6H9M12 7v2M12 16v2", copy: "M8 8h12v12H8zM4 16V4h12", clock: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2", clipboard: "M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4", tag: "M3 12V4h8l10 10-8 8zM7.5 8.5h.01", trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
     female: "M12 13a5 5 0 100-10 5 5 0 000 10zM12 13v8M8.5 18h7", male: "M10 20a6 6 0 100-12 6 6 0 000 12zM14.3 9.7L21 3M15 3h6v6",
     drop: "M12 3C9 8 6 11 6 15a6 6 0 0012 0c0-4-3-7-6-12z", briefcase: "M3 8h18v12H3zM9 8V5h6v3M3 13h18", calendar: "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",
+    // v28: vücut bölgesi simgeleri (gelişim günlüğü çevre ölçüleri) — mezura çizgisi kesikli
+    m_waist: "M7 3c.7 3-1 5.5-1 9s1.7 6 1 9M17 3c-.7 3 1 5.5 1 9s-1.7 6-1 9M4 12h2.5M9 12h2M13 12h2M17.5 12H20", m_hip: "M7 3c0 4-3 6-3 10v8M17 3c0 4 3 6 3 10v8M12 15v6M3 13h2.5M8 13h2M14 13h2M18.5 13H21",
+    m_chest: "M3 10c2.5-3.5 6-4 9-1.5 3-2.5 6.5-2 9 1.5M5 10v11M19 10v11M3 13h3M8.5 13h2M13.5 13h2M18 13h3", m_arm: "M5 20c0-6 2-9 5-11 1-2 3-4 6-4 2 0 3 2 2 3-1 2-3 2-4 2 2 2 2 5 0 7-2 2-5 3-9 3zM9 11l2.5 2.5M12 9l3 3",
+    m_thigh: "M8 3c0 6-2 10-1 18M16 3c0 6 2 10 1 18M12 11v10M4 9h3M9.5 9h2M12.5 9h2M17 9h3",
     ruler: "M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2", weight: "M6 8h12l2 12H4zM9 8a3 3 0 016 0M10 14h4", flame: "M12 21a6 6 0 006-6c0-3-2-5-3-8-1.5 1.5-2 2.5-3 2.5C11 7 10 5 9 3 8 8 6 10 6 15a6 6 0 006 6z",
     bolt: "M13 2L4 14h7l-1 8 9-12h-7z", steps: "M3 16l6-9h3l1 4 7 2v4H3zM3 20h18", image: "M3 5h18v14H3zM8 10a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM21 16l-5-5-8 8",
     notes: "M5 3h14v18H5zM9 8h6M9 12h6M9 16h3", like: "M7 10v11H3V10zM7 10l4-8a3 3 0 013 3v4h5a2 2 0 012 2.3l-1.4 8A2 2 0 0117.6 21H7", dislike: "M17 14V3h4v11zM17 14l-4 8a3 3 0 01-3-3v-4H5a2 2 0 01-2-2.3l1.4-8A2 2 0 016.4 3H17", flag: "M5 21V4h12l-2 4 2 4H5", syringe: "M18 2l4 4M17 7l3-3M19 9L9 19l-4 1 1-4L16 6zM14 8l2 2M11 11l2 2M8 14l2 2M3 21l3-3", device: "M3 5h18v11H3zM8 20h8M12 16v4", clip: "M20 12l-8 8a5 5 0 01-7-7l9-9a3.5 3.5 0 015 5l-9 9a2 2 0 01-3-3l8-8",
@@ -607,24 +611,47 @@ AVF.stripCenter = function (nav, key, sel) {
   //   • Sabit → başlangıç ve bitiş saati (30 dakikalık).
   //   • Diğerleri → isteğe bağlı gün gün saat (Pazartesi–Pazar) ve kısa not.
   var DAYS = [["mon", "Pazartesi", "Pt"], ["tue", "Salı", "Sa"], ["wed", "Çarşamba", "Ça"], ["thu", "Perşembe", "Pe"], ["fri", "Cuma", "Cu"], ["sat", "Cumartesi", "Ct"], ["sun", "Pazar", "Pz"]];
+  var DAYS_EN = { mon: ["Monday", "Mo"], tue: ["Tuesday", "Tu"], wed: ["Wednesday", "We"], thu: ["Thursday", "Th"], fri: ["Friday", "Fr"], sat: ["Saturday", "Sa"], sun: ["Sunday", "Su"] };
   AVF.WORK_DAYS = DAYS;
+  /** Gün adı / kısaltması seçili dilde (TR: Pazartesi · Pt, EN: Monday · Mo). */
+  AVF.dayName = function (d, short) { var e = AVF.lang === "en" && DAYS_EN[d[0]]; return e ? e[short ? 1 : 0] : d[short ? 2 : 1]; };
+  /** "HH:MM" → TR "09:00" (24 saat) · EN "9:00 AM" (12 saat). */
+  AVF.fmtClock = function (t, lang) {
+    var m = /^(\d\d):(\d\d)$/.exec(t || ""); if (!m) return t || "";
+    if ((lang || AVF.lang) !== "en") return t;
+    var hh = +m[1]; return (hh % 12 || 12) + ":" + m[2] + " " + (hh < 12 ? "AM" : "PM");
+  };
   AVF.workHours = function (value, onChange, schedule, note) {
     var h = AVF.h, times = []; for (var i = 0; i < 48; i++) times.push(String(Math.floor(i / 2)).padStart(2, "0") + ":" + (i % 2 ? "30" : "00"));
-    function sel(label) { var s = h("select", { class: "inp", "aria-label": label }, h("option", { value: "" }, "--:--")); times.forEach(function (t) { s.appendChild(h("option", { value: t }, t)); }); return s; }
+    var en12 = AVF.lang === "en";
+    function optText(t) { var x = AVF.fmtClock(t); return t === "00:00" ? x + (en12 ? " (midnight)" : " (gece yarısı)") : t === "12:00" ? x + (en12 ? " (noon)" : " (öğle)") : x; }
+    // Saat listesi gece yarısından (00:00) başlar ve 23:30'a kadar 30 dakikalık adımlarla gider; gece vardiyası (22:00 → 06:00) seçilebilir.
+    function sel(label) { var s = h("select", { class: "inp", "aria-label": label, "data-notr": "" }, h("option", { value: "" }, "--:--")); times.forEach(function (t) { s.appendChild(h("option", { value: t }, optText(t))); }); return s; }
     function fire() { if (onChange) onChange(); }
     var st = sel("Başlangıç"), en = sel("Bitiş"), msg = h("small", { class: "ms-h" });
+    // saat çevirici: iki biçim yan yana (24 saat · 12 saat AM/PM), süre ve gece yarısını geçiyorsa "ertesi gün"
+    var conv = h("div", { class: "wh-conv", "aria-live": "polite" });
+    function paintConv() {
+      if (!st.value || !en.value || st.value === en.value) { conv.hidden = true; return; }
+      var a = st.value.split(":").map(Number), b = en.value.split(":").map(Number), mins = (b[0] * 60 + b[1]) - (a[0] * 60 + a[1]), next = mins <= 0; if (next) mins += 1440;
+      var dur = Math.floor(mins / 60) + (mins % 60 ? (en12 ? ".5" : ",5") : "");
+      conv.hidden = false;
+      AVF.mount(conv, AVF.icon("clock"), h("span", { class: "wh-c24", "data-notr": "", text: st.value + " – " + en.value }), h("span", { class: "wh-cdot", text: "·" }),
+        h("span", { class: "wh-c12", "data-notr": "", text: AVF.fmtClock(st.value, "en") + " – " + AVF.fmtClock(en.value, "en") }),
+        h("span", { class: "wh-cdur", "data-notr": "", text: dur + (en12 ? " h" : " saat") + (next ? (en12 ? " · ends next day" : " · ertesi gün biter") : "") }));
+    }
     var range = h("div", { class: "wh-range" },
       h("label", { class: "wh-t" }, h("span", { class: "wh-l" }, AVF.icon("clock"), "Başlangıç"), st),
       h("label", { class: "wh-t" }, h("span", { class: "wh-l" }, AVF.icon("clock"), "Bitiş"), en));
     // gün gün
     var rows = DAYS.map(function (d) {
-      var cb = h("input", { type: "checkbox", "aria-label": d[1] }), a = sel(d[1] + " başlangıç"), b = sel(d[1] + " bitiş");
-      // gün simgesi: kısaltmalı rozet (Pt, Sa, Ça…); seçilince dolar
-      var r = h("div", { class: "wd" }, h("label", { class: "wd-d" }, cb, h("span", { class: "wd-ic", "aria-hidden": "true", text: d[2] }), h("span", { class: "wd-n", text: d[1] }), AVF.icon("check", "wd-ok")), h("div", { class: "wd-t" }, a, h("span", { class: "wh-dash", text: "–" }), b));
+      var nm = AVF.dayName(d), cb = h("input", { type: "checkbox", "aria-label": nm }), a = sel(nm + (en12 ? " start" : " başlangıç")), b = sel(nm + (en12 ? " end" : " bitiş"));
+      // gün simgesi: seçili dildeki kısaltmalı rozet (Pt / Mo …); seçilince dolar
+      var r = h("div", { class: "wd" }, h("label", { class: "wd-d" }, cb, h("span", { class: "wd-ic", "aria-hidden": "true", "data-notr": "", text: AVF.dayName(d, true) }), h("span", { class: "wd-n", "data-notr": "", text: nm }), AVF.icon("check", "wd-ok")), h("div", { class: "wd-t" }, a, h("span", { class: "wh-dash", text: "–" }), b));
       function sync() { r.classList.toggle("on", cb.checked); a.disabled = b.disabled = !cb.checked; paintSum(); }
       cb.addEventListener("change", function () { if (cb.checked && !a.value) { a.value = "09:00"; b.value = "17:00"; } sync(); paint(); fire(); });
       [a, b].forEach(function (x) { x.addEventListener("change", function () { paint(); fire(); }); });
-      return { key: d[0], name: d[1], short: d[2], cb: cb, a: a, b: b, el: r, sync: sync };
+      return { key: d[0], name: nm, short: AVF.dayName(d, true), cb: cb, a: a, b: b, el: r, sync: sync };
     });
     var noteIn = h("textarea", { class: "inp", rows: "3", maxlength: "300", placeholder: "Örn. İki hafta gece, iki hafta gündüz vardiyası; hafta sonları değişken…" });
     var noteCnt = h("span", { class: "cnt", text: "0/300" });
@@ -636,7 +663,8 @@ AVF.stripCenter = function (nav, key, sel) {
     var dPanel = h("div", { class: "wh-wrap wd-pan" }, h("div", { class: "wh-in" }, dList));
     function paintSum() {
       var on = rows.filter(function (r) { return r.cb.checked; });
-      sumT.textContent = on.length ? on.map(function (r) { return r.short; }).join(" · ") + " — " + on.length + " gün" : AVF.t("Çalıştığınız günleri seçin");
+      sumT.textContent = on.length ? on.map(function (r) { return r.short; }).join(" · ") + " — " + on.length + (en12 ? (on.length === 1 ? " day" : " days") : " gün") : AVF.t("Çalıştığınız günleri seçin");
+      sumT.setAttribute("data-notr", "");
       dBtn.classList.toggle("empty", !on.length);
     }
     function setDOpen(v) { dOpen = v; dPanel.classList.toggle("open", v); dBtn.setAttribute("aria-expanded", v ? "true" : "false"); dBtn.parentNode && dBtn.parentNode.classList.toggle("open", v); }
@@ -646,8 +674,8 @@ AVF.stripCenter = function (nav, key, sel) {
       h("div", { class: "dd wd-dd" }, dBtn), dPanel,
       h("p", { class: "wh-sub" }, AVF.icon("notes"), h("span", { text: "Not (isteğe bağlı)" })), noteIn, noteCnt);
     var mode = AVF.choice({ label: "Çalışma düzeni", cols: 4, clearable: true, items: [{ value: "fixed", label: "Sabit saatler", icon: "clock" }, { value: "shift", label: "Vardiyalı", icon: "refresh" }, { value: "flexible", label: "Esnek", icon: "timer" }, { value: "none", label: "Çalışmıyorum", icon: "pause" }],
-      onChange: function () { paint(); fire(); var m = mode.get(); if ((m === "shift" || m === "flexible") && !rows.some(function (r) { return r.cb.checked; })) setDOpen(true); } });
-    var rw = h("div", { class: "wh-wrap" }, h("div", { class: "wh-in" }, range)), dw = h("div", { class: "wh-wrap" }, h("div", { class: "wh-in" }, days));
+      onChange: function () { paint(); fire(); } });   // gün listesi kendiliğinden AÇILMAZ; üye "Çalıştığınız günleri seçin" ile kendisi açar
+    var rw = h("div", { class: "wh-wrap" }, h("div", { class: "wh-in" }, range, conv)), dw = h("div", { class: "wh-wrap" }, h("div", { class: "wh-in" }, days));
     var el = h("div", { class: "wh" }, mode, rw, dw, msg);
     function badDay() { for (var i = 0; i < rows.length; i++) { var r = rows[i]; if (r.cb.checked && (!r.a.value || !r.b.value || r.a.value === r.b.value)) return r.name; } return ""; }
     function paint() {
@@ -673,19 +701,19 @@ AVF.stripCenter = function (nav, key, sel) {
       v = v || ""; var r = /^(\d\d:\d\d)-(\d\d:\d\d)$/.exec(v);
       if (r) { mode.set("fixed"); st.value = r[1]; en.value = r[2]; } else if (v.indexOf("fixed|") === 0) { var q = v.split("|"); mode.set("fixed"); st.value = q[1] || ""; en.value = q[2] || ""; } else { mode.set(v); st.value = ""; en.value = ""; }
       setSchedule(sc || null); noteIn.value = nt || ""; noteCnt.textContent = noteIn.value.length + "/300";
-      paint();
+      paint(); paintConv();
     };
     el.raw = function () {
       var sc = {}; rows.forEach(function (r) { if (r.cb.checked) sc[r.key] = r.a.value + "-" + r.b.value; });
       return { v: mode.get() === "fixed" ? "fixed|" + st.value + "|" + en.value : mode.get(), sc: sc, n: noteIn.value };
     };
     el.setRaw = function (o2) { if (!o2) return; if (typeof o2 === "string") return el.set(o2); el.set(o2.v || "", o2.sc, o2.n); };
-    [st, en].forEach(function (x) { x.addEventListener("change", function () { paint(); fire(); }); });
+    [st, en].forEach(function (x) { x.addEventListener("change", function () { paint(); paintConv(); fire(); }); });
     el.set(value, schedule, note); return el;
   };
   AVF.workText = function (v, sc, nt) {
     if (!v) return ""; var t = v === "shift" ? "Vardiyalı" : v === "flexible" ? "Esnek" : v === "none" ? "Çalışmıyor" : v.replace("-", " – ");
-    if (sc) { var parts = DAYS.filter(function (d) { return sc[d[0]]; }).map(function (d) { return d[1] + " " + sc[d[0]].replace("-", "–"); }); if (parts.length) t += " · " + parts.join(", "); }
+    if (sc) { var parts = DAYS.filter(function (d) { return sc[d[0]]; }).map(function (d) { return AVF.dayName(d) + " " + sc[d[0]].replace("-", "–"); }); if (parts.length) t += " · " + parts.join(", "); }
     if (nt) t += " · Not: " + nt;
     return t;
   };

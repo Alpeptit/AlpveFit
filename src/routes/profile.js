@@ -7,7 +7,7 @@ import { logAudit } from "../utils/auditLog.js";
 export const profileRouter = withAsyncErrors(express.Router());
 const BLOOD = ["A+", "A-", "B+", "B-", "AB+", "AB-", "0+", "0-"];
 export const PROFILE_COLS = `height_cm, weight_kg, birth_year, to_char(birth_date, 'YYYY-MM-DD') AS birth_date, gender, steps_range, work_hours, work_schedule, work_note, meals_per_day, arm_cm::float AS arm_cm, shoulder_cm::float AS shoulder_cm, waist_cm::float AS waist_cm, neck_cm::float AS neck_cm, occupation, daily_steps, blood_type, training_days, goal, health_notes, health_consent_at, updated_at`;
-const GENDERS = ["female", "male"];
+const GENDERS = ["female", "male", "unspecified"];
 const STEPS = ["0-2000", "2000-4000", "4000-6000", "6000-8000", "8000-10000", "10000+"];
 const GOALS = ["Yağ Yakımı", "Kas Kazanımı", "Güç Artışı"];
 const WORK_MODES = ["shift", "flexible", "none"];
