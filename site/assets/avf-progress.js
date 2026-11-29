@@ -35,7 +35,7 @@
     opts = opts || {};
     var api = opts.admin ? function () { return AVF.api("GET", "/admin/clients/" + opts.memberId + "/progress"); } : function () { return AVF.api("GET", "/progress"); };
     var box = h("div", { class: "stack" }, AVF.skeleton(2)), state = { ex: null };
-    AVF.mount(el, opts.admin ? null : [AVF.kindTabs ? AVF.kindTabs("progress") : null, h("h2", { class: "ptitle", text: "Ağırlık Takibi" }), h("p", { class: "hint pg-lead", text: "Koçunuzun programındaki hareketler için çalıştığınız ağırlığı, set ve tekrarı ve zorlanma düzeyini kaydedin; gelişiminiz tablo ve grafikte görünür. Koçunuz da bu kayıtları görür." })], box);
+    AVF.mount(el, opts.admin ? null : [AVF.kindTabs ? AVF.kindTabs("progress") : null, h("h2", { class: "ptitle", text: "Ağırlık Takibi" }), h("p", { class: "hint pg-lead", text: "Koçunuzun programındaki hareketler için çalıştığınız ağırlığı, set ve tekrarı ve zorlanma düzeyini kaydedin; gelişiminiz tablo ve grafikte görünür. Koçunuz da bu kayıtları görür." })], box, opts.admin || !AVF.kindPager ? null : AVF.kindPager("progress"));
     function load() {
       api().then(draw, function (e) { AVF.mount(box, AVF.state("alert", "Ağırlık takibi yüklenemedi", AVF.errText(e), h("button", { class: "btn", type: "button", onclick: load }, "Tekrar dene"))); });
     }

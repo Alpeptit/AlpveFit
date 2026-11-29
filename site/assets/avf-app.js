@@ -190,14 +190,19 @@
     return h("div", { class: "ntabs " + (cls || ""), role: "tablist", "aria-label": "Bildirim türü" }, NGROUPS.map(function (g) {
       var n = rows.filter(function (r) { return ngroup(r) === g[0] && !r.read_at; }).length;
       return h("button", { type: "button", role: "tab", class: "ntab" + (cur === g[0] ? " on" : ""), "aria-selected": cur === g[0] ? "true" : "false", onclick: function () { onPick(g[0]); } },
-        AVF.icon(g[2], "bico"), h("span", { text: g[1] }), n ? h("b", { class: "ntab-n", text: String(n > 99 ? "99+" : n) }) : null);
+        AVF.icon(g[2], "bico"), h("span", { text: g[1] }), n ? h("b", { class: "ntab-n", text: cnt(n) }) : null);
     }));
   }
+  // v28: sayaçlar 9'dan büyükse "9+" gösterilir
+  function cnt(n) { return n > 9 ? "9+" : String(n); }
+  AVF.badgeCount = cnt;
   function bellMenu() {
     var wrap = h("div", { class: "bell" });
     var pop = h("div", { class: "bell-pop", role: "menu", hidden: "" });
-    var btn = h("button", { class: "ibtn plain", type: "button", "aria-label": "Bildirimler", title: "Bildirimler", "aria-haspopup": "true", "aria-expanded": "false" },
-      AVF.icon("bell"), unread ? h("span", { class: "badge", "aria-label": unread + " okunmamış bildirim", text: String(unread > 99 ? "99+" : unread) }) : null);
+    // v28: üst çubuktaki sayı tek bir toplamdır — koçluk/sistem ve forum bildirimleri + okunmamış mesajlar, ayrım yapılmadan
+    var total = unread + (AVF.dmUnread || 0);
+    var btn = h("button", { class: "ibtn plain", type: "button", "aria-label": total ? AVF.t("Bildirimler") + " — " + total + " " + AVF.t("okunmamış") : "Bildirimler", title: "Bildirimler", "aria-haspopup": "true", "aria-expanded": "false" },
+      AVF.icon("bell"), total ? h("span", { class: "badge", "aria-hidden": "true", "data-notr": "", text: cnt(total) }) : null);
     function close() { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); document.removeEventListener("click", away, true); document.removeEventListener("keydown", esc, true); }
     function away(e) { if (!wrap.contains(e.target)) close(); }
     function esc(e) { if (e.key === "Escape") { close(); btn.focus(); } }
@@ -206,6 +211,8 @@
       AVF.mount(pop, h("div", { class: "bp-head" }, h("b", { text: "Bildirimler" }), un ? h("span", { class: "bp-n", text: un + " yeni" }) : null,
           mine.length ? h("button", { class: "bp-clr", type: "button", onclick: function () { close(); clearAllNotifs(tab); } }, AVF.icon("trash", "bico"), h("span", { text: "Temizle" })) : null),
         nTabs(rows, tab, function (t) { setNTab(t); paint(rows, t); }, "bp-tabs"),
+        AVF.dmUnread ? h("a", { class: "bp-dm", href: "/panel/arkadaslar", onclick: function (e) { e.preventDefault(); close(); go("/panel/arkadaslar"); } }, AVF.icon("users", "bico"),
+          h("span", { text: AVF.dmUnread + " " + AVF.t("okunmamış mesaj") }), h("b", { class: "ntab-n", text: cnt(AVF.dmUnread) })) : null,
         top.length ? h("div", { class: "bp-list" }, top.map(function (n) {
           return h("a", { class: "bp-item" + (n.read_at ? "" : " new"), href: notifTarget(n), role: "menuitem", onclick: function (e) {
             e.preventDefault(); close();
@@ -248,7 +255,7 @@
       AVF.mount(pop,
         h("div", { class: "um-h" }, h("b", { "data-notr": "", text: AVF.maskName(u.full_name) }), u.username ? h("small", { "data-notr": "", text: "@" + u.username }) : null),
         it("/panel", "list", "Planlarım"),
-        it("/panel/arkadaslar", "users", "Arkadaşlar ve Mesajlar", AVF.dmUnread ? h("span", { class: "badge", text: String(AVF.dmUnread) }) : null),
+        it("/panel/arkadaslar", "users", "Arkadaşlar ve Mesajlar", AVF.dmUnread ? h("span", { class: "badge", text: cnt(AVF.dmUnread) }) : null),
         it("/forum", "chat", "Forum"),
         it("/panel/forum-ayarlari", "msg", "Forum Ayarları"),
         it("/panel/destek", "ticket", "Destek Taleplerim"),
@@ -492,7 +499,7 @@
         return { href: "/panel/forum-ayarlari/" + t[0], icon: t[1], label: t[2], current: fsub === t[0] };
       }), !!fsub, false);
       function item(i) {
-        var a = link("/panel/" + i[0], [AVF.icon(i[1]), h("span", { text: i[2] }), i[0] === "bildirimler" && unread ? h("span", { class: "badge", text: String(unread) }) : null, i[0] === "arkadaslar" && AVF.dmUnread ? h("span", { class: "badge", text: String(AVF.dmUnread) }) : null]);
+        var a = link("/panel/" + i[0], [AVF.icon(i[1]), h("span", { text: i[2] }), i[0] === "bildirimler" && unread ? h("span", { class: "badge", text: cnt(unread) }) : null, i[0] === "arkadaslar" && AVF.dmUnread ? h("span", { class: "badge", text: cnt(AVF.dmUnread) }) : null]);
         if (i[0] === sub || sub.indexOf(i[0] + "/") === 0 || (i[0] === "siparisler" && sub.indexOf("siparis/") === 0)) a.setAttribute("aria-current", "page"); return a;
       }
       var row = h("div", { class: "pm-row" }, P.head, F.head, [["gelisim", "pulse", "Gelişim Günlüğüm"], ["arkadaslar", "users", "Arkadaşlar ve Mesajlar"], ["siparisler", "card", "Siparişlerim"], ["destek", "ticket", "Destek Taleplerim"], ["profil", "id", "Kişisel Bilgiler"], ["bildirimler", "bell", "Bildirimler"], ["hesap", "cog", "Hesap Ayarları"]].map(item),
@@ -595,25 +602,47 @@
   }
   function prefetchPlans() { (kinds || []).forEach(function (k) { if (!planCache[k.kind]) fetchPlans(k.kind).catch(function () {}); }); if (AVF.planCatalog) AVF.planCatalog(false).catch(function () {}); }
   AVF.dropPlanCache = function () { planCache = {}; };
-  function kindTabs(kind) {
+  function kindList(kind) {
     var granted = (kinds || []).map(function (k) { return k.kind; });
     var list = Object.keys(AVF.KIND).filter(function (k) { return granted.indexOf(k) >= 0; }).map(function (k) { return [AVF.KIND[k].slug, AVF.KIND[k].icon, AVF.KIND[k].label, k === kind]; });
     if (granted.indexOf("training") >= 0) list.push(["agirlik-takibi", "chart", "Ağırlık Takibi", kind === "progress"]);
-    if (list.length < 2) return null;
+    if (AVF.overview && AVF.overview.assistant) list.push(["asistan", "spark", "Koç Asistanı", kind === "assistant"]);
+    return list;
+  }
+  function kindTabs(kind) {
+    var list = kindList(kind);
+    if (!list.length) return null;
+    // v28: başta "Tüm planlar" (genel bakış) — bölümler arasında ve genel bakışa tek dokunuşla geçiş
+    list = [["", "list", "Tüm planlar", false]].concat(list);
     var nav = h("nav", { class: "ktabs", "aria-label": "Plan bölümleri arasında geçiş" }, list.map(function (x) {
-      var a = link("/panel/" + x[0], [AVF.icon(x[1]), h("span", { text: x[2] })], { class: "ktab" });
+      var a = link(x[0] ? "/panel/" + x[0] : "/panel", [AVF.icon(x[1]), h("span", { text: x[2] })], { class: "ktab" + (x[0] ? "" : " kt-all") });
       if (x[3]) a.setAttribute("aria-current", "page"); return a;
     }));
     setTimeout(function () { var c = nav.querySelector("[aria-current]"); if (c && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, c.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft - 16); }, 0);
     return nav;
   }
   AVF.kindTabs = kindTabs;
+  /** v28: bölüm sayfasının altında önceki / sonraki bölüm geçişi ve genel bakışa dönüş (mobilde üst sekmeler gizli olduğundan özellikle yararlı). */
+  function kindPager(kind) {
+    var list = kindList(kind), i = list.map(function (x) { return x[3]; }).indexOf(true);
+    if (i < 0) return null;
+    var prev = list[i - 1], next = list[i + 1];
+    function card(x, dir) {
+      return link("/panel/" + x[0], [dir === "prev" ? AVF.icon("arrow", "kp-ch flip") : null, h("span", { class: "tile sm" }, AVF.icon(x[1])),
+        h("span", { class: "kp-t" }, h("small", { text: dir === "prev" ? "Önceki bölüm" : "Sonraki bölüm" }), h("b", { text: x[2] })), dir === "next" ? AVF.icon("arrow", "kp-ch") : null], { class: "card kp-c kp-" + dir });
+    }
+    return h("nav", { class: "kpager", "aria-label": "Plan bölümleri: önceki ve sonraki" },
+      prev ? card(prev, "prev") : link("/panel", [AVF.icon("arrow", "kp-ch flip"), h("span", { class: "tile sm" }, AVF.icon("list")), h("span", { class: "kp-t" }, h("small", { text: "Genel bakış" }), h("b", { text: "Tüm planlar" }))], { class: "card kp-c kp-prev" }),
+      next ? card(next, "next") : link("/panel", [h("span", { class: "tile sm" }, AVF.icon("list")), h("span", { class: "kp-t" }, h("small", { text: "Genel bakış" }), h("b", { text: "Tüm planlar" })), AVF.icon("arrow", "kp-ch")], { class: "card kp-c kp-next" }));
+  }
+  AVF.kindPager = kindPager;
   function planKindView(el, kind) {
     var m = AVF.KIND[kind], ok = (kinds || []).some(function (k) { return k.kind === kind; });
     AVF.mount(el, kindTabs(kind), h("h2", { class: "ptitle", text: m.label }));
     if (!ok) return el.appendChild(AVF.state("lock", "Bu bölüm hesabınız için etkin değil", "Erişim izni tarafımızca tanımlanır.", link("/panel", "Planlarıma dön", { class: "btn" })));
     var list = h("div", { class: "stack" }), hasSupp = kind === "nutrition" && (kinds || []).some(function (k) { return k.kind === "supplement"; });
     el.appendChild(list);
+    var pg = kindPager(kind); if (pg) el.appendChild(pg);
     function paint(rows, suppRows) {
       if (!rows.length) return AVF.mount(list, AVF.state(m.icon, "Henüz plan yok", "Koçunuz planınızı eklediğinde burada görünür ve size bildirim gelir."));
       var ctx = { supp: suppRows && suppRows[0] && suppRows[0].data };

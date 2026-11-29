@@ -57,7 +57,22 @@
       return nav;
     }
     function refresh(n, okText) { ST = n; if (AVF.session.user) { AVF.session.user.avatar_id = n.avatarId; AVF.session.user.username = n.username; if (AVF.renderChrome) AVF.renderChrome(); } if (okText) AVF.toast(AVF.t(okText)); draw(); }
+    // v28: forum üyeliği (kurallar onayı) tamamlanmadan ayarlar açılmaz — üyeye foruma girip üyeliği tamamlaması gerektiği anlatılır
+    function gate() {
+      head.classList.add("fs-locked");
+      var go = h("a", { class: "btn", href: "/forum", "data-link": "", onclick: function () { try { sessionStorage.setItem("avf_fs_ret", "/panel/forum-ayarlari/" + tab); } catch (e) { /* yok */ } } }, AVF.icon("arrow", "bico"), "Foruma git ve üyeliği tamamla");
+      return h("section", { class: "card fs-gate" }, h("span", { class: "fs-gate-ic" }, AVF.icon("lock")),
+        h("h3", { text: "Önce forum üyeliğini tamamla" }),
+        h("p", { text: "Forum ayarlarına (profil, imza, bağlantılar, bildirimler ve seviye) erişmek için forum üyeliğinin tamamlanmış olması gerekir." }),
+        h("ol", { class: "fs-gate-steps" },
+          h("li", null, h("b", { text: "1" }), h("span", { text: "Üst menüden Forum'a gir." })),
+          h("li", null, h("b", { text: "2" }), h("span", { text: "18 yaşından büyük olduğunu onayla; ardından forum kurallarını oku ve “18 yaşından büyüğüm; forum kurallarını okudum ve kabul ediyorum.” kutusunu işaretle." })),
+          h("li", null, h("b", { text: "3" }), h("span", { text: "“Foruma gir” düğmesine bas; üyeliğin tamamlanır ve buraya geri dönersin." }))),
+        h("div", { class: "row fs-gate-act" }, go));
+    }
     function draw() {
+      if (!ST.rulesAcceptedAt) return AVF.mount(body, gate());
+      head.classList.remove("fs-locked");
       var accepted = !!ST.rulesAcceptedAt, acc = h("input", { type: "checkbox" });
       var accBox = accepted ? null : h("label", { class: "check fs-acc" }, acc, h("span", null, "Forum kurallarını (kullanıcı adı, avatar, imza ve bağlantı kuralları) okudum ve kabul ediyorum."));
       function needAccept(box) { if (accepted || acc.checked) return false; msg(box, "Devam etmek için forum kurallarını onaylayın.", true); if (accBox) accBox.scrollIntoView({ block: "center", behavior: "smooth" }); return true; }
@@ -90,16 +105,38 @@
         (ST.frames || []).map(function (f) { return frameTile(f.key, f.name, f.staff ? "Ekibe özel" : f.unlocked ? null : (ST.levels[f.min - 1] || {}).name + " seviyesinde", f.unlocked, f.staff); }));
       var un = AVF.input("text", { maxlength: "20", value: ST.username, autocomplete: "username", spellcheck: "false", autocapitalize: "off", "aria-label": "Kullanıcı adı" });
       var pw = AVF.input("password", { autocomplete: "current-password", placeholder: "Mevcut şifreniz", "aria-label": "Mevcut şifre" });
-      un.addEventListener("input", function () { var v = un.value.toLowerCase().replace(/[^a-z0-9._]/g, ""); if (v !== un.value) un.value = v; pwRow.hidden = v === ST.username; });
+      // canlı kural denetimi: yazarken her kuralın sağlanıp sağlanmadığı gösterilir (son karar sunucudadır)
+      var CHK = [
+        ["len", "3–20 karakter", function (v) { return v.length >= 3 && v.length <= 20; }],
+        ["chars", "Yalnız küçük harf (a–z), rakam, nokta (.) ve alt çizgi (_)", function (v) { return /^[a-z0-9._]+$/.test(v); }],
+        ["start", "Harfle başlar", function (v) { return /^[a-z]/.test(v); }],
+        ["end", "Nokta veya alt çizgi ile bitmez", function (v) { return !!v && !/[._]$/.test(v); }],
+        ["dbl", "Nokta / alt çizgi art arda gelmez", function (v) { return !!v && !/[._]{2}/.test(v); }],
+        ["diff", "Mevcut kullanıcı adınızdan farklı", function (v) { return !!v && v !== ST.username; }]];
+      var chkList = h("ul", { class: "fs-unchk", "aria-live": "polite" }, CHK.map(function (c) { return h("li", { "data-k": c[0] }, AVF.icon("check", "ok"), AVF.icon("x", "no"), h("span", { text: c[1] })); }));
+      function paintChk() { var v = un.value, all = true; CHK.forEach(function (c) { var ok = c[2](v); if (!ok) all = false; var li = chkList.querySelector('[data-k="' + c[0] + '"]'); li.className = ok ? "ok" : v && v !== ST.username ? "bad" : ""; }); return all; }
+      un.addEventListener("input", function () { var v = un.value.toLowerCase().replace(/[^a-z0-9._]/g, ""); if (v !== un.value) un.value = v; pwRow.hidden = v === ST.username; paintChk(); });
       var pwRow = h("div", { hidden: "" }, AVF.field("Mevcut şifre", pw, { icon: "lock", optional: true }));
       var unBox = h("div"), unBtn = h("button", { class: "btn sm", type: "submit", disabled: !!ST.usernameNextChangeAt }, AVF.icon("save", "bico"), "Kullanıcı adını değiştir");
+      var cd = R.usernameCooldownDays || 14;
+      var terms = h("div", { class: "fs-unterms" },
+        h("p", { class: "fs-unst" + (ST.usernameNextChangeAt ? " wait" : " ok") }, AVF.icon(ST.usernameNextChangeAt ? "clock" : "check", "bico"),
+          ST.usernameNextChangeAt ? h("span", null, h("span", { text: "Bir sonraki değişiklik: " }), h("b", { "data-notr": "", text: AVF.fmtDateTime(ST.usernameNextChangeAt) })) : h("span", { text: "Kullanıcı adınızı şu an değiştirebilirsiniz." })),
+        h("ul", { class: "fs-unreq" },
+          h("li", null, AVF.icon("lock", "bico"), h("span", { text: "Değişiklik için mevcut şifreniz istenir." })),
+          h("li", null, AVF.icon("clock", "bico"), h("span", { text: "Kullanıcı adı " + cd + " günde bir değiştirilebilir; değiştirdikten sonra " + cd + " gün bekleme süresi başlar." })),
+          h("li", null, AVF.icon("out", "bico"), h("span", { text: "Yeni ad hemen geçerli olur; girişte de yeni kullanıcı adınızı (veya e-postanızı) kullanırsınız." })),
+          h("li", null, AVF.icon("users", "bico"), h("span", { text: "Eski mesajlarınız ve arkadaşlarınız korunur; profil bağlantınız yeni adla güncellenir." })),
+          h("li", null, AVF.icon("shield", "bico"), h("span", { text: "Başkasının kullandığı, ayrılmış (resmî hesapları taklit eden) veya kurallara aykırı adlar kabul edilmez." }))));
       var form = h("form", { class: "fs-unf", novalidate: true, onsubmit: function (e) {
         e.preventDefault(); msg(unBox, null);
         if (un.value === ST.username) return msg(unBox, AVF.t("Yeni kullanıcı adı mevcut adınızla aynı."), true);
+        if (!paintChk()) return msg(unBox, AVF.t("Yeni kullanıcı adı kuralların hepsini karşılamalıdır."), true);
+        if (!pw.value) { pwRow.hidden = false; pw.focus(); return msg(unBox, AVF.t("Değişikliği onaylamak için mevcut şifrenizi girin."), true); }
         AVF.busy(unBtn, true, "Kaydediliyor…");
         AVF.api("PUT", "/forum/me/username", { username: un.value.trim(), password: pw.value }).then(function (n) { pw.value = ""; refresh(n, "Kullanıcı adınız güncellendi. Girişte yeni kullanıcı adınızı kullanın."); }, function (er) { AVF.busy(unBtn, false); msg(unBox, AVF.errText(er), true); });
-      } }, h("div", { class: "fs-un-in" }, h("span", { class: "at" }, "@"), un), pwRow,
-        ST.usernameNextChangeAt ? h("p", { class: "hint" }, h("span", { text: "Bir sonraki değişiklik tarihi: " }), h("b", { text: AVF.fmtDateTime(ST.usernameNextChangeAt) })) : null, unBox, h("div", { class: "row" }, unBtn));
+      } }, h("div", { class: "fs-un-in" }, h("span", { class: "at" }, "@"), un), chkList, pwRow, unBox, h("div", { class: "row" }, unBtn));
+      paintChk();
       return [
         h("section", { class: "card fs-id" }, h("div", { class: "fs-avw" }, av, ST.avatarId ? h("button", { class: "lnk sm", type: "button", onclick: function () {
             AVF.api("DELETE", "/forum/me/media/avatar").then(function (n) { refresh(n, "Avatar kaldırıldı."); }, function (er) { msg(avBox, AVF.errText(er), true); });
@@ -111,7 +148,7 @@
         avBox,
         sec("star", "Profil çerçevesi", "Seviye atladıkça yeni çerçeveler açılır. Seçtiğin çerçeve forumda profil fotoğrafının çevresinde görünür.", h("div", null, frGrid, frBox)),
         sec("user", "Avatar kuralları", "Avatarınızı değiştirmek için görselinize dokunun.", rulesList(R.avatar)),
-        sec("atsign", "Kullanıcı adı kuralları", "Herkese açıktır; forumda ve girişte kullanılır.", rulesList(R.username))];
+        sec("atsign", "Kullanıcı adı değişikliği: kurallar ve koşullar", "Herkese açıktır; forumda ve girişte kullanılır.", [terms, h("p", { class: "fs-subh", text: "Kurallar" }), rulesList(R.username)])];
     }
 
     // ---- İmza
@@ -141,11 +178,16 @@
       gBtn.addEventListener("click", function () { if (needAccept(box)) return; if (gBox.firstChild) return AVF.mount(gBox, null); AVF.mount(gBox, giphyPicker(function (id, done) {
         AVF.api("POST", "/forum/me/media/sig/giphy", { id: id, acceptRules: acc.checked || undefined }).then(function (n) { AVF.mount(gBox, null); refresh(n, "İmza görseli güncellendi."); }, function (er) { done(); msg(box, AVF.errText(er), true); });
       })); });
-      return sec("pen", "İmza", "Forum mesajlarınızın altında görünür.", [h("p", { class: "note warn" }, AVF.icon("alert", "bico"), h("b", { text: "Reklam yasaktır." }), " ", h("span", { text: "İmzada bağlantı, alan adı, e-posta, telefon, @kullanıcı adı ve satış/indirim ifadeleri kullanılamaz." })),
+      // v28: şu an kullanılan imza — forum mesajlarının altında nasıl görünüyorsa öyle
+      var cur = sec("check", "Şu anki imzan", "Forum mesajlarının altında bu şekilde görünür.", [ST.signature || ST.sigImageId ?
+        h("div", { class: "fs-sigcur" }, h("div", { class: "fs-sigby" }, AVF.framed(ST.avatarId ? h("img", { class: "fs-sigav", src: media(ST.avatarId), alt: "" }) : h("span", { class: "fs-sigav ph" }, AVF.icon("user")), ST.frame, "sm"), h("b", { "data-notr": "", text: "@" + ST.username })),
+          h("div", { class: "fs-sigline" }), ST.signature ? h("p", { class: "fs-sigtx", "data-notr": "", text: ST.signature }) : null, ST.sigImageId ? h("img", { class: "fs-sigimg", src: media(ST.sigImageId), alt: AVF.t("İmza görseli") }) : null) :
+        h("div", { class: "fs-sigempty" }, AVF.icon("pen", "bico"), h("span", { text: "Henüz bir imzan yok. Aşağıdan yazı veya görsel ekleyebilirsin." }))]);
+      return [cur, sec("pen", "İmzanı düzenle", "Forum mesajlarınızın altında görünür.", [h("p", { class: "note warn" }, AVF.icon("alert", "bico"), h("b", { text: "Reklam yasaktır." }), " ", h("span", { text: "İmzada bağlantı, alan adı, e-posta, telefon, @kullanıcı adı ve satış/indirim ifadeleri kullanılamaz." })),
         rulesList(R.signature), AVF.emojiPicker ? h("div", { class: "row" }, AVF.emojiPicker(sig)) : null, sig, cnt,
         h("div", { class: "row" }, btn, h("button", { class: "btn ghost sm", type: "button", onclick: function () { pick.click(); } }, AVF.icon("image", "bico"), ST.sigImageId ? "Görseli değiştir" : "Görsel / GIF yükle"), gBtn,
           ST.sigImageId ? h("button", { class: "btn ghost sm", type: "button", onclick: function () { AVF.api("DELETE", "/forum/me/media/sig").then(function (n) { refresh(n, "İmza görseli kaldırıldı."); }, function (er) { msg(box, AVF.errText(er), true); }); } }, AVF.icon("x", "bico"), "Görseli kaldır") : null),
-        gBox, pick, box, prev]);
+        gBox, pick, box, prev])];
     }
     function giphyPicker(onPick) {
       var q = h("input", { class: "inp", type: "search", placeholder: AVF.t("GIF ara…"), "aria-label": AVF.t("GIF ara") }), grid = h("div", { class: "gp-grid" }), t = null, busy = false;
@@ -219,7 +261,11 @@
     // ---- Seviye (yalnız unvanlar; nasıl kazanıldığı gösterilmez)
     function level() {
       var lv = ST.level;
-      return [h("section", { class: "card fs-lvh" }, h("span", { class: "fs-lvi" }, AVF.icon(lv.assigned ? "shield" : LV_ICON[Math.max(0, Math.min(7, lv.n - 1))])), h("div", null, h("small", { text: "Şu anki seviyeniz" }), h("b", { text: lv.name }),
+      var total = R.levels.length, nxt = !lv.assigned && lv.n < total ? R.levels[lv.n] : null, pct = lv.assigned ? 100 : Math.round(lv.n / total * 100);
+      return [h("section", { class: "card fs-lvh" }, h("span", { class: "fs-lvi" }, AVF.icon(lv.assigned ? "shield" : LV_ICON[Math.max(0, Math.min(7, lv.n - 1))])), h("div", { class: "fs-lvb" }, h("small", { text: "Şu anki seviyeniz" }),
+          h("div", { class: "fs-lvn" }, h("b", { text: lv.name }), lv.assigned ? h("span", { class: "chip", text: "Ekip unvanı" }) : h("span", { class: "chip", "data-notr": "", text: AVF.t("Seviye") + " " + lv.n + " / " + total })),
+          lv.assigned ? null : h("div", { class: "fs-lvbar", role: "progressbar", "aria-valuemin": "1", "aria-valuemax": String(total), "aria-valuenow": String(lv.n), "aria-label": AVF.t("Seviye ilerlemesi") }, h("i", { style: "width:" + pct + "%" })),
+          lv.assigned ? null : h("p", { class: "hint fs-lvnext" }, AVF.icon(nxt ? "up" : "crown", "bico"), nxt ? h("span", null, h("span", { text: "Sonraki seviye: " }), h("b", { text: nxt.name })) : h("span", { text: "En yüksek seviyedesin." })),
           h("p", { class: "hint" }, AVF.icon(ST.messagingUnlocked ? "check" : "lock", "bico"), h("span", { text: ST.messagingUnlocked ? AVF.t("Özel mesajlaşma açık.") : AVF.t("Özel mesajlaşma " + R.levels[R.messagingLevel - 1].name + " seviyesinde açılır.") })))),
         sec("award", "Seviyeler", "Forumdaki etkinliğiniz arttıkça seviyeniz kendiliğinden yükselir.", [
           h("ol", { class: "fs-lv" }, R.levels.map(function (l, i) {

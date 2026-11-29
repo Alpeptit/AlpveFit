@@ -36,12 +36,17 @@
     }
     function drawList() {
       var q = h("input", { class: "inp", type: "search", placeholder: AVF.t("Kullanıcı adıyla ara (en az 3 harf)"), "aria-label": AVF.t("Kullanıcı ara"), autocomplete: "off", spellcheck: "false", autocapitalize: "off" });
-      var res = h("div", { class: "fr-res" }), t = null;
+      var res = h("div", { class: "fr-res", "aria-live": "polite" }), t = null, seq = 0;
+      // v28: arama kutusu simgeli; yazarken sonuçlar anlık gelir (eski isteğin geç gelen yanıtı yenisinin üstüne yazmaz)
+      var qw = h("div", { class: "fr-qw" }, AVF.icon("search", "fr-qi"), q);
       q.addEventListener("input", function () {
-        clearTimeout(t); var v = q.value.trim().replace(/^@/, "").toLowerCase();
-        if (v.length < 3) return AVF.mount(res, null);
+        clearTimeout(t); var v = q.value.trim().replace(/^@/, "").toLowerCase(), my = ++seq;
+        qw.classList.remove("busy");
+        if (v.length < 3) return AVF.mount(res, v ? h("p", { class: "hint fr-min", text: "Aramak için en az 3 harf yazın." }) : null);
+        qw.classList.add("busy");
         t = setTimeout(function () {
           AVF.api("GET", "/friends/search?q=" + encodeURIComponent(v)).then(function (rows) {
+            if (my !== seq) return; qw.classList.remove("busy");
             AVF.mount(res, rows.length ? rows.map(function (u) {
               var b = u.relation === "none" ? h("button", { class: "btn sm", type: "button", onclick: function (e) {
                   var bt = e.currentTarget; AVF.busy(bt, true, "Gönderiliyor…");
@@ -50,8 +55,8 @@
                 : h("span", { class: "chip", text: u.relation === "friend" ? "Arkadaş" : u.relation === "outgoing" ? "İstek gönderildi" : "Size istek gönderdi" });
               return h("div", { class: "fr-row" }, av(u), h("div", { class: "fr-t" }, h("b", { "data-notr": "", text: nm(u) }), h("small", { text: u.level.name })), b);
             }) : h("p", { class: "hint", text: "Kullanıcı bulunamadı." }));
-          }, function (er) { AVF.mount(res, h("p", { class: "note err", text: AVF.errText(er) })); });
-        }, 300);
+          }, function (er) { if (my !== seq) return; qw.classList.remove("busy"); AVF.mount(res, h("p", { class: "note err", text: AVF.errText(er) })); });
+        }, 250);
       });
       var sections = [];
       if (data.incoming.length) sections.push(h("div", { class: "fr-sec" }, h("h4", null, AVF.icon("userplus"), h("span", { text: "Gelen istekler" }), h("span", { class: "badge", text: String(data.incoming.length) })), data.incoming.map(function (u) {
@@ -73,7 +78,7 @@
         return h("div", { class: "fr-row" }, av(u), h("div", { class: "fr-t" }, h("b", { "data-notr": "", text: nm(u) })),
           h("button", { class: "btn ghost sm", type: "button", onclick: function () { act("DELETE", "/friends/" + u.id, "Engel kaldırıldı."); } }, "Engeli kaldır"));
       })));
-      AVF.mount(listCol, h("div", { class: "card fr-search" }, h("label", { class: "fr-sl" }, AVF.icon("users"), h("span", { text: "Arkadaş ekle" })), q, res),
+      AVF.mount(listCol, h("div", { class: "card fr-search" }, h("label", { class: "fr-sl" }, AVF.icon("users"), h("span", { text: "Arkadaş ekle" })), qw, res),
         data.canMessage ? null : h("p", { class: "note" }, AVF.icon("lock", "bico"), h("span", { text: AVF.t("Özel mesajlaşma " + data.messagingLevel + " seviyesinde açılır.") }), " ", h("span", { text: "Arkadaş eklemeye şimdiden başlayabilirsiniz." })),
         h("div", { class: "card fr-secs" }, sections));
     }

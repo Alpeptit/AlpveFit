@@ -5,6 +5,21 @@
   "use strict";
   var AVF = window.AVF, h = AVF.h, NS = "http://www.w3.org/2000/svg";
   var KEYS = [["weight", "Kilo", "kg"], ["waist", "Bel", "cm"], ["hip", "Kalça", "cm"], ["chest", "Göğüs", "cm"], ["arm", "Kol", "cm"], ["thigh", "Uyluk", "cm"]];
+  // v28: çevre ölçüleri — her bölgenin simgesi ve nasıl ölçüleceği; birim cm / inç (tercih bu cihazda saklanır; sunucuya her zaman cm gider)
+  var ICON = { weight: "scale", waist: "m_waist", hip: "m_hip", chest: "m_chest", arm: "m_arm", thigh: "m_thigh" };
+  var HOW = { waist: "Göbek hizası", hip: "En geniş yer", chest: "Meme ucu hizası", arm: "Üst kolun en kalın yeri", thigh: "Uyluğun en kalın yeri" };
+  var IN = 2.54, unitPref = "cm";
+  try { if (localStorage.getItem("avf_u_jr") === "in") unitPref = "in"; } catch (e) { /* depolama yok */ }
+  function uOf(k) { return k === "weight" ? "kg" : unitPref === "in" ? "inç" : "cm"; }
+  function toView(k, v) { return v == null ? null : k !== "weight" && unitPref === "in" ? Math.round(v / IN * 10) / 10 : v; }
+  /** Sayı alanı: eksi, artı ve üs (e) girilemez; yapıştırılan metindeki eksi de silinir. */
+  function noNeg(inp) {
+    inp.setAttribute("min", "0");
+    inp.addEventListener("keydown", function (e) { if (e.key === "-" || e.key === "+" || e.key === "e" || e.key === "E") e.preventDefault(); });
+    inp.addEventListener("input", function () { if (/[-+eE]/.test(inp.value)) inp.value = inp.value.replace(/[-+eE]/g, ""); });
+    inp.addEventListener("paste", function (e) { var t = (e.clipboardData || window.clipboardData).getData("text"); if (/-/.test(t)) { e.preventDefault(); inp.value = t.replace(/[^0-9.,]/g, "").replace(",", "."); inp.dispatchEvent(new Event("input")); } });
+    return inp;
+  }
   var POSES = [["on", "Önden"], ["yan", "Yandan"], ["arka", "Arkadan"], ["diger", "Diğer"]];
   var VIS = [["private", "Yalnız ben", "lock"], ["friends", "Arkadaşlarım", "users"], ["members", "Forum üyeleri", "globe"]];
   function today() { return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
@@ -52,41 +67,73 @@
 
     function stats() {
       var s = D.stats, diff = s.thisWeek != null && s.lastWeek != null ? Math.round((s.thisWeek - s.lastWeek) * 10) / 10 : null, tot = s.start != null && s.latest != null ? Math.round((s.latest - s.start) * 10) / 10 : null;
-      function card(icon, label, val, sub, cls) { return h("div", { class: "jr-st" + (cls ? " " + cls : "") }, h("span", { class: "tile" }, AVF.icon(icon)), h("div", null, h("small", { text: label }), h("b", { text: val }), sub ? h("span", { class: "jr-sub", text: sub }) : null)); }
+      function trend(v) { if (v == null || v === 0) return null; return h("span", { class: "jr-tr-chip " + (v < 0 ? "dn" : "up"), "aria-hidden": "true" }, AVF.icon("up", v < 0 ? "flip" : "")); }
+      function card(icon, label, val, sub, cls, tv) {
+        return h("div", { class: "jr-st" + (cls ? " " + cls : "") }, h("div", { class: "jr-st-h" }, h("span", { class: "tile" }, AVF.icon(icon)), h("small", { text: label })),
+          h("div", { class: "jr-st-v" }, h("b", { text: val }), trend(tv)), sub ? h("span", { class: "jr-sub", text: sub }) : null);
+      }
       return h("div", { class: "jr-stats" },
         card("flame", "Seri", s.streakWeeks + " hafta", s.streakWeeks ? "Üst üste kayıt girdiğin hafta" : "Bu hafta bir kayıt gir, seri başlasın", s.streakWeeks >= 4 ? "hot" : ""),
-        card("scale", "Bu haftanın ortalaması", fmt(s.thisWeek, "kg"), diff == null ? "Geçen haftayla karşılaştırma için kayıt gir" : (diff > 0 ? "+" : "") + fmt(diff, "kg") + " geçen haftaya göre"),
-        card("chart", "Başlangıçtan beri", tot == null ? "—" : (tot > 0 ? "+" : "") + fmt(tot, "kg"), s.start != null ? "İlk kayıt: " + fmt(s.start, "kg") : "Henüz kilo kaydı yok"),
+        card("scale", "Bu haftanın ortalaması", fmt(s.thisWeek, "kg"), diff == null ? "Geçen haftayla karşılaştırma için kayıt gir" : (diff > 0 ? "+" : "") + fmt(diff, "kg") + (AVF.lang === "en" ? " vs last week" : " geçen haftaya göre"), "", diff),
+        card("chart", "Başlangıçtan beri", tot == null ? "—" : (tot > 0 ? "+" : "") + fmt(tot, "kg"), s.start != null ? "İlk kayıt: " + fmt(s.start, "kg") : "Henüz kilo kaydı yok", "", tot),
         card("image", "Gelişim fotoğrafı", String(D.photos.length), "En fazla " + D.photoMax));
     }
 
     function form() {
       var box = h("div"), date = h("input", { type: "date", class: "inp", value: today(), max: today(), "aria-label": "Tarih" });
-      var ins = {}; KEYS.forEach(function (k) { ins[k[0]] = h("input", { type: "number", class: "inp", inputmode: "decimal", step: "0.1", placeholder: k[2], "aria-label": k[1] + " (" + k[2] + ")" }); });
+      var ins = {};
+      KEYS.forEach(function (k) { ins[k[0]] = noNeg(h("input", { type: "number", class: "inp", inputmode: "decimal", step: "0.1", placeholder: k[0] === "weight" ? "Örn. 78,5" : "—", "aria-label": k[1] + " (" + uOf(k[0]) + ")" })); });
       var note = h("input", { type: "text", class: "inp", maxlength: "280", placeholder: "Not (isteğe bağlı): enerji, uyku, antrenman…", "aria-label": "Not" });
-      var more = h("details", { class: "jr-more" }, h("summary", null, AVF.icon("plus", "bico"), "Çevre ölçüleri (isteğe bağlı)"),
-        h("div", { class: "jr-grid2" }, KEYS.slice(1).map(function (k) { return h("label", { class: "jr-f" }, h("span", { text: k[1] + " (cm)" }), ins[k[0]]); })),
-        h("p", { class: "hint", text: "Mezurayı gergin değil, düz tut. Bel: göbek hizası. Kol ve uyluk: en kalın yer." }));
-      function fill() { var e = D.entries.filter(function (x) { return x.date === date.value; })[0]; KEYS.forEach(function (k) { ins[k[0]].value = e && e[k[0]] != null ? e[k[0]] : ""; }); note.value = e ? e.note : ""; }
+      function field(k, wide) {
+        return h("label", { class: "jr-mf" + (wide ? " wide" : "") }, h("span", { class: "jr-ml" }, h("span", { class: "tile sm" }, AVF.icon(ICON[k[0]])), h("span", null, h("b", { text: k[1] }), HOW[k[0]] ? h("small", { text: HOW[k[0]] }) : null)),
+          h("span", { class: "jr-mi" }, ins[k[0]], h("span", { class: "jr-mu", "data-notr": "", text: AVF.t(uOf(k[0])) })));
+      }
+      var bCm = h("button", { type: "button", "data-u": "cm", "aria-pressed": unitPref === "cm" ? "true" : "false" }, "cm"), bIn = h("button", { type: "button", "data-u": "in", "aria-pressed": unitPref === "in" ? "true" : "false" }, "inç");
+      var useg = h("div", { class: "useg jr-useg", role: "group", "aria-label": "Çevre ölçüsü birimi", "data-on": unitPref === "in" ? "i" : "m" }, bCm, bIn);
+      function setUnit(u) {
+        if (u === unitPref) return;
+        KEYS.slice(1).forEach(function (k) { var v = parseFloat(ins[k[0]].value); if (isFinite(v)) ins[k[0]].value = String(Math.round((u === "in" ? v / IN : v * IN) * 10) / 10); });
+        unitPref = u; try { localStorage.setItem("avf_u_jr", u); } catch (e) { /* yok */ }
+        var keep = KEYS.map(function (k) { return ins[k[0]].value; }), dv = date.value, nv = note.value, wasOpen = more.open;
+        paint(); var f2 = root.querySelector(".jr-form"); if (f2 && f2._restore) f2._restore(keep, dv, nv, wasOpen);
+      }
+      bCm.addEventListener("click", function () { setUnit("cm"); }); bIn.addEventListener("click", function () { setUnit("in"); });
+      var more = h("details", { class: "jr-more" }, h("summary", null, AVF.icon("ruler", "bico"), h("span", { class: "grow", text: "Çevre ölçüleri (isteğe bağlı)" }), AVF.icon("chev", "jr-chev")),
+        h("div", { class: "jr-mh" }, h("span", { class: "hint", text: "Birim" }), useg),
+        h("div", { class: "jr-mgrid" }, KEYS.slice(1).map(function (k) { return field(k); })),
+        h("p", { class: "hint", text: "Mezurayı gergin değil, düz tut. Ölçüleri her seferinde aynı noktadan ve aynı saatte al." }));
+      function fill() {
+        var e = D.entries.filter(function (x) { return x.date === date.value; })[0];
+        KEYS.forEach(function (k) { var v = e ? toView(k[0], e[k[0]]) : null; ins[k[0]].value = v != null ? v : ""; }); note.value = e ? e.note : "";
+        if (e && KEYS.slice(1).some(function (k) { return e[k[0]] != null; })) more.open = true;
+      }
       date.addEventListener("change", fill); fill();
       var btn = h("button", { class: "btn", type: "submit" }, AVF.icon("save", "bico"), "Kaydet");
-      return h("form", { class: "card jr-form", novalidate: true, onsubmit: function (e) {
+      var frm = h("form", { class: "card jr-form", novalidate: true, onsubmit: function (e) {
         e.preventDefault(); msg(box, null);
-        var body = { date: date.value, note: note.value }; KEYS.forEach(function (k) { body[k[0]] = ins[k[0]].value === "" ? null : ins[k[0]].value; });
+        var body = { date: date.value, note: note.value }, bad = null;
+        KEYS.forEach(function (k) {
+          var raw = ins[k[0]].value; if (raw === "") { body[k[0]] = null; return; }
+          var v = Number(raw); if (!isFinite(v) || v <= 0) { bad = bad || k[1]; return; }
+          body[k[0]] = k[0] !== "weight" && unitPref === "in" ? Math.round(v * IN * 10) / 10 : v;
+        });
+        if (bad) return msg(box, AVF.lang === "en" ? "Enter a value greater than zero for " + AVF.t(bad).toLowerCase() + "." : bad + " için sıfırdan büyük bir değer gir.", true);
         AVF.busy(btn, true, "Kaydediliyor…");
         AVF.api("PUT", "/journal/entries", body).then(function (d) { D = d; paint(); AVF.toast("Kaydedildi. 💪"); }, function (er) { AVF.busy(btn, false); msg(box, AVF.errText(er), true); });
       } }, h("div", { class: "jr-h" }, h("h3", { text: "Kayıt ekle" }), h("span", { class: "hint", text: "Aynı güne yeni kayıt öncekinin yerine geçer." })),
-        h("div", { class: "jr-row" }, h("label", { class: "jr-f" }, h("span", { text: "Tarih" }), date), h("label", { class: "jr-f" }, h("span", { text: "Kilo (kg)" }), ins.weight)),
+        h("div", { class: "jr-row" }, h("label", { class: "jr-f" }, h("span", { text: "Tarih" }), date), h("div", { class: "jr-f" }, h("span", { text: "Kilo" }), h("span", { class: "jr-mi" }, ins.weight, h("span", { class: "jr-mu", text: "kg" })))),
         more, h("label", { class: "jr-f" }, h("span", { text: "Not" }), note), box, h("div", { class: "row" }, btn));
+      frm._restore = function (vals, dv, nv, op) { date.value = dv; KEYS.forEach(function (k, i) { ins[k[0]].value = vals[i]; }); note.value = nv; more.open = op; };
+      return frm;
     }
 
     function graph() {
       var k = KEYS.filter(function (x) { return x[0] === metric; })[0];
       var from = span ? new Date(Date.now() - span * 864e5).toISOString().slice(0, 10) : "0000";
-      var pts = D.entries.filter(function (e) { return e[metric] != null && e.date >= from; }).map(function (e) { return { date: e.date, v: e[metric] }; }).reverse();
-      var tabs = h("div", { class: "jr-chips", role: "tablist" }, KEYS.map(function (x) { return h("button", { type: "button", class: "jr-c" + (x[0] === metric ? " on" : ""), onclick: function () { metric = x[0]; paint(); } }, x[1]); }));
+      var pts = D.entries.filter(function (e) { return e[metric] != null && e.date >= from; }).map(function (e) { return { date: e.date, v: toView(metric, e[metric]) }; }).reverse();
+      var tabs = h("div", { class: "jr-chips", role: "group", "aria-label": "Ölçü" }, KEYS.map(function (x) { return h("button", { type: "button", class: "jr-c" + (x[0] === metric ? " on" : ""), "aria-pressed": x[0] === metric ? "true" : "false", onclick: function () { metric = x[0]; paint(); } }, AVF.icon(ICON[x[0]], "bico"), x[1]); }));
       var spans = h("div", { class: "jr-chips sm" }, [[30, "30 gün"], [90, "90 gün"], [365, "1 yıl"], [0, "Tümü"]].map(function (x) { return h("button", { type: "button", class: "jr-c" + (x[0] === span ? " on" : ""), onclick: function () { span = x[0]; paint(); } }, x[1]); }));
-      return h("section", { class: "card jr-gr" }, h("div", { class: "jr-h" }, h("h3", { text: k[1] + " grafiği" }), spans), tabs, chart(pts, k[2]),
+      return h("section", { class: "card jr-gr" }, h("div", { class: "jr-h" }, h("h3", null, h("span", { text: k[1] }), h("span", { text: " grafiği" })), spans), tabs, chart(pts, uOf(k[0])),
         h("p", { class: "jr-leg" }, h("span", { class: "a" }), h("span", { text: "7 günlük ortalama" }), h("span", { class: "r" }), h("span", { text: "Günlük kayıt" })));
     }
 
@@ -94,8 +141,8 @@
       var rows = D.entries.slice(0, 30);
       return h("section", { class: "card jr-ls" }, h("div", { class: "jr-h" }, h("h3", { text: "Son kayıtlar" })),
         rows.length ? h("div", { class: "jr-tbl" }, rows.map(function (e) {
-          var parts = KEYS.filter(function (k) { return e[k[0]] != null; }).map(function (k) { return k[1] + " " + fmt(e[k[0]], k[2]); });
-          return h("div", { class: "jr-tr" }, h("b", { text: fdate(e.date) }), h("span", { class: "jr-vals", text: parts.join(" · ") + (e.note ? " — " + e.note : "") }),
+          var chips = KEYS.filter(function (k) { return e[k[0]] != null; }).map(function (k) { return h("span", { class: "jr-vc" }, AVF.icon(ICON[k[0]]), h("span", { text: k[1] }), h("b", { "data-notr": "", text: fmt(toView(k[0], e[k[0]]), AVF.t(uOf(k[0]))) })); });
+          return h("div", { class: "jr-tr" }, h("b", { class: "jr-d", text: fdate(e.date) }), h("div", { class: "jr-vals" }, chips, e.note ? h("span", { class: "jr-note", "data-notr": "", text: e.note }) : null),
             h("button", { class: "ibtn plain sm", type: "button", "aria-label": "Kaydı sil", title: "Kaydı sil", onclick: function () {
               AVF.confirmDialog({ icon: "trash", title: fdate(e.date) + " kaydı silinsin mi?", text: "Bu günün tüm ölçüleri silinir.", confirm: "Sil", cancel: "Vazgeç" }).then(function (ok) {
                 if (ok) AVF.api("DELETE", "/journal/entries/" + e.id).then(function (d) { D = d; paint(); }, function (er) { AVF.toast(AVF.errText(er), "err"); }); });
@@ -176,8 +223,8 @@
             AVF.api("PUT", "/journal/share", { coach: !on }).then(function (d) { D = d; paint(); AVF.toast(on ? "Paylaşım kapatıldı. Uzmanın artık ölçülerini göremez." : "Ölçülerin uzmanınla paylaşılıyor."); }, function (er) { AVF.busy(btn, false); AVF.toast(AVF.errText(er), "err"); });
           });
       } }, AVF.icon(on ? "lock" : "users", "bico"), on ? "Paylaşımı kapat" : "Uzmanımla paylaş");
-      return h("section", { class: "card jr-share", id: "jr-share" }, h("span", { class: "tile" }, AVF.icon(on ? "users" : "lock")), h("div", { class: "grow" },
-        h("h3", { text: on ? "Ölçülerin uzmanınla paylaşılıyor" : "Ölçülerimi uzmanımla paylaş" }),
+      return h("section", { class: "card jr-share" + (on ? " on" : ""), id: "jr-share" }, h("span", { class: "tile jr-sh-ic" }, AVF.icon(on ? "users" : "lock")), h("div", { class: "grow" },
+        h("div", { class: "jr-sh-t" }, h("h3", { text: on ? "Ölçülerin uzmanınla paylaşılıyor" : "Ölçülerimi uzmanımla paylaş" }), h("span", { class: "jr-pill" + (on ? " on" : ""), text: on ? "Açık" : "Kapalı" })),
         h("p", { class: "hint", text: on ? "Kilo ve bel ölçülerin uzmanının panelinde grafik olarak görünür; böylece planını gelişimine göre ayarlayabilir. Fotoğraflar ve notlar paylaşılmaz." : "Kapalı: ölçülerini yalnız sen görürsün. Açarsan kilo ve bel ölçülerin uzmanının panelinde grafik olarak görünür; fotoğraflar ve notlar paylaşılmaz." }),
         h("p", { class: "hint jr-who" }, who, on && sh.since ? [h("span", { text: " · " }), h("span", { text: "Paylaşım tarihi" }), h("span", { "data-notr": "", text: ": " + AVF.fmtDate(sh.since) })] : null)), btn);
     }

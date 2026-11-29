@@ -23,6 +23,32 @@
   var STATUS = { pending: ["Ödeme bekleniyor", "chip"], paid: ["Ödendi", "chip lime"], expired: ["Süresi doldu", "chip mute"], cancelled: ["İptal edildi", "chip mute"] };
   function statusChip(s) { var m = STATUS[s] || [s, "chip"]; return h("span", { class: m[1], text: m[0] }); }
   function weeksText(w) { return w + " hafta"; }
+  // v28: sipariş zamanları gün, ay, yıl, saat, dakika ve saniyeyle (cihazın saat diliminde)
+  function stamp(iso) {
+    if (!iso) return "—";
+    try { return new Date(iso).toLocaleString(AVF.locale ? AVF.locale() : "tr-TR", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }); } catch (e) { return AVF.fmtFull(iso); }
+  }
+  function tzName() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { return ""; } }
+  var DELIV = { waiting: "Hazırlanmayı bekliyor", preparing: "Hazırlanıyor", delivered: "Teslim edildi" };
+  /** Siparişin zaman çizelgesi: oluşturuldu → ödendi → planlar hazırlanıyor → teslim edildi (veya iptal / süre doldu). */
+  function orderTimeline(o) {
+    var st = [["calendar", "Sipariş oluşturuldu", o.created_at, true]];
+    if (o.status === "paid") {
+      st.push(["card", "Ödeme onaylandı", o.paid_at, true]);
+      st.push(["clock", o.delivery_status === "delivered" ? "Planların hazırlanması" : "Planlar hazırlanıyor", o.delivery_status === "delivered" ? null : o.plans_due_at, o.delivery_status !== "waiting", o.delivery_status === "delivered" ? null : "Son teslim: "]);
+      st.push(["check", "Planlar teslim edildi", o.delivered_at, o.delivery_status === "delivered"]);
+    } else if (o.status === "pending") {
+      st.push(["card", "Ödeme bekleniyor", o.payment_expires_at, false, "Son ödeme zamanı: "]);
+    } else if (o.status === "cancelled") {
+      st.push(["x", "Sipariş iptal edildi", o.updated_at, true]);
+    } else if (o.status === "expired") {
+      st.push(["clock", "Ödeme süresi doldu", o.payment_expires_at || o.updated_at, true]);
+    }
+    return h("ol", { class: "otl" }, st.map(function (x) {
+      return h("li", { class: x[3] ? "done" : "todo" }, h("span", { class: "otl-d" }, AVF.icon(x[0])), h("div", { class: "otl-t" }, h("b", { text: x[1] }),
+        x[2] ? h("small", null, x[4] ? h("span", { text: x[4] }) : null, h("time", { datetime: x[2], "data-notr": "", text: stamp(x[2]) })) : null));
+    }));
+  }
 
   // ---------- paketler sayfası ----------
   AVF.pkgGrid = function (opts) {
@@ -130,6 +156,20 @@
     function draw(r) {
       var o = r.order, pay = r.payment, pk = (cat && cat.packages.filter(function (x) { return x.key === o.package_key; })[0]) || { label: o.package_key };
       var head = h("div", { class: "row between", style: "margin-bottom:14px;gap:10px;flex-wrap:wrap" }, h("h2", { class: "ptitle", style: "margin:0", text: o.order_number }), statusChip(o.status));
+      var tz = tzName();
+      var details = h("section", { class: "card odet" }, h("div", { class: "odet-h" }, h("span", { class: "tile sm" }, AVF.icon("clock")), h("div", null, h("h3", { text: "Sipariş ayrıntıları" }), h("p", { class: "hint", text: tz ? AVF.t("Saatler cihazınızın saat diliminde gösterilir") + " (" + tz + ")." : "Saatler cihazınızın saat diliminde gösterilir." }))),
+        h("div", { class: "odet-g" },
+          h("dl", { class: "odet-kv" },
+            h("div", null, h("dt", { text: "Sipariş numarası" }), h("dd", { "data-notr": "", text: o.order_number })),
+            h("div", null, h("dt", { text: "Sipariş tarihi" }), h("dd", null, h("time", { datetime: o.created_at, "data-notr": "", text: stamp(o.created_at) }))),
+            o.paid_at ? h("div", null, h("dt", { text: "Ödeme tarihi" }), h("dd", null, h("time", { datetime: o.paid_at, "data-notr": "", text: stamp(o.paid_at) }))) : null,
+            o.status === "pending" && o.payment_expires_at ? h("div", null, h("dt", { text: "Son ödeme zamanı" }), h("dd", null, h("time", { datetime: o.payment_expires_at, "data-notr": "", text: stamp(o.payment_expires_at) }))) : null,
+            o.status === "paid" && o.plans_due_at ? h("div", null, h("dt", { text: "Planların son teslim zamanı" }), h("dd", null, h("time", { datetime: o.plans_due_at, "data-notr": "", text: stamp(o.plans_due_at) }))) : null,
+            o.status === "paid" ? h("div", null, h("dt", { text: "Teslim durumu" }), h("dd", { text: DELIV[o.delivery_status] || "—" })) : null,
+            o.delivered_at ? h("div", null, h("dt", { text: "Teslim tarihi" }), h("dd", null, h("time", { datetime: o.delivered_at, "data-notr": "", text: stamp(o.delivered_at) }))) : null,
+            h("div", null, h("dt", { text: "Farmakoloji" }), h("dd", { text: o.pharmacology ? "Dahil" : "Dahil değil" })),
+            o.consent_at ? h("div", null, h("dt", { text: "Sözleşme onayı" }), h("dd", null, h("time", { datetime: o.consent_at, "data-notr": "", text: stamp(o.consent_at) }))) : null),
+          orderTimeline(o)));
       var summary = h("div", { class: "card", style: "padding:18px;margin-bottom:14px" }, h("div", { class: "kv" },
         h("div", {}, h("span", {}, "Paket"), h("b", { text: pk.label })), h("div", {}, h("span", {}, "Süre"), h("b", { text: weeksText(o.weeks) })),
         Number(o.list_price) > Number(o.subtotal) ? h("div", {}, h("span", {}, "Liste fiyatı"), h("s", { text: moneyC(o.list_price, o.currency) })) : null,
@@ -165,7 +205,7 @@
       } else {
         body.push(h("div", { class: "note warn" }, "Ödeme altyapısı şu anda hazır değil. Lütfen daha sonra tekrar deneyin veya destek@alpvefit.com adresine yazın."));
       }
-      AVF.mount(el, head, summary, body);
+      AVF.mount(el, h("a", { class: "lnk back", href: "/panel/siparisler", "data-link": "" }, AVF.icon("arrow", "flip"), h("span", { text: "Siparişlerime dön" })), head, summary, body, details);
       if (o.status === "pending") { tick(el, o); var iv = setInterval(function () { if (!document.body.contains(el)) return clearInterval(iv); tick(el, o); }, 1000); }
     }
     catalog().then(function () { load(true); }, function () { load(true); });
@@ -181,7 +221,13 @@
       el.appendChild(h("div", { class: "stack" }, rows.map(function (o) {
         return h("a", { class: "card ordrow", href: "/panel/siparis/" + o.id, "data-link": "" }, h("span", { class: "tile" }, AVF.icon("card")),
           h("span", { class: "t" }, h("b", {}, (labels[o.package_key] || o.package_key) + " · " + weeksText(o.weeks)),
-            h("small", { class: "ometa" }, h("span", { class: "m" }, AVF.icon("tag"), h("span", { "data-notr": "", text: o.order_number })), h("span", { class: "m" }, AVF.icon("clock"), AVF.fmtFull(o.created_at)), h("span", { class: "m" }, AVF.icon("coin"), moneyC(o.subtotal, o.currency)))), statusChip(o.status), AVF.icon("chev", "chev"));
+            h("small", { class: "ometa" }, h("span", { class: "m" }, AVF.icon("tag"), h("span", { "data-notr": "", text: o.order_number })), h("span", { class: "m" }, AVF.icon("coin"), moneyC(o.subtotal, o.currency))),
+            // v28: tarih, saat, dakika ve saniye; ödeme / teslim zamanı da satırda
+            h("small", { class: "ometa otimes" }, h("span", { class: "m" }, AVF.icon("calendar"), h("span", { text: "Sipariş: " }), h("time", { datetime: o.created_at, "data-notr": "", text: stamp(o.created_at) })),
+              o.paid_at ? h("span", { class: "m" }, AVF.icon("card"), h("span", { text: "Ödeme: " }), h("time", { datetime: o.paid_at, "data-notr": "", text: stamp(o.paid_at) })) : null,
+              o.delivered_at ? h("span", { class: "m" }, AVF.icon("check"), h("span", { text: "Teslim: " }), h("time", { datetime: o.delivered_at, "data-notr": "", text: stamp(o.delivered_at) })) : null,
+              o.status === "paid" && !o.delivered_at && o.plans_due_at ? h("span", { class: "m" }, AVF.icon("clock"), h("span", { text: "Son teslim: " }), h("time", { datetime: o.plans_due_at, "data-notr": "", text: stamp(o.plans_due_at) })) : null)),
+          statusChip(o.status), AVF.icon("chev", "chev"));
       })));
     }, function (e) { AVF.mount(el, h("h2", { class: "ptitle", text: "Siparişlerim" }), AVF.state("alert", "Siparişler yüklenemedi", AVF.errText(e), h("button", { class: "btn", type: "button", onclick: function () { AVF.ordersView(el); } }, "Tekrar dene"))); });
   };
@@ -215,12 +261,10 @@
     Promise.all([AVF.api("GET", "/profile"), AVF.api("GET", "/uploads/profile").then(null, function () { return []; }), AVF.api("GET", "/uploads/body").then(null, function () { return []; }), AVF.api("GET", "/uploads/blood").then(null, function () { return []; })]).then(function (res) {
       var pr = res[0], P = pr || {}, f = {}, D = AVF.draft("profile"), restoring = false;
       function changed() { if (!restoring) D.set(snapshot()); }
-      f.gender = AVF.choice({ label: "Cinsiyet", value: P.gender || "", clearable: true, onChange: changed, items: [{ value: "female", label: "Kadın", icon: "female" }, { value: "male", label: "Erkek", icon: "male" }] });
-      // Yaş (doğum tarihi sorulmaz): kayıtlı doğum tarihi / yılından bugünkü yaş hesaplanır
-      var age0 = P.birth_date ? (function (d) { var n = new Date(), a = n.getFullYear() - d[0]; if (n.getMonth() + 1 < d[1] || (n.getMonth() + 1 === d[1] && n.getDate() < d[2])) a--; return a; })(P.birth_date.split("-").map(Number)) : P.birth_year ? new Date().getFullYear() - P.birth_year : "";
-      f.age = AVF.input("number", { value: age0 ? String(age0) : "", min: "14", max: "90", step: "1", inputmode: "numeric", placeholder: "Örn. 28", "aria-label": "Yaş" });
-      f.age.addEventListener("input", changed);
-      var ageBox = h("div", { class: "unitin" }, f.age, h("span", { class: "unit-s", text: "yaş" }));
+      f.gender = AVF.choice({ label: "Cinsiyet", value: P.gender || "", clearable: true, onChange: changed, items: [{ value: "female", label: "Kadın", icon: "female" }, { value: "male", label: "Erkek", icon: "male" }, { value: "unspecified", label: "Belirtmek istemiyorum", icon: "eyeoff" }] });
+      // v28: yaş yerine DOĞUM TARİHİ (gün / ay / yıl); yaş otomatik hesaplanıp gösterilir. Eski kayıtta yalnız doğum yılı varsa yıl seçili gelir.
+      f.birth = AVF.dateSelect(P.birth_date || (P.birth_year ? "||" + P.birth_year : ""), 14, changed);
+      var legacyYear = !P.birth_date && P.birth_year ? String(P.birth_year) : "";
       f.work = AVF.workHours(P.work_hours || "", changed, P.work_schedule || null, P.work_note || "");
       f.height = AVF.measure("height", P.height_cm, changed);
       f.weight = AVF.measure("weight", P.weight_kg, changed);
@@ -244,19 +288,21 @@
       f.bloodFiles = AVF.fileBox({ scope: "blood", max: 2, icon: "drop", label: "Kan tahlili ekle", files: res[3] || [], locked: consented ? "" : "Kan tahlili eklemek için önce açık rızanızı onaylayıp bilgilerinizi kaydedin." });
 
       function snapshot() {
-        return { gender: f.gender.get(), age: f.age.value, work: f.work.raw(), height: f.height.raw(), weight: f.weight.raw(), arm: f.arm.raw(), shoulder: f.shoulder.raw(), waist: f.waist.raw(), neck: f.neck.raw(), tdays: f.tdays.get(), meals: f.meals.get(), blood: f.blood.get(), goal: f.goal.get(), steps: f.steps.get(), occupation: f.occupation.value, notes: f.notes.value, consent: consent.checked };
+        return { gender: f.gender.get(), birth: f.birth.raw(), work: f.work.raw(), height: f.height.raw(), weight: f.weight.raw(), arm: f.arm.raw(), shoulder: f.shoulder.raw(), waist: f.waist.raw(), neck: f.neck.raw(), tdays: f.tdays.get(), meals: f.meals.get(), blood: f.blood.get(), goal: f.goal.get(), steps: f.steps.get(), occupation: f.occupation.value, notes: f.notes.value, consent: consent.checked };
       }
       function apply(d) {
         restoring = true;
-        f.gender.set(d.gender || ""); f.age.value = d.age || ""; f.work.setRaw(d.work || ""); f.height.setRaw(d.height); f.weight.setRaw(d.weight); MEAS.forEach(function (m) { f[m[0]].setRaw(d[m[0]]); }); f.tdays.set(d.tdays || ""); f.meals.set(d.meals || "");
+        f.gender.set(d.gender || ""); if (d.birth != null) f.birth.set(d.birth); f.work.setRaw(d.work || ""); f.height.setRaw(d.height); f.weight.setRaw(d.weight); MEAS.forEach(function (m) { f[m[0]].setRaw(d[m[0]]); }); f.tdays.set(d.tdays || ""); f.meals.set(d.meals || "");
         f.blood.set(d.blood || ""); f.goal.set(d.goal || ""); f.steps.set(d.steps || ""); f.occupation.value = d.occupation || ""; f.notes.value = d.notes || ""; consent.checked = !!d.consent; count();
         restoring = false;
       }
       function payload() {
         return { heightCm: f.height.getMetric(), weightKg: f.weight.getMetric(), armCm: f.arm.getMetric(), shoulderCm: f.shoulder.getMetric(), waistCm: f.waist.getMetric(), neckCm: f.neck.getMetric(),
-          trainingDays: f.tdays.get() ? Number(f.tdays.get()) : "", mealsPerDay: f.meals.get() ? Number(f.meals.get()) : "", age: f.age.value.trim() ? Number(f.age.value) : "", gender: f.gender.get(), stepsRange: f.steps.get(), workHours: f.work.get(), workSchedule: f.work.schedule(), workNote: f.work.note(), bloodType: f.blood.get(),
+          trainingDays: f.tdays.get() ? Number(f.tdays.get()) : "", mealsPerDay: f.meals.get() ? Number(f.meals.get()) : "", birthDate: f.birth.get(), age: birthLegacyAge(), gender: f.gender.get(), stepsRange: f.steps.get(), workHours: f.work.get(), workSchedule: f.work.schedule(), workNote: f.work.note(), bloodType: f.blood.get(),
           occupation: f.occupation.value.trim(), goal: f.goal.get(), healthNotes: f.notes.value.trim() };
       }
+      // yalnız doğum yılı kayıtlı eski hesaplar: üye gün / ayı seçmediyse yıl korunur (yaş olarak gönderilir, sunucu yılı saklar)
+      function birthLegacyAge() { if (f.birth.get() || !legacyYear) return ""; var r = f.birth.raw().split("|"); return !r[0] && !r[1] && r[2] === legacyYear ? new Date().getFullYear() - Number(legacyYear) : ""; }
       var consent = h("input", { type: "checkbox", id: "pf-consent" }); consent.addEventListener("change", changed);
       var msg = h("div", { class: "note err", role: "alert", style: "display:none" }), save = h("button", { class: "btn", type: "button" }, AVF.icon("save", "bico"), "Kaydet");
       var restoredNote = h("div", { class: "note draftnote", style: "display:none" }, AVF.icon("refresh", "ico"), h("span", { text: "Kaydedilmemiş değişiklikleriniz geri yüklendi." }),
@@ -264,11 +310,16 @@
       var form = h("div", { class: "pgrid" },
         h("div", { class: "note" }, "Bu bilgileri paylaşmak isteğe bağlıdır; size uygun program hazırlanmasına yardımcı olur. Yalnızca siz ve koçunuz görebilirsiniz. Dilediğiniz zaman silebilirsiniz."),
         restoredNote,
-        psec("id", "Genel Bilgiler", "Cinsiyet, yaş ve meslek", [
+        psec("id", "Genel Bilgiler", "Cinsiyet, doğum tarihi ve meslek", [
           h("div", { class: "field" }, h("label", null, h("span", { class: "tile" }, AVF.icon("users")), "Cinsiyet"), f.gender),
-          h("div", { class: "field" }, h("label", { for: f.age.id }, h("span", { class: "tile" }, AVF.icon("calendar")), "Yaş"), ageBox),
+          h("div", { class: "field" }, h("label", null, h("span", { class: "tile" }, AVF.icon("calendar")), "Doğum tarihi"), f.birth, legacyYear ? h("small", { class: "hint", text: "Kayıtlı olan yalnız doğum yılınız; dilerseniz gün ve ayı da seçin." }) : null),
           AVF.field("Meslek", f.occupation, { optional: true, icon: "briefcase" })]),
-        psec("clock", "Çalışma Saati", "Programınız iş düzeninize göre planlanır", [f.work]),
+        psec("target", "Hedefiniz", "Şu an için öncelikli hedefiniz", [f.goal]),
+        psec("clock", "Çalışma Saatleri", "Programınız iş düzeninize göre planlanır", [f.work]),
+        psec("dumb", "Antrenman ve Beslenme Düzeni", "Programınız bu düzene göre hazırlanır", [
+          h("div", { class: "field" }, h("label", null, h("span", { class: "tile" }, AVF.icon("dumb")), "Haftada kaç gün antrenmana gidebilirsiniz?"), f.tdays),
+          h("div", { class: "field" }, h("label", null, h("span", { class: "tile" }, AVF.icon("apple")), "Günde kaç öğün tüketebilirsiniz?"), f.meals)]),
+        psec("steps", "Günlük Ortalama Adım", "Bir günde yaklaşık kaç adım attığınız", [f.steps]),
         psec("pulse", "Vücut Ölçüleri", "Boy, kilo ve kan grubu — birimi dilediğiniz gibi seçin", [
           h("div", { class: "fgrid" },
             h("div", { class: "field" }, h("label", null, h("span", { class: "tile" }, AVF.icon("ruler")), "Boy"), f.height),
@@ -278,11 +329,6 @@
           h("div", { class: "fgrid" }, MEAS.map(function (m) { return h("div", { class: "field" }, h("label", null, h("span", { class: "tile" }, AVF.icon(m[2])), m[1], h("span", { class: "opt", text: "İsteğe bağlı" })), f[m[0]], h("small", { class: "hint", text: m[3] })); }))]),
         psec("users", "Vücut Formu", "Ön, arka, sağ ve sol görünüm — koçunuz gelişiminizi bu görsellerle takip eder", [
           h("p", { class: "hint", text: "Sade bir arka planda, iyi ışıkta ve aynı mesafeden çekilmiş görseller önerilir. Görselleri yalnızca siz ve koçunuz görebilirsiniz." }), f.body]),
-        psec("dumb", "Antrenman ve Beslenme Düzeni", "Programınız bu düzene göre hazırlanır", [
-          h("div", { class: "field" }, h("label", null, h("span", { class: "tile" }, AVF.icon("dumb")), "Haftada kaç gün antrenmana gidebilirsiniz?"), f.tdays),
-          h("div", { class: "field" }, h("label", null, h("span", { class: "tile" }, AVF.icon("apple")), "Günde kaç öğün tüketebilirsiniz?"), f.meals)]),
-        psec("target", "Hedefiniz", "Şu an için öncelikli hedefiniz", [f.goal]),
-        psec("steps", "Günlük Ortalama Adım", "Bir günde yaklaşık kaç adım attığınız", [f.steps]),
         psec("alert", "Sağlık ve Sakatlık Durumu", "Koçunuzun bilmesi gereken sağlık bilgileri ve görselleri", [f.notes, h("div", { class: "row between", style: "margin-top:6px" }, cnt), f.files]),
         psec("drop", "Kan Tahlili", "Son kan tahlili sonuçlarınız (en fazla 2 dosya) — koçunuz programınızı buna göre düzenler", [
           h("p", { class: "hint", text: "Sonuç sayfasının net, okunaklı ve tam görünen bir fotoğrafını veya PDF'ini ekleyin. Kimlik numarası gibi gereksiz kişisel bilgileri kapatabilirsiniz." }), f.bloodFiles]),
@@ -300,7 +346,7 @@
       function fail(t) { msg.textContent = t; msg.style.display = ""; msg.scrollIntoView({ block: "center", behavior: "smooth" }); }
       save.addEventListener("click", function () {
         msg.style.display = "none";
-        var av = f.age.value.trim(); if (av && (!/^\d+$/.test(av) || +av < 14 || +av > 90)) return fail("Yaş 14–90 arasında olmalıdır.");
+        if (f.birth.partial() && !birthLegacyAge()) return fail("Doğum tarihinizi gün, ay ve yıl olarak tamamlayın.");
         var me = f.height.error() || f.weight.error(); if (me) return fail(me);
         var wi = f.work.incomplete(); if (wi) return fail(wi);
         if (f.files.busy() || f.bloodFiles.busy()) return fail("Dosyalar yükleniyor; lütfen yükleme bitince kaydedin.");

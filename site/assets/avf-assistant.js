@@ -13,7 +13,7 @@
   };
 
   function paint(el, s) {
-    var head = [h("h2", { class: "ptitle", text: "Koç Asistanı" }), h("p", { class: "psub", text: "Kalori ve makrolar, antrenman programın ve kilo takibin hakkında sorularını yanıtlar. Planını yalnız koçun değiştirir." })];
+    var head = [AVF.kindTabs ? AVF.kindTabs("assistant") : null, h("h2", { class: "ptitle", text: "Koç Asistanı" }), h("p", { class: "psub", text: "Kalori ve makrolar, antrenman programın ve kilo takibin hakkında sorularını yanıtlar. Planını yalnız koçun değiştirir." })];
     if (!s.eligible) return AVF.mount(el, head, AVF.state("lock", "Asistan koçluk üyelerine özeldir", "Bir koçluk paketi aldığında ve plan bölümlerin açıldığında kullanabilirsin.", h("a", { class: "btn", href: "/paketler" }, "Paketleri incele")));
     if (!s.enabled) return AVF.mount(el, head, AVF.state("clock", "Asistan şu an kapalı", "Kısa süre içinde yeniden açılacak. Sorun için koçuna destek talebiyle yazabilirsin."));
     if (!s.consent) return AVF.mount(el, head, consentCard(el, s));
