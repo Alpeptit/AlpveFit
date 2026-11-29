@@ -19,6 +19,7 @@ import { PROFILE_COLS } from "./profile.js";
 import { FILE_COLS, sendAttachment, withAttachments, checkTicketAttachments, linkAttachments } from "./uploads.js";
 import { forumLevel, LEVELS } from "../utils/forumLevels.js";
 import { verifyTotpOnce } from "../utils/totpOnce.js";
+import { checkBan, recordFailure, clearFailures, sendLocked } from "../utils/rateLimit.js";
 import { validatePlanData, planDataHasContent } from "../utils/planData.js";
 import { notePlanChange } from "../utils/planNotify.js";
 import { syncLevel } from "../utils/levelSync.js";
@@ -486,7 +487,8 @@ adminRouter.post("/members/:id/coaching", requireAdmin, async (req, res) => {
     await client.query("BEGIN");
     g = (await client.query(`INSERT INTO coaching_grants (member_id, source, kinds, ends_at, note, payment_ref, granted_by) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id, source, kinds, starts_at, ends_at`,
       [req.params.id, b.source, kinds, ends, note, ref, req.user.sub])).rows[0];
-    for (const k of kinds) await client.query(`INSERT INTO member_access (member_id, kind, granted_by) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, [req.params.id, k, req.user.sub]);
+    // yalnız bu hizmetle YENİ açılan bölümler hizmete bağlanır (via_grant); zaten açık olan erişim olduğu gibi kalır
+    for (const k of kinds) await client.query(`INSERT INTO member_access (member_id, kind, granted_by, via_grant) VALUES ($1,$2,$3,true) ON CONFLICT DO NOTHING`, [req.params.id, k, req.user.sub]);
     // uzmanı yoksa veren yönetici uzmanı olur (tek koç düzeni)
     const has = await client.query(`SELECT 1 FROM coach_clients WHERE member_id = $1`, [req.params.id]);
     if (!has.rows.length) await client.query(`INSERT INTO coach_clients (coach_id, member_id, delivery, created_by) VALUES ($1,$2,'online',$1) ON CONFLICT DO NOTHING`, [req.user.sub, req.params.id]);
@@ -519,10 +521,7 @@ adminRouter.post("/members/:id/reset-2fa", requireAdmin, async (req, res) => {
   const t = await targetMember(req, res); if (!t) return;
   if (t.role !== "user") return res.status(409).json({ error: "Uzman hesaplarında iki adımlı doğrulama zorunludur; sıfırlanamaz.", code: "staff" });
   const reason = reasonOf(req.body); if (reason.length < 10) return bad(res, "Gerekçe en az 10 karakter olmalıdır.");
-  const token = String((req.body && req.body.token) || "").replace(/\s/g, "");
-  if (!/^\d{6}$/.test(token)) return bad(res, "Google Authenticator kodunuzu girin.", "totp_required");
-  const me = await pool.query(`SELECT totp_secret FROM users WHERE id = $1`, [req.user.sub]);
-  if (!me.rows[0] || !(await verifyTotpOnce(req.user.sub, token, me.rows[0].totp_secret))) return bad(res, "Google Authenticator kodu doğrulanamadı.", "wrong_code");
+  if (!(await adminStepUp(req, res))) return;
   const { rows } = await pool.query(`UPDATE users SET two_factor_method = NULL, totp_enabled = false, totp_secret = NULL, backup_codes = NULL, totp_pending_secret = NULL, totp_pending_at = NULL,
       totp_last_step = NULL, token_version = token_version + 1 WHERE id = $1 AND totp_enabled RETURNING id`, [t.id]);
   if (!rows[0]) return res.status(409).json({ error: "Bu hesapta iki adımlı doğrulama zaten kapalı." });
@@ -530,6 +529,24 @@ adminRouter.post("/members/:id/reset-2fa", requireAdmin, async (req, res) => {
   await logAudit(req.user.sub, "member_2fa_reset", "user", t.id, { reason }, ip(req));
   res.json({ ok: true });
 });
+// Geri alınamaz yönetici işlemleri için yöneticinin kendi Google Authenticator kodu. Yanlış kodlar hesabın ortak kilit merdivenine yazılır
+// (art arda hatada yönetici hesabı da geçici kilitlenir); böylece ele geçirilmiş bir oturumla kod denemesi yapılamaz.
+async function adminStepUp(req, res) {
+  const identifier = `admin-stepup:${req.user.sub}`;
+  const ban = await checkBan(identifier, "verification_code");
+  if (ban.requiresRecovery) { sendLocked(res, ban.lockRow); return false; }
+  if (ban.banned) { res.status(429).json({ error: "Çok fazla hatalı kod denendi. Lütfen biraz sonra tekrar deneyin.", code: "banned", bannedUntil: ban.bannedUntil }); return false; }
+  const token = String((req.body && req.body.token) || "").replace(/\s/g, "");
+  if (!/^\d{6}$/.test(token)) { bad(res, "Google Authenticator kodunuzu girin.", "totp_required"); return false; }
+  const me = await pool.query(`SELECT totp_secret FROM users WHERE id = $1`, [req.user.sub]);
+  if (!me.rows[0] || !(await verifyTotpOnce(req.user.sub, token, me.rows[0].totp_secret))) {
+    const out = await recordFailure(identifier, "verification_code");
+    if (out && out.requiresRecovery) sendLocked(res, out.lockRow); else bad(res, "Google Authenticator kodu doğrulanamadı.", "wrong_code");
+    return false;
+  }
+  await clearFailures(identifier, "verification_code");
+  return true;
+}
 async function targetMember(req, res) {
   if (!ID_RE.test(req.params.id)) { res.status(404).json({ error: "Üye bulunamadı." }); return null; }
   if (req.params.id === req.user.sub) { res.status(409).json({ error: "Bu işlemi kendi hesabınıza uygulayamazsınız.", code: "self" }); return null; }
@@ -571,10 +588,7 @@ adminRouter.post("/members/:id/unblock", requireAdmin, async (req, res) => {
 adminRouter.delete("/members/:id", requireAdmin, async (req, res) => {
   const t = await targetMember(req, res); if (!t) return;
   const reason = reasonOf(req.body); if (reason.length < 10) return bad(res, "Kalıcı yasak için gerekçe en az 10 karakter olmalıdır.");
-  const token = String((req.body && req.body.token) || "").replace(/\s/g, "");
-  if (!/^\d{6}$/.test(token)) return bad(res, "Google Authenticator kodunuzu girin.", "totp_required");
-  const me = await pool.query(`SELECT totp_secret FROM users WHERE id = $1`, [req.user.sub]);
-  if (!me.rows[0] || !(await verifyTotpOnce(req.user.sub, token, me.rows[0].totp_secret))) return bad(res, "Google Authenticator kodu doğrulanamadı.", "wrong_code");
+  if (!(await adminStepUp(req, res))) return;
   await pool.query(`INSERT INTO banned_emails (email_hash, reason, banned_by) VALUES (encode(digest(lower($1), 'sha256'), 'hex'), $2, $3) ON CONFLICT (email_hash) DO NOTHING`, [t.email, reason, req.user.sub]);
   await logAudit(req.user.sub, "member_perma_ban", "user", t.id, { reason, username: t.username, name: t.full_name }, ip(req));
   await pool.query(`DELETE FROM users WHERE id = $1`, [t.id]);
@@ -765,7 +779,7 @@ adminRouter.post("/orders/:id/approve", requireAdmin, async (req, res) => {
     const o = await pool.query(`SELECT user_id FROM orders WHERE id = $1`, [req.params.id]);
     if (o.rows[0] && o.rows[0].user_id) {
       await pool.query(`DELETE FROM member_access WHERE member_id = $1 AND NOT (kind = ANY($2::text[]))`, [o.rows[0].user_id, kinds]);
-      for (const k of kinds) await pool.query(`INSERT INTO member_access (member_id, kind, granted_by) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, [o.rows[0].user_id, k, req.user.sub]);
+      for (const k of kinds) await pool.query(`INSERT INTO member_access (member_id, kind, granted_by) VALUES ($1,$2,$3) ON CONFLICT (member_id, kind) DO UPDATE SET via_grant = false`, [o.rows[0].user_id, k, req.user.sub]);
       await logAudit(req.user.sub, "member_access_set", "user", o.rows[0].user_id, { kinds, via: "order_approve" }, ip(req));
     }
   }

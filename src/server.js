@@ -35,6 +35,7 @@ import { startPlanMailJob } from "./utils/planNotify.js";
 import { startDataRetentionJob } from "./services/dataRetention.js";
 import { startDeliveryReminderJob } from "./services/deliveryReminder.js";
 import { startCoachingGrantJob } from "./services/coachingGrants.js";
+import { reencryptSecrets } from "./services/keyRotation.js";
 import { normalizeOrigin } from "./utils/originCheck.js";
 import { clientIpMiddleware, originGuardMiddleware, cloudflareOnlyMiddleware, isCloudflareIp, viaCloudflare, edgePeerIp } from "./utils/clientIp.js";
 import { mountSite } from "./site.js";
@@ -76,6 +77,14 @@ if (process.env.REQUIRE_CLOUDFLARE === "true" && process.env.TRUST_CLOUDFLARE !=
 if (process.env.ENCRYPTION_KEY === process.env.JWT_SECRET) {
   console.error("[startup] ENCRYPTION_KEY, JWT_SECRET ile aynı olamaz — ayrı, bağımsız bir anahtar kullanın.");
   process.exit(1);
+}
+// Anahtar yenileme: eski ENCRYPTION_KEY geçici olarak ENCRYPTION_KEY_PREVIOUS'ta tutulur (yalnız okuma). Güncel anahtarla aynı ya da kısa olamaz.
+if (process.env.ENCRYPTION_KEY_PREVIOUS) {
+  const p = process.env.ENCRYPTION_KEY_PREVIOUS;
+  if (p.length < 32 || p === process.env.ENCRYPTION_KEY || p === process.env.JWT_SECRET) {
+    console.error("[startup] ENCRYPTION_KEY_PREVIOUS geçersiz (en az 32 karakter; ENCRYPTION_KEY ve JWT_SECRET'tan farklı olmalı).");
+    process.exit(1);
+  }
 }
 
 const app = express();
@@ -325,6 +334,8 @@ let jobsStarted = false;
 function startBackgroundJobs() {   // 180 gün veri saklama — migration bittikten sonra, bir kez
   if (jobsStarted || process.env.RUN_BACKGROUND_JOBS === "false") return;
   jobsStarted = true; startDataRetentionJob(); startPlanMailJob(); startDigestJob(); startDeliveryReminderJob(); startCoachingGrantJob();
+  // anahtar yenileme sürüyorsa eski anahtarla şifrelenmiş Authenticator anahtarları güncel anahtara taşınır
+  if (process.env.ENCRYPTION_KEY_PREVIOUS) setTimeout(() => { reencryptSecrets().catch((e) => console.error("[key-rotation]", e.message)); }, 3000);
   // ekip içerikleri (forum): eksikler eklenir, sürümü artanlar güncellenir; hata açılışı durdurmaz
   if (process.env.FORUM_SEED !== "false") setTimeout(() => { seedOfficialContent().catch((e) => console.error("[forum] ekip içerikleri eklenemedi:", e.message)); }, 1500);
 }
