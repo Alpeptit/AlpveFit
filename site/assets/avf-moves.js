@@ -234,7 +234,7 @@
   AVF.moveDialog = function (name, group) {
     var pk = patternOf(name, group), pat = PAT[pk], prev = document.activeElement, an = animated(pk, 300), ov;
     function close() { an.stop(); document.removeEventListener("keydown", key, true); if (ov && ov.parentNode) ov.parentNode.removeChild(ov); if (AVF.lockScroll) AVF.lockScroll(false); try { prev && prev.focus(); } catch (e) { /* yok */ } }
-    function key(e) { if (e.key === "Escape") { e.preventDefault(); close(); } }
+    function key(e) { if (e.key === "Escape") { e.preventDefault(); close(); } else if (e.key === "Tab") { e.preventDefault(); x.focus(); } }   // tek odaklanılabilir öğe: odak pencerede kalır
     var x = h("button", { class: "x", type: "button", "aria-label": T("Kapat"), onclick: close }, AVF.icon("x"));
     var dlg = h("div", { class: "dlg mv-dlg", role: "dialog", "aria-modal": "true", "aria-label": name },
       x, h("div", { class: "mv-hd" }, h("span", { class: "tile" }, AVF.icon("play")), h("div", null, h("small", { text: "Hareket gösterimi" }), h("h2", { "data-notr": "", text: name }))),

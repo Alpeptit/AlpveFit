@@ -17,13 +17,15 @@ async function keptKinds(db, memberId, exceptGrantId) {
       WHERE member_id = $1 AND id <> $2 AND revoked_at IS NULL AND ended_at IS NULL AND starts_at <= now() AND ends_at > now()`, [memberId, exceptGrantId]);
   return new Set(rows.map((r) => r.k));
 }
-/** Hizmete bağlı erişimi (dayanağı kalmayan türleri) kaldırır; kaldırılan türleri döndürür. */
+/** Hizmete bağlı erişimi (dayanağı kalmayan türleri) kaldırır; kaldırılan türleri döndürür.
+ *  Yalnız hizmetle açılmış satırlar (via_grant) silinir; elle verilen ya da paketle açılan erişime dokunulmaz. */
 export async function dropGrantAccess(db, grant) {
   const keep = await keptKinds(db, grant.member_id, grant.id);
   if (keep === null) return [];
   const drop = grant.kinds.filter((k) => !keep.has(k));
-  if (drop.length) await db.query(`DELETE FROM member_access WHERE member_id = $1 AND kind = ANY($2::text[])`, [grant.member_id, drop]);
-  return drop;
+  if (!drop.length) return [];
+  const { rows } = await db.query(`DELETE FROM member_access WHERE member_id = $1 AND kind = ANY($2::text[]) AND via_grant RETURNING kind`, [grant.member_id, drop]);
+  return rows.map((r) => r.kind);
 }
 
 /** Süresi dolan hizmetleri kapatır; kapatılan sayısını döndürür. */

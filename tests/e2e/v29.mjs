@@ -81,6 +81,22 @@ r = await A.c.call("POST", `/admin/members/${M.id}/reset-2fa`, { reason: "Telefo
 chk("2FA sıfırlanır, oturumlar kapanır, üyeye bildirim", r.status === 200 && sql(`SELECT totp_enabled FROM users WHERE id='${M.id}'`) === "f" && sql(`SELECT token_version FROM users WHERE id='${M.id}'`) !== tv0
   && sql(`SELECT count(*) FROM notifications WHERE user_id='${M.id}' AND type='security' AND text LIKE 'İki adımlı%'`) === "1", r.body);
 
+// ---- v30: elle verilmiş erişim, hizmet bitince korunur (yalnız hizmetle açılan bölüm kalkar)
+const W = extra[1];
+r = await A.c.call("PUT", `/admin/members/${W.id}/access`, { kinds: ["training"] }); chk("elle erişim verilir", r.status === 200, r.status);
+r = await A.c.call("POST", `/admin/members/${W.id}/coaching`, { source: "guest", kinds: ["training", "nutrition"], weeks: 2 }); const g4 = r.body.id;
+chk("hizmet yalnız yeni açtığı bölümü işaretler", sql(`SELECT string_agg(kind || ':' || via_grant, ',' ORDER BY kind) FROM member_access WHERE member_id='${W.id}'`) === "nutrition:true,training:false", null);
+sql(`UPDATE coaching_grants SET starts_at = now() - interval '20 days', ends_at = now() - interval '1 minute' WHERE id='${g4}'`);
+await fetch(BASE + "/__coaching-expire");
+chk("hizmet bitince elle verilen erişim korunur", sql(`SELECT string_agg(kind, ',' ORDER BY kind) FROM member_access WHERE member_id='${W.id}'`) === "training", null);
+// ---- v30: geri alınamaz işlemlerde yöneticinin hatalı kodu kilit merdivenine yazılır
+const A2 = await signup("Hub Ikinci Yonetici", "hba2"); sql(`UPDATE users SET role='admin' WHERE id='${A2.id}'`); await enableTotp(A2);
+const V = extra[2]; await enableTotp(V);
+r = await A2.c.call("POST", `/admin/members/${V.id}/reset-2fa`, { reason: "Telefonunu kaybetti, kimlik doğrulandı", token: "000000" });
+chk("hatalı yönetici kodu reddedilir ve sayılır", r.status === 400 && r.body.code === "wrong_code" && sql(`SELECT fail_count FROM rate_limit_state WHERE identifier='verify:${A2.id}' AND action='verification_code'`) === "1", r.body);
+r = await A2.c.call("POST", `/admin/members/${V.id}/reset-2fa`, { reason: "Telefonunu kaybetti, kimlik doğrulandı", token: totpCode(A2.secret, Date.now() + 30000) });
+chk("doğru kodla işlem yapılır ve sayaç sıfırlanır", r.status === 200 && sql(`SELECT count(*) FROM rate_limit_state WHERE identifier='verify:${A2.id}'`) === "0", r.body);
+
 // ---- siparişlerde aciliyet ve destekte 8 saat
 const on = Date.now() % 100000;
 const ord = (num, due) => sql(`INSERT INTO orders (user_id, order_number, buyer_name, buyer_email, package_key, weeks, pharmacology, list_price, subtotal, currency, status, paid_at, plans_due_at, consent_at)

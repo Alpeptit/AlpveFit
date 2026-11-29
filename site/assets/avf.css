@@ -2807,7 +2807,9 @@ footer.foot{padding-bottom:env(safe-area-inset-bottom)}
 .acc>button .cd{margin-left:auto;margin-right:6px;flex:none}
 @keyframes cdp{50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){.cd.late .cd-t{animation:none}.cd-bar i{transition:none}}
-@media (max-width:640px){.acc>button .cd{display:none}}
+@media (max-width:640px){.acc>button{flex-wrap:wrap;row-gap:8px}.acc>button .cd{order:3;margin-left:62px}
+  .glist li{flex-wrap:wrap}.glist li>.btn{margin-left:auto}.gl-t{flex:1 1 180px}
+  .hub-tabs{flex-wrap:wrap;overflow:visible}}
 /* v29: koçluk üyesi kişisel bilgileri simgeli */
 .pinf-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:6px 0 12px}
 .pinf{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper2);min-width:0}
@@ -2834,7 +2836,7 @@ footer.foot{padding-bottom:env(safe-area-inset-bottom)}
 .pl-basis button{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:0;background:var(--card);color:var(--muted);font:700 12px/1 "Inter",sans-serif;cursor:pointer}
 .pl-basis button+button{border-left:1px solid var(--line2)}.pl-basis button .ico{width:13px;height:13px}
 .pl-basis button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
-.pl-bas{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:var(--muted);padding:2px 7px;border:1px solid var(--line);border-radius:999px}.pl-bas .ico{width:12px;height:12px}
+.pl-bas{display:inline-flex;align-self:flex-start;justify-self:start;width:max-content;max-width:100%;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:var(--muted);padding:2px 7px;border:1px solid var(--line);border-radius:999px}.pl-bas .ico{width:12px;height:12px}
 .pl-bas.ck{color:#b9770e;border-color:rgba(214,137,16,.45)}
 .pl-dsel{max-width:220px;font-weight:700}
 .pl-card>.pl-h .pl-dsel{flex:1;min-width:0}

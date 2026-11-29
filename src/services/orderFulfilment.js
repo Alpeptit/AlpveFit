@@ -27,7 +27,7 @@ export async function markOrderPaid(orderId, { paymentRef = null, actorId = null
       );
       if (o.user_id) {
         for (const kind of kindsForPackage(o.package_key)) {
-          await client.query(`INSERT INTO member_access (member_id, kind) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [o.user_id, kind]);
+          await client.query(`INSERT INTO member_access (member_id, kind) VALUES ($1, $2) ON CONFLICT (member_id, kind) DO UPDATE SET via_grant = false`, [o.user_id, kind]);
         }
         await client.query(`DELETE FROM notifications WHERE user_id = $1 AND order_id = $2 AND type = 'order_payment'`, [o.user_id, o.id]);
         await client.query(
