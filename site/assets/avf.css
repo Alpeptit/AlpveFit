@@ -964,7 +964,7 @@ input,select,textarea{font-size:16px}
 .faq .acc{transition:border-color .35s ease-in-out}
 .faq .acc.open{box-shadow:var(--shadow);border-color:var(--line2)}
 .faq .acc>button{transition:background .25s ease-in-out}
-.faq .acc>button:hover{background:#FAFAF8}
+.faq .acc>button:hover{background:var(--paper);background:color-mix(in srgb,var(--ink) 4%,transparent)}   /* v34: koyu temada da okunur (önceden sabit açık renk yazıyı kaybettiriyordu) */
 .faq .acc .chev{width:32px;height:32px;padding:8px;border-radius:50%;background:var(--paper2);color:var(--ink);flex:none;transition:transform .4s ease-in-out}
 .faq .acc.open .chev{transform:rotate(180deg)}
 .faq .pad{border-top-color:transparent;padding:0 20px 22px 74px}
@@ -3001,3 +3001,51 @@ footer.foot{padding-bottom:env(safe-area-inset-bottom)}
 .rm-l small{display:block;color:var(--muted)}
 .rm-t{width:150px;flex:none}
 .rm-t:disabled{opacity:.5}
+/* v34: mobilde sekme geçişi — alt sekmeler (Planlarım / Forum Ayarları grupları) ve sekme şeritleri satıra sarılır (kaydırma gerekmez);
+   ana menü şeridinde ‹ › düğmeleri (dokunmatik kaydırma çalışmasa da geçiş yapılır) */
+.strip-wrap{position:relative}
+.strip-ar{display:none}
+@media (max-width:900px){
+  .pm-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;overflow:visible}
+  .menu .pm-group .pm-sub{min-width:0;white-space:normal;line-height:1.25;padding:9px 10px;font-size:13.5px;gap:8px;border-radius:14px}
+  .menu .pm-group .pm-sub .ico{flex:none}
+  .ftabs{flex-wrap:wrap;overflow:visible;row-gap:6px}
+  .strip-ar{display:flex;position:absolute;top:0;bottom:6px;width:38px;align-items:center;justify-content:center;border:0;padding:0;cursor:pointer;color:var(--ink);opacity:0;pointer-events:none;transition:opacity .18s;z-index:2}
+  .strip-ar.on{opacity:1;pointer-events:auto}
+  .strip-ar.l{left:-2px;background:linear-gradient(90deg,var(--card) 55%,transparent)}
+  .strip-ar.r{right:-2px;background:linear-gradient(270deg,var(--card) 55%,transparent)}
+  .strip-ar .ico{width:18px;height:18px}
+  .strip-ar .ar-l{transform:rotate(90deg)}
+  .strip-ar .ar-r{transform:rotate(-90deg)}
+  .strip-wrap .pm-row{-webkit-mask-image:none;mask-image:none}
+}
+/* v34: yöneticide kullanıcı adı arama listesi */
+.upick-w{position:relative}
+.upick{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;list-style:none;margin:0;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-up);max-height:280px;overflow:auto}
+.upick li{display:flex;flex-direction:column;gap:1px;padding:8px 10px;border-radius:9px;cursor:pointer}
+.upick li small{color:var(--muted)}
+.upick li.on,.upick li:hover{background:var(--pri-soft)}
+.upick li.none{cursor:default;color:var(--muted)}
+/* v34: arama sürerken dönen işaret, tarayıcının temizle (×) düğmesinin solunda durur; yazı ikisinin altına girmez */
+.fr-qw .inp{padding-right:66px}
+.fr-qw.busy::after{right:40px}
+/* v34: seçeneklerde ikinci satır (ör. Yağ Yakımı / Cutting) */
+.ch .chl:has(.chs){display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;gap:2px}
+.ch .chs{font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--muted)}
+.ch.on .chs{color:inherit;opacity:.8}
+/* v34: forum seviyesi — puan çubuğu, sıralama, eşikler, puan kuralları */
+.fs-xp{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.fs-xph{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.fs-xph b{font-size:18px}
+.fs-xph small{color:var(--muted);font-weight:600}
+.fs-lvbar.xp{height:12px}
+.fs-rank{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;width:max-content;max-width:100%}
+.fs-rank small{display:block;color:var(--muted)}
+.fs-rank b{font-size:16px}
+.fs-lv li .lv-min{margin-left:auto;color:var(--muted);font-weight:700;font-size:12.5px;white-space:nowrap}
+.fs-pts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.fs-pts li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
+.fs-pts li b{margin-left:auto;font-size:15px}
+.fs-pts li b.pos{color:var(--ok)}
+.fs-pts li b.neg{color:var(--err)}
+.fs-lvbar.xp{margin-top:0;max-width:none}

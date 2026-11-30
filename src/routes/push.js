@@ -5,6 +5,7 @@ import { pool } from "../db/pool.js";
 import { requireAuth } from "../middleware/auth.js";
 import { vapidKeys, endpointAllowed, pushUser } from "../utils/webpush.js";
 import { onOffline } from "../utils/live.js";
+import { slotUrl } from "../utils/reminderRules.js";
 
 export const pushRouter = withAsyncErrors(express.Router());
 const MAX_SUBS = 10;   // kullanıcı başına cihaz / tarayıcı
@@ -64,7 +65,7 @@ pushRouter.get("/push/latest", requireAuth, async (req, res) => {
       WHERE d.recipient_id = $1 AND d.read_at IS NULL AND NOT d.hidden_for_recipient AND NOT d.removed_by_mod ORDER BY d.created_at DESC LIMIT 1`, [req.user.sub])).rows[0];
   // v33: son 3 dakikada gönderilmiş öğün / supplement hatırlatması en öncelikli içeriktir
   const rem = (await pool.query(`SELECT label, url, slot FROM plan_reminder_sends WHERE member_id = $1 AND sent_at > now() - interval '3 minutes' ORDER BY sent_at DESC LIMIT 1`, [req.user.sub])).rows[0];
-  if (rem) return res.json({ title: rem.slot.startsWith("supp:") ? "Supplement zamanı" : "Öğün zamanı", body: `${rem.label} — planınızdaki saat geldi.`, url: rem.url, tag: "rem-" + rem.slot });
+  if (rem) return res.json({ title: rem.slot.startsWith("supp:") ? "Supplement zamanı" : "Öğün zamanı", body: `${rem.label} — planınızdaki saat geldi.`, url: slotUrl(rem.slot), tag: "rem-" + rem.slot });
   if (dm && (!n || new Date(dm.created_at) >= new Date(n.created_at)))
     return res.json({ title: "Yeni mesaj", body: dm.n > 1 ? `@${dm.username} ve diğerlerinden ${dm.n} okunmamış mesajın var.` : `@${dm.username} sana mesaj gönderdi.`, url: "/panel/arkadaslar", tag: "dm" });
   if (n) return res.json({ title: "AlpveFit", body: String(n.text).slice(0, 180), url: notifUrl(n), tag: "n-" + n.type });

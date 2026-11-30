@@ -3122,7 +3122,22 @@
 "supplementleri": "supplements",
 "Sabah supplementleri": "Morning supplements",
 "Saat": "Time",
-"Koçluk hizmetinizin süresi doldu. Planlarınızı panelinizde görmeye devam edebilirsiniz; haftalık kontrol ve koç yanıtları dönem yenilenince yeniden açılır.": "Your coaching service has ended. You can keep viewing your plans in your panel; weekly check-ins and coach replies reopen when the period is renewed."
+"Koçluk hizmetinizin süresi doldu. Planlarınızı panelinizde görmeye devam edebilirsiniz; haftalık kontrol ve koç yanıtları dönem yenilenince yeniden açılır.": "Your coaching service has ended. You can keep viewing your plans in your panel; weekly check-ins and coach replies reopen when the period is renewed.",
+"Eşleşen üye yok.": "No matching members.",
+"Kullanıcı adı, ad soyad ya da e-posta": "Username, full name or email",
+"Üye giriş yapabilir ve forumu okuyabilir; süre boyunca yazamaz. Kullanıcı adını yazmaya başlayınca üyeler listelenir. Hesap engeli için Üyeler › Ayrıntı › Hesap ve güvenlik bölümünü kullanın.": "The member can sign in and read the forum but can't post for the duration. Members are listed as you start typing. To block the account, use Members › Details › Account and security.",
+"En yüksek seviye": "Top level",
+"Forum sıralaman": "Your forum ranking",
+"Konu açmak": "Starting a topic",
+"Mesaj yazmak": "Writing a post",
+"Mesajına gelen beğeni": "A like on your post",
+"Mesajına gelen beğenmeme": "A dislike on your post",
+"Haklı bulunan şikâyet": "An upheld report",
+"Forumdaki etkinliğinle puan toplarsın; puanın eşiği geçince seviyen kendiliğinden yükselir.": "You earn points through your forum activity; when your points pass a threshold, your level rises automatically.",
+"Puan nasıl kazanılır?": "How are points earned?",
+"Puanın forumdaki katkına göre hesaplanır; kurallara aykırı içerik puan kaybettirir.": "Your points are based on your contribution to the forum; content that breaks the rules costs points.",
+"Toplam puan sıfırın altına düşmez. Moderatör ve ekip unvanları puanla değil, atamayla verilir.": "Your total never drops below zero. Moderator and team titles are assigned, not earned with points.",
+"Sonraki seviyeye ilerleme": "Progress to the next level"
 };
   for (var k in D) if (Object.prototype.hasOwnProperty.call(D, k)) AVF.DICT[k] = D[k];
   AVF.PATTERNS.push(

@@ -1,6 +1,7 @@
 /* AlpveFit — Forum Ayarları (üye paneli): alt sekmeler — Profil (avatar + herkese açık kullanıcı adı), İmza (+ görsel / GIPHY),
    Bağlantılar, Bildirim tercihleri, Seviye. Kurallar sunucudan gelir (GET /api/forum/rules); her kayıt sunucuda ayrıca denetlenir.
-   Seviye atlama mantığı (puan, eşik) üyeye gösterilmez. Kullanıcı verisi yalnız textContent ile yazılır. */
+   v34: Seviye sekmesinde üyenin kendi puanı, sonraki seviyeye ilerlemesi, forum sıralaması ve puan kuralları gösterilir.
+   Kullanıcı verisi yalnız textContent ile yazılır. */
 (function () {
   "use strict";
   var AVF = window.AVF, h = AVF.h;
@@ -258,20 +259,38 @@
           h("span", { class: "sw" }, c, h("i")), open ? null : h("small", { class: "hint fs-lock" }, AVF.icon("lock", "bico"), h("span", { text: lvName + " seviyesinde açılır." })))), box]);
     }
 
-    // ---- Seviye (yalnız unvanlar; nasıl kazanıldığı gösterilmez)
+    // ---- Seviye (v34): puan çubuğu, forum sıralaması, seviye basamakları (eşikleriyle) ve puan kuralları
     function level() {
-      var lv = ST.level;
-      var total = R.levels.length, nxt = !lv.assigned && lv.n < total ? R.levels[lv.n] : null, pct = lv.assigned ? 100 : Math.round(lv.n / total * 100);
+      var lv = ST.level, X = ST.xp, P = ST.points || {}, L = ST.levels || R.levels;
+      var total = L.length, nxt = !lv.assigned && lv.n < total ? L[lv.n] : null;
+      function nfm(n) { return Number(n).toLocaleString(AVF.lang === "en" ? "en-US" : "tr-TR"); }
+      var bar = X ? h("div", { class: "fs-xp" },
+          h("div", { class: "fs-xph" }, h("b", { "data-notr": "", text: nfm(X.score) + (AVF.lang === "en" ? " pts" : " puan") }),
+            h("small", { "data-notr": "", text: X.nextMin != null ? nfm(X.score) + " / " + nfm(X.nextMin) : AVF.t("En yüksek seviye") })),
+          h("div", { class: "fs-lvbar xp", role: "progressbar", "aria-valuemin": String(X.levelMin), "aria-valuemax": String(X.nextMin != null ? X.nextMin : X.score), "aria-valuenow": String(X.score), "aria-label": AVF.t("Sonraki seviyeye ilerleme") }, h("i", { style: "width:" + X.pct + "%" })),
+          h("p", { class: "hint fs-lvnext" }, AVF.icon(nxt ? "up" : "crown", "bico"), nxt
+            ? h("span", { "data-notr": "", text: AVF.lang === "en" ? (X.nextMin - X.score) + " more points to " + AVF.t(nxt.name) + "." : AVF.t(nxt.name) + " seviyesine " + nfm(X.nextMin - X.score) + " puan kaldı." })
+            : h("span", { text: "En yüksek seviyedesin." })))
+        : lv.assigned ? null : h("p", { class: "hint fs-lvnext" }, AVF.icon(nxt ? "up" : "crown", "bico"), nxt ? h("span", null, h("span", { text: "Sonraki seviye: " }), h("b", { text: nxt.name })) : h("span", { text: "En yüksek seviyedesin." }));
+      var rank = X && X.rank ? h("div", { class: "fs-rank" }, h("span", { class: "tile sm" }, AVF.icon("award")), h("div", null, h("small", { text: "Forum sıralaman" }),
+          h("b", { "data-notr": "", text: "#" + nfm(X.rank) + " / " + nfm(X.ranked) }))) : null;
+      var rules = [["file", "Konu açmak", P.topic], ["chat", "Mesaj yazmak", P.post], ["like", "Mesajına gelen beğeni", P.like], ["dislike", "Mesajına gelen beğenmeme", P.dislike], ["flag", "Haklı bulunan şikâyet", P.upheld]];
       return [h("section", { class: "card fs-lvh" }, h("span", { class: "fs-lvi" }, AVF.icon(lv.assigned ? "shield" : LV_ICON[Math.max(0, Math.min(7, lv.n - 1))])), h("div", { class: "fs-lvb" }, h("small", { text: "Şu anki seviyeniz" }),
           h("div", { class: "fs-lvn" }, h("b", { text: lv.name }), lv.assigned ? h("span", { class: "chip", text: "Ekip unvanı" }) : h("span", { class: "chip", "data-notr": "", text: AVF.t("Seviye") + " " + lv.n + " / " + total })),
-          lv.assigned ? null : h("div", { class: "fs-lvbar", role: "progressbar", "aria-valuemin": "1", "aria-valuemax": String(total), "aria-valuenow": String(lv.n), "aria-label": AVF.t("Seviye ilerlemesi") }, h("i", { style: "width:" + pct + "%" })),
-          lv.assigned ? null : h("p", { class: "hint fs-lvnext" }, AVF.icon(nxt ? "up" : "crown", "bico"), nxt ? h("span", null, h("span", { text: "Sonraki seviye: " }), h("b", { text: nxt.name })) : h("span", { text: "En yüksek seviyedesin." })),
-          h("p", { class: "hint" }, AVF.icon(ST.messagingUnlocked ? "check" : "lock", "bico"), h("span", { text: ST.messagingUnlocked ? AVF.t("Özel mesajlaşma açık.") : AVF.t("Özel mesajlaşma " + R.levels[R.messagingLevel - 1].name + " seviyesinde açılır.") })))),
-        sec("award", "Seviyeler", "Forumdaki etkinliğiniz arttıkça seviyeniz kendiliğinden yükselir.", [
-          h("ol", { class: "fs-lv" }, R.levels.map(function (l, i) {
+          bar, rank,
+          h("p", { class: "hint" }, AVF.icon(ST.messagingUnlocked ? "check" : "lock", "bico"), h("span", { text: ST.messagingUnlocked ? AVF.t("Özel mesajlaşma açık.") : AVF.t("Özel mesajlaşma " + L[R.messagingLevel - 1].name + " seviyesinde açılır.") })))),
+        sec("award", "Seviyeler", "Forumdaki etkinliğinle puan toplarsın; puanın eşiği geçince seviyen kendiliğinden yükselir.", [
+          h("ol", { class: "fs-lv" }, L.map(function (l, i) {
             var me = !lv.assigned && lv.n === l.n, done = !lv.assigned && lv.n > l.n;
-            return h("li", { class: me ? "on" : done ? "done" : "" }, h("span", { class: "chi" }, AVF.icon(LV_ICON[i])), h("b", { text: l.name }), l.n === R.messagingLevel ? h("span", { class: "chip", text: "Mesajlaşma açılır" }) : null, me ? h("span", { class: "chip lime", text: "Siz" }) : done ? AVF.icon("check", "lv-ok") : null);
-          }))])];
+            return h("li", { class: me ? "on" : done ? "done" : "" }, h("span", { class: "chi" }, AVF.icon(LV_ICON[i])), h("b", { text: l.name }),
+              l.min != null ? h("small", { class: "lv-min", "data-notr": "", text: nfm(l.min) + (AVF.lang === "en" ? " pts" : " puan") }) : null,
+              l.n === R.messagingLevel ? h("span", { class: "chip", text: "Mesajlaşma açılır" }) : null, me ? h("span", { class: "chip lime", text: "Siz" }) : done ? AVF.icon("check", "lv-ok") : null);
+          }))]),
+        P.topic != null ? sec("bolt", "Puan nasıl kazanılır?", "Puanın forumdaki katkına göre hesaplanır; kurallara aykırı içerik puan kaybettirir.", [
+          h("ul", { class: "fs-pts" }, rules.map(function (x) {
+            return h("li", null, h("span", { class: "tile sm" }, AVF.icon(x[0])), h("span", { text: x[1] }), h("b", { class: x[2] < 0 ? "neg" : "pos", "data-notr": "", text: (x[2] > 0 ? "+" : "") + x[2] }));
+          })),
+          h("p", { class: "hint", text: "Toplam puan sıfırın altına düşmez. Moderatör ve ekip unvanları puanla değil, atamayla verilir." })]) : null];
     }
   };
 

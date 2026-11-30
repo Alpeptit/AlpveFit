@@ -7,7 +7,7 @@ import { requireAuth } from "../middleware/auth.js";
 import { logAudit } from "../utils/auditLog.js";
 import { checkHourlyActionLimit } from "../utils/rateLimit.js";
 import { verifyPassword } from "../utils/password.js";
-import { LEVELS, MESSAGING_LEVEL, HIDE_ONLINE_LEVEL, forumLevel, publicLevel } from "../utils/forumLevels.js";
+import { LEVELS, MESSAGING_LEVEL, HIDE_ONLINE_LEVEL, forumLevel, publicLevel, forumScore, levelProgress, SCORE_SQL, POINTS } from "../utils/forumLevels.js";
 import { FRAMES, framesFor, effectiveFrame } from "../utils/forumFrames.js";
 import { syncLevel } from "../utils/levelSync.js";
 import { forumUsernameError, USERNAME_RULES, USERNAME_COOLDOWN_DAYS, signatureError, SIGNATURE_RULES, SIGNATURE_MAX, SOCIALS, socialsIn, NOTIFY, notifyIn, AVATAR_RULES, MEDIA, imageInfo } from "../utils/forumRules.js";
@@ -31,10 +31,21 @@ async function state(userId) {
        FROM users u LEFT JOIN forum_profiles f ON f.user_id = u.id WHERE u.id = $1`, [userId]);
   const r = rows[0];
   const lv = forumLevel(r, r.role), level = publicLevel(lv);
+  // v34: kendi puanı, seviye içi ilerleme ve forum sıralaması — yalnız otomatik seviyede (ekip unvanı ya da elle verilen seviyede yok;
+  // elle verildiği bilgisi üyeye açılmaz)
+  let xp = null;
+  if (!lv.assigned && !lv.manual) {
+    const score = forumScore(r);
+    const { rows: rk } = await pool.query(
+      `SELECT count(*) FILTER (WHERE x.s > $1)::int + 1 AS rank, count(*)::int AS total
+         FROM (SELECT ${SCORE_SQL("f")} AS s FROM forum_profiles f JOIN users u ON u.id = f.user_id
+                WHERE f.rules_accepted_at IS NOT NULL AND u.role = 'user' AND NOT coalesce(f.is_official, false) AND f.forum_role IS DISTINCT FROM 'moderator') x`, [score]);
+    xp = { ...levelProgress(score, lv.n), rank: r.rules_accepted_at ? rk[0].rank : null, ranked: rk[0].total };
+  }
   const nextChange = r.username_changed_at ? new Date(new Date(r.username_changed_at).getTime() + USERNAME_COOLDOWN_DAYS * 864e5) : null;
   return {
     username: r.username, usernameNextChangeAt: nextChange && nextChange > new Date() ? nextChange.toISOString() : null,
-    level, levels: LEVELS.map((l) => ({ n: l.n, name: l.name })), messagingLevel: MESSAGING_LEVEL, messagingUnlocked: level.assigned || level.n >= MESSAGING_LEVEL,
+    level, xp, points: POINTS, levels: LEVELS.map((l) => ({ n: l.n, name: l.name, min: l.min })), messagingLevel: MESSAGING_LEVEL, messagingUnlocked: level.assigned || level.n >= MESSAGING_LEVEL,
     stats: { topics: r.topics || 0, posts: r.posts || 0, likes: r.likes || 0, dislikes: r.dislikes || 0, reports: r.reports_received || 0 },
     signature: r.signature, socials: r.socials || {}, notify: notifyIn(r.notify), rulesAcceptedAt: r.rules_accepted_at,
     avatarId: r.avatar_id, sigImageId: r.sig_image_id,
@@ -51,7 +62,7 @@ forumRouter.get("/forum/me", requireAuth, async (req, res) => {
 forumRouter.get("/forum/rules", (req, res) => {
   res.json({ username: USERNAME_RULES, usernameCooldownDays: USERNAME_COOLDOWN_DAYS, signature: SIGNATURE_RULES, signatureMax: SIGNATURE_MAX, avatar: AVATAR_RULES,
     socials: Object.fromEntries(Object.entries(SOCIALS).map(([k, v]) => [k, { label: v.label, url: v.url }])), notify: NOTIFY.map(([k, label, def]) => ({ key: k, label, default: def, locked: k === "moderation" })),
-    levels: LEVELS.map((l) => ({ n: l.n, name: l.name })), messagingLevel: MESSAGING_LEVEL });
+    levels: LEVELS.map((l) => ({ n: l.n, name: l.name, min: l.min })), points: POINTS, messagingLevel: MESSAGING_LEVEL });
 });
 
 // İmza, sosyal bağlantılar ve bildirim tercihleri (gönderilmeyen alan değişmez). Kurallar kabul edilmeden imza ve bağlantı kaydedilmez.

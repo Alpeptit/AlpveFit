@@ -471,7 +471,7 @@
         ["steps", "Günlük adım aralığı", String(P.steps_range || "").replace("-", "–"), ""], ["steps", "Günlük adım", P.daily_steps, ""], ["building", "Meslek", P.occupation, ""],
         ["clock", "Çalışma saati", AVF.workText ? AVF.workText(P.work_hours, P.work_schedule, P.work_note) : P.work_hours, ""]].filter(function (x) { return x[2] !== null && x[2] !== undefined && x[2] !== ""; });
       AVF.mount(slot, h("div", { class: "pinf-g" }, items.map(function (x) { return h("div", { class: "pinf" + (x[1] === "Çalışma saati" || x[1] === "Meslek" ? " wide" : "") }, h("span", { class: "tile sm" }, AVF.icon(x[0])), h("span", { class: "pinf-t" }, h("small", { text: x[1] }), h("b", { "data-notr": "", text: String(x[2]) + (x[3] ? " " + x[3] : "") }))); })),
-        P.goal ? h("p", null, h("b", { text: "Hedef: " }), h("span", { "data-notr": "", text: P.goal })) : null,
+        P.goal ? h("p", null, h("b", { text: "Hedef: " }), h("span", { "data-notr": "", text: AVF.goalText ? AVF.goalText(P.goal) : P.goal })) : null,
         P.health_notes ? h("p", null, h("b", { text: "Sağlık / sakatlık notları: " }), h("span", { "data-notr": "", text: P.health_notes })) : null,
         h("div", { class: "pfiles" }),
         h("p", { class: "hint", text: "Bu bilgiler üyenin açık rızasıyla paylaşılmıştır; yalnızca program hazırlama amacıyla kullanın." }));
@@ -987,7 +987,7 @@
             status === "open" ? [why, h("div", { class: "row", style: "gap:8px;flex-wrap:wrap;margin-top:8px" },
               h("button", { class: "btn danger sm", type: "button", onclick: function () { decide("uphold"); } }, AVF.icon("trash", "bico"), "Haklı bul ve kaldır"),
               h("button", { class: "btn ghost sm", type: "button", onclick: function () { decide("dismiss"); } }, AVF.icon("check", "bico"), "Reddet"),
-              r.author ? h("button", { class: "btn ghost sm", type: "button", onclick: function () { tab = "forum-uyeler"; sel = null; render(); setTimeout(function () { var q = document.querySelector('.fbar input[type="search"]'); if (q) { q.value = r.author; q.dispatchEvent(new Event("input")); } }, 50); } }, AVF.icon("user", "bico"), "Üyeyi aç") : null)] : null, eb);
+              r.author ? h("button", { class: "btn ghost sm", type: "button", onclick: function () { openMemberByUsername(r.author, "forum"); } }, AVF.icon("user", "bico"), "Üyeyi aç") : null)] : null, eb);
         }));
       }, function (e) { err(list, e); });
     }
@@ -995,12 +995,51 @@
   }
   // Metin özeti: içerik ETKİSİZ bir belgede ayrıştırılır (DOMParser) — görsel yüklenmez, olay işleyicisi çalışmaz; canlı sayfaya hiç HTML yazılmaz.
   function plain(html) { var d; try { d = new DOMParser().parseFromString(String(html || ""), "text/html"); } catch (e) { return String(html || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(); } [].forEach.call(d.querySelectorAll("script,style"), function (x) { x.remove(); }); return ((d.body && d.body.textContent) || "").replace(/\s+/g, " ").trim(); }
+  // v34: kullanıcı adı alanında anlık üye arama — ad, kullanıcı adı, e-posta ya da üye koduyla; seçilince kullanıcı adı yazılır
+  function userPicker(inp, onPick) {
+    var list = h("ul", { class: "upick", role: "listbox", hidden: "" }), t = null, seq = 0, items = [], idx = -1;
+    var wrap = h("div", { class: "upick-w" }, inp, list);
+    inp.setAttribute("role", "combobox"); inp.setAttribute("aria-autocomplete", "list"); inp.setAttribute("aria-expanded", "false");
+    function close() { list.hidden = true; inp.setAttribute("aria-expanded", "false"); idx = -1; }
+    function pick(r) { inp.value = r.username; close(); if (onPick) onPick(r); }
+    function paint() {
+      AVF.mount(list, items.length ? items.map(function (r, i) {
+        return h("li", { role: "option", class: i === idx ? "on" : "", "aria-selected": String(i === idx), onmousedown: function (e) { e.preventDefault(); pick(r); } },
+          h("b", { "data-notr": "", text: "@" + r.username }), h("small", { "data-notr": "", text: r.full_name + (r.user_code ? " · " + r.user_code : "") }));
+      }) : h("li", { class: "none", text: AVF.t("Eşleşen üye yok.") }));
+      list.hidden = false; inp.setAttribute("aria-expanded", "true");
+    }
+    inp.addEventListener("input", function () {
+      clearTimeout(t); var q = inp.value.trim().replace(/^@/, "");
+      if (q.length < 2) { items = []; return close(); }
+      t = setTimeout(function () {
+        var my = ++seq;
+        api("GET", "/members?paged=1&page=1&q=" + encodeURIComponent(q)).then(function (d) { if (my !== seq) return; items = (d.rows || d).slice(0, 8); idx = items.length ? 0 : -1; paint(); }, function () { if (my === seq) close(); });
+      }, 220);
+    });
+    inp.addEventListener("keydown", function (e) {
+      if (list.hidden || !items.length) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); idx = (idx + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length; paint(); }
+      else if (e.key === "Enter") { e.preventDefault(); pick(items[Math.max(0, idx)]); }
+      else if (e.key === "Escape") close();
+    });
+    inp.addEventListener("blur", function () { setTimeout(close, 120); });
+    return wrap;
+  }
+  /** Kullanıcı adıyla üye ayrıntısını açar (forum sekmesinde). */
+  function openMemberByUsername(un, hubT) {
+    api("GET", "/members?paged=1&page=1&q=" + encodeURIComponent(un)).then(function (d) {
+      var r = (d.rows || d).filter(function (x) { return x.username === un; })[0];
+      if (!r) return AVF.toast(AVF.t("Üye bulunamadı."), "err");
+      tab = "uyeler"; sel = null; hub = r.id; hubTab = hubT || "forum"; render(); window.scrollTo(0, 0);
+    }, function (e) { AVF.toast(AVF.errText(e), "err"); });
+  }
   function bansPane(box) {
     var eb = h("div"), list = h("div");
-    var un = AVF.input("text", { maxlength: "20", placeholder: "kullanici_adi", "aria-label": "Kullanıcı adı", autocomplete: "off" }), reason = AVF.input("text", { maxlength: "200", placeholder: "Gerekçe (üyeye bildirilir)", "aria-label": "Gerekçe" });
+    var un = AVF.input("text", { maxlength: "80", placeholder: "Kullanıcı adı, ad soyad ya da e-posta", "aria-label": "Kullanıcı adı", autocomplete: "off" }), reason = AVF.input("text", { maxlength: "200", placeholder: "Gerekçe (üyeye bildirilir)", "aria-label": "Gerekçe" });
     var dur = h("select", { class: "inp", "aria-label": "Süre" }, FBAN_H.map(function (x) { return h("option", { value: String(x[0]), text: x[1] }); }).concat([h("option", { value: "perm", text: "Kalıcı" })]));
-    AVF.mount(box, msec("lock", "Yeni forum yasağı", "Üye giriş yapabilir ve forumu okuyabilir; süre boyunca yazamaz. Hesap engeli için Forum Üyeleri › Yönet bölümünü kullanın.", [
-      h("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, h("div", { style: "flex:1;min-width:160px" }, un), dur), reason,
+    AVF.mount(box, msec("lock", "Yeni forum yasağı", "Üye giriş yapabilir ve forumu okuyabilir; süre boyunca yazamaz. Kullanıcı adını yazmaya başlayınca üyeler listelenir. Hesap engeli için Üyeler › Ayrıntı › Hesap ve güvenlik bölümünü kullanın.", [
+      h("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, h("div", { style: "flex:1;min-width:160px" }, userPicker(un)), dur), reason,
       h("button", { class: "btn sm", type: "button", onclick: function () {
         var u = un.value.trim().replace(/^@/, "").toLowerCase(), perm = dur.value === "perm";
         if (!/^[a-z0-9._]{3,20}$/.test(u)) return err(eb, { data: { error: "Geçerli bir kullanıcı adı yazın." } });
