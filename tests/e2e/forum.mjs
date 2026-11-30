@@ -79,7 +79,8 @@ r = await U.c.call("DELETE", "/forum/me/media/sig"); chk("üye imza görselini k
 // ---- seviye
 sql(`UPDATE forum_profiles SET posts=40, likes=30 WHERE user_id='${U.id}'`);
 r = await U.c.call("GET", "/forum/me"); chk("puan 170 → Pump Avcısı, mesajlaşma açılır", r.body.level.name === "Pump Avcısı" && r.body.messagingUnlocked, r.body.level);
-chk("seviye mantığı üyeye açıklanmaz (puan / eşik / elle verildi yok)", r.body.level.score === undefined && r.body.level.manual === undefined && r.body.levels.every((l) => l.min === undefined) && r.body.nextLevel === undefined, r.body);
+// v34 (üyenin isteği): kendi puanı, eşikler ve ilerleme üyeye gösterilir; seviyenin elle verildiği bilgisi yine açılmaz
+chk("seviye: kendi puanı ve eşikler görünür, elle verildi bilgisi yok", typeof r.body.xp.score === "number" && r.body.level.manual === undefined && r.body.levels.every((l) => typeof l.min === "number"), r.body);
 r = await U.c.call("GET", "/notifications"); const lu = r.body.find((n) => n.type === "level_up");
 chk("seviye yükselince bildirim (kutlama verisiyle)", lu && lu.data.name === "Pump Avcısı" && lu.data.popup === true, r.body.map((n) => n.type));
 const lm = await (await fetch(BASE + "/__mails?to=" + encodeURIComponent(U.email))).json(); chk("seviye yükselince e-posta", lm && /Pump Avcısı/.test(lm.text), lm && lm.text.slice(0, 120));
