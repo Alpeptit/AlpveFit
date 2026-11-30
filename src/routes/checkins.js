@@ -6,6 +6,7 @@ import { pool } from "../db/pool.js";
 import { requireAuth } from "../middleware/auth.js";
 import { checkHourlyActionLimit } from "../utils/rateLimit.js";
 import { CHECKIN_SLA_H } from "../utils/checkinRules.js";
+import { coachingState } from "../services/coachingState.js";
 
 export const checkinsRouter = withAsyncErrors(express.Router());
 
@@ -15,10 +16,6 @@ export const CHECKIN_COLS = `id, to_char(week_start, 'YYYY-MM-DD') AS week_start
 const SCALES = ["adherence_nutrition", "adherence_training", "energy", "hunger", "stress"];
 const BODY_KEYS = { adherence_nutrition: "adherenceNutrition", adherence_training: "adherenceTraining", energy: "energy", hunger: "hunger", stress: "stress" };
 
-async function hasCoaching(uid) {
-  const { rows } = await pool.query(`SELECT 1 FROM member_access WHERE member_id = $1 LIMIT 1`, [uid]);
-  return rows.length > 0;
-}
 const clean = (v, max) => (typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, max) : "");
 
 /** Gövdeyi doğrular: { values } | { error } */
@@ -46,18 +43,23 @@ export function checkinIn(b) {
 checkinsRouter.get("/checkins", requireAuth, async (req, res) => {
   const uid = req.user.sub;
   res.setHeader("Cache-Control", "no-store");
-  if (!(await hasCoaching(uid))) return res.status(403).json({ error: "Haftalık kontrol formu koçluk üyelerine açıktır.", code: "no_access" });
+  const st = await coachingState(uid);
+  if (!st.hasAccess) return res.status(403).json({ error: "Haftalık kontrol formu koçluk üyelerine açıktır.", code: "no_access" });
   const [wk, rows] = await Promise.all([
     pool.query(`SELECT to_char(${WEEK_SQL}, 'YYYY-MM-DD') AS w`),
     pool.query(`SELECT ${CHECKIN_COLS} FROM checkins WHERE member_id = $1 ORDER BY week_start DESC LIMIT 12`, [uid]),
   ]);
   const week = wk.rows[0].w, cur = rows.rows.find((r) => r.week_start === week) || null;
-  res.json({ weekStart: week, current: cur, editable: !cur || !cur.reviewed_at, history: rows.rows.filter((r) => r.week_start !== week), slaHours: CHECKIN_SLA_H });
+  // dönemi biten üye geçmiş formlarını görür, yenisini gönderemez (v33)
+  res.json({ weekStart: week, current: cur, editable: st.active && (!cur || !cur.reviewed_at), ended: !st.active, endsAt: st.endsAt,
+    history: rows.rows.filter((r) => r.week_start !== week), slaHours: CHECKIN_SLA_H });
 });
 
 checkinsRouter.put("/checkins/current", requireAuth, async (req, res) => {
   const uid = req.user.sub;
-  if (!(await hasCoaching(uid))) return res.status(403).json({ error: "Haftalık kontrol formu koçluk üyelerine açıktır.", code: "no_access" });
+  const st = await coachingState(uid);
+  if (!st.hasAccess) return res.status(403).json({ error: "Haftalık kontrol formu koçluk üyelerine açıktır.", code: "no_access" });
+  if (!st.active) return res.status(403).json({ error: "Koçluk döneminiz sona erdi; haftalık kontrol formu dönem yenilenince yeniden açılır.", code: "coaching_ended" });
   if (!(await checkHourlyActionLimit(`checkin:${uid}`, "checkin_save", 30))) return res.status(429).json({ error: "Çok sık kaydettiniz. Lütfen biraz sonra tekrar deneyin." });
   const r = checkinIn(req.body);
   if (r.error) return res.status(400).json({ error: r.error });

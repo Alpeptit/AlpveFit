@@ -82,7 +82,7 @@
       AVF.mount(el, h("h2", { class: "ptitle", text: "Haftalık Kontrol" }), AVF.skeleton(2));
       AVF.api("GET", "/checkins").then(function (d) {
         var cur = d.current, box = h("div");
-        var st = !cur ? ["Henüz gönderilmedi", "clock", "wait"] : cur.reviewed_at ? ["Koçunuz yanıtladı", "check", "done"] : ["Gönderildi · koçunuz inceliyor", "send", "sent"];
+        var st = d.ended && !cur ? ["Dönem sona erdi", "lock", "wait"] : !cur ? ["Henüz gönderilmedi", "clock", "wait"] : cur.reviewed_at ? ["Koçunuz yanıtladı", "check", "done"] : ["Gönderildi · koçunuz inceliyor", "send", "sent"];
         AVF.mount(el, h("h2", { class: "ptitle", text: "Haftalık Kontrol" }),
           h("p", { class: "hint", text: "Her hafta bir kez doldurun. Koçunuz 24 saat içinde inceleyip yanıt verir; yanıt gelene kadar formu güncelleyebilirsiniz." }),
           h("section", { class: "card ck-cur" },
@@ -94,7 +94,10 @@
             return h("details", { class: "card ck-old" }, h("summary", null, h("b", { "data-notr": "", text: weekText(r.week_start) }),
               h("small", { "data-notr": "", text: [r.weight_kg != null ? nf(r.weight_kg) + " kg" : null, r.reviewed_at ? T("yanıtlandı") : T("yanıt bekliyor")].filter(Boolean).join(" · ") })), summary(r));
           })) : null);
-        if (d.editable) form(box, d, load); else AVF.mount(box, summary(cur));
+        if (d.ended) AVF.mount(box, h("div", { class: "note" }, h("b", { text: "Koçluk döneminiz sona erdi." }), " ",
+          h("span", { "data-notr": "", text: (d.endsAt ? (EN() ? "Ended " + AVF.fmtDate(d.endsAt) + ". " : AVF.fmtDate(d.endsAt) + " tarihinde sona erdi. ") : "") + T("Planlarınızı görmeye devam edebilirsiniz; haftalık kontrol formu dönem yenilenince yeniden açılır.") }),
+          " ", h("a", { href: "/paketler", "data-link": "", text: "Paketleri incele" })), cur ? summary(cur) : null);
+        else if (d.editable) form(box, d, load); else AVF.mount(box, summary(cur));
       }, function (e) {
         var c = e && e.data && e.data.code;
         AVF.mount(el, h("h2", { class: "ptitle", text: "Haftalık Kontrol" }), c === "no_access"

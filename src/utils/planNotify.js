@@ -9,16 +9,17 @@ import { emit } from "./live.js";
 
 const DELAY_MIN = Math.max(1, Number(process.env.PLAN_MAIL_DELAY_MIN || 15));
 
-export async function notePlanChange(memberId, kind) {
+export async function notePlanChange(memberId, kind, note = "") {   // v33: koçun değişiklik notu bildirime eklenir
   const label = KIND_LABELS[kind] || kind;
   const upd = await pool.query(
     `UPDATE notifications SET created_at = now(),
-            data = jsonb_build_object('kinds', (SELECT to_jsonb(array_agg(DISTINCT k)) FROM jsonb_array_elements_text(coalesce(data->'kinds', '[]'::jsonb) || to_jsonb($2::text)) k)),
+            data = jsonb_build_object('kinds', (SELECT to_jsonb(array_agg(DISTINCT k)) FROM jsonb_array_elements_text(coalesce(data->'kinds', '[]'::jsonb) || to_jsonb($2::text)) k))
+                   || CASE WHEN $3::text <> '' THEN jsonb_build_object('note', $3::text) WHEN data ? 'note' THEN jsonb_build_object('note', data->'note') ELSE '{}'::jsonb END,
             text = 'Planlarınız güncellendi.'
       WHERE id = (SELECT id FROM notifications WHERE user_id = $1 AND type = 'plan_updated' AND read_at IS NULL ORDER BY created_at DESC LIMIT 1)
-      RETURNING id`, [memberId, kind]);
+      RETURNING id`, [memberId, kind, note || ""]);
   emit(memberId, "notif", { kind: "plan" });
-  if (!upd.rows.length) await pool.query(`INSERT INTO notifications (user_id, type, text, data) VALUES ($1, 'plan_updated', 'Planlarınız güncellendi.', $2)`, [memberId, JSON.stringify({ kinds: [kind] })]);
+  if (!upd.rows.length) await pool.query(`INSERT INTO notifications (user_id, type, text, data) VALUES ($1, 'plan_updated', 'Planlarınız güncellendi.', $2)`, [memberId, JSON.stringify(note ? { kinds: [kind], note } : { kinds: [kind] })]);
   await pool.query(
     `UPDATE users SET plan_mail_due_at = now() + make_interval(mins => $2::int),
             plan_mail_kinds = (SELECT array_agg(DISTINCT k) FROM unnest(array_append(plan_mail_kinds, $3::text)) k)

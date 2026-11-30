@@ -298,6 +298,8 @@
       s.addEventListener("change", paintDates); paintDates();
       var profP = api("GET", "/clients/" + m.id + "/profile").catch(function () { return null; });
       var body = h("textarea", { class: "inp", id: "b" + Date.now(), maxlength: "20000", placeholder: "Ek açıklama (isteğe bağlı; siz yazarsınız, sistem içerik üretmez)" }); body.value = p ? p.body : "";
+      // v33: yayındaki plan güncellenirken üyeye kısa "ne değişti" notu (isteğe bağlı; üye planın üstünde 21 gün görür)
+      var chg = p && p.status === "published" ? h("textarea", { class: "inp", id: "chg" + Date.now(), rows: "2", maxlength: "500", placeholder: "ör. Kahvaltıdaki yulafı 60 g'dan 80 g'a çıkardım; Çarşamba antrenmanına barfiks ekledim." }) : null;
       var ebox = h("div"), rbox = h("div"), btn = h("button", { class: "btn", type: "submit" }, AVF.icon("save", "bico"), "Kaydet"), bld = h("div", { class: "pl-bld" }, AVF.skeleton(2)), ed = null, initData = p ? p.data : null;
       function snapshot() { return { at: Date.now(), kind: kind.value, title: title.value, body: body.value, s: s.value, e: e2.value, data: ed ? ed.get() : null }; }
       function touch() {
@@ -332,6 +334,7 @@
         AVF.busy(btn, true, "Kaydediliyor…");
         var pl = { title: title.value.trim(), body: body.value, startsOn: s.value || null, endsOn: e2.value || null };
         if (ed) pl.data = ed.get();
+        if (chg && chg.value.trim()) pl.changeNote = chg.value.trim();
         var rq = p ? api("PATCH", "/plans/" + p.id, pl) : api("POST", "/plans", Object.assign({ memberId: m.id, kind: kind.value }, pl));
         rq.then(function (r) {
           clearDraft(); close();
@@ -342,7 +345,8 @@
         h("p", { class: "hint", text: "Kaydettiğinizde plan üyenin panelinde hemen güncellenir. Art arda yaptığınız değişiklikler için üyeye tek bir e-posta gider." }),
         AVF.field("Tür", kind, { optional: true }), AVF.field("Başlık", title, { optional: true }),
         h("div", { class: "row" }, h("div", { style: "flex:1;min-width:150px" }, AVF.field("Başlangıç", s, { optional: true, icon: "calendar" })), h("div", { style: "flex:1;min-width:150px" }, AVF.field("Bitiş", e2, { optional: true, icon: "calendar" }))), dHint,
-        bld, AVF.field("Ek açıklama", body, { optional: true, icon: "notes" }), ebox,
+        bld, AVF.field("Ek açıklama", body, { optional: true, icon: "notes" }),
+        chg ? AVF.field("Üyeye değişiklik notu", chg, { optional: true, icon: "spark", hint: "Üye planın üstünde “Bu güncellemede ne değişti?” başlığıyla 21 gün görür; bildirimde de yer alır." }) : null, ebox,
         h("div", { class: "row pl-actions" }, btn, h("button", { class: "btn ghost", type: "button", onclick: function () { if (dirty && !window.confirm(AVF.t("Kaydedilmemiş değişiklikler silinsin mi?"))) return; clearDraft(); close(); } }, "Vazgeç"))));
       build(); box.scrollIntoView({ block: "start", behavior: "smooth" }); setTimeout(function () { title.focus({ preventScroll: true }); }, 250);
     }
@@ -665,7 +669,7 @@
     } }, AVF.icon("spark", "bico"), "Koçluk hizmeti ver");
     paintSrc(); paintEnd();
     var grantSec = h("section", { class: "card hub-s" }, h("h3", null, AVF.icon("spark"), h("span", { text: "Koçluk hizmeti ver" })),
-      h("p", { class: "hint", text: "Üye sistemden satın almamış olsa da hizmeti açabilirsiniz (ücretsiz, misafir ya da başka yoldan ödenmiş). Süre dolunca hizmet kendiliğinden kapanır; etkin paketi olan üyenin erişimi korunur." }),
+      h("p", { class: "hint", text: "Üye sistemden satın almamış olsa da hizmeti açabilirsiniz (ücretsiz, misafir ya da başka yoldan ödenmiş). Süre dolunca koçluk hizmeti (haftalık kontrol, koç yanıtları) kendiliğinden kapanır; üye planlarını görmeye devam eder. Erişimi hemen kaldırmak için hizmeti geri alın." }),
       h("p", { class: "fs-subh", text: "Hizmet türü" }), srcSeg, h("p", { class: "fs-subh", text: "Açılacak plan bölümleri" }), h("div", { class: "kgrid" }, kchk),
       h("div", { class: "row", style: "gap:12px;align-items:flex-end;flex-wrap:wrap" }, h("div", { style: "flex:1;min-width:180px" }, AVF.field("Süre", weeks, { optional: true })), h("div", { style: "flex:1;min-width:180px" }, endBox)), endTxt,
       refBox, AVF.field("Not", note, { optional: true }), eb, h("div", { class: "row" }, gb));

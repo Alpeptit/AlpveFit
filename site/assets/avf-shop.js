@@ -239,7 +239,12 @@
       var rows = res[1], labels = {}; if (res[0]) res[0].packages.forEach(function (p) { labels[p.key] = p.label; });
       var paid = rows.filter(function (o) { return o.status === "paid"; })[0], open = rows.filter(function (o) { return o.status === "pending"; })[0];
       if (open) AVF.mount(box, h("a", { class: "note", style: "display:block;text-decoration:none", href: "/panel/siparis/" + open.id, "data-link": "" }, h("b", {}, "Tamamlanmamış siparişiniz var: "), open.order_number + " — " + STATUS[open.status][0] + ". Görüntülemek için tıklayın."));
-      var svc = AVF.overview && AVF.overview.service;
+      var svc = AVF.overview && AVF.overview.service, co = AVF.overview && AVF.overview.coaching;
+      // v33: dönem bitti — planlar görünür, koçluk hizmeti durur
+      if (co && !co.active && co.endsAt && !open) return AVF.mount(box, h("div", { class: "note" }, h("b", { text: "Koçluk döneminiz sona erdi. " }),
+        h("span", { "data-notr": "", text: (AVF.lang === "en" ? "Ended " : "Bitiş: ") + AVF.fmtDate(co.endsAt) + ". " }),
+        h("span", { text: "Planlarınızı görmeye devam edebilirsiniz; haftalık kontrol ve koç yanıtları için paketinizi yenileyin." }), " ",
+        h("a", { href: "/paketler", "data-link": "", text: "Paketleri incele" })));
       if (svc && !paid) AVF.mount(box, box.firstChild, h("div", { class: "note" }, h("b", {}, "Koçluk hizmetiniz açık. "), h("span", { text: "Hizmetiniz " }), h("span", { "data-notr": "", text: AVF.fmtDate(svc.endsAt) }), h("span", { text: " tarihine kadar geçerlidir." })));
       if (paid) {
         var due = new Date(paid.plans_due_at), late = due.getTime() < Date.now();

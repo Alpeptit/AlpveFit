@@ -39,10 +39,10 @@ export async function expireGrants() {
          FROM (SELECT id FROM coaching_grants WHERE revoked_at IS NULL AND ended_at IS NULL AND ends_at <= now() ORDER BY ends_at LIMIT 100 FOR UPDATE SKIP LOCKED) due
         WHERE g.id = due.id RETURNING g.id, g.member_id, g.kinds, g.source`);
     for (const g of rows) {
-      const dropped = await dropGrantAccess(client, g);
+      // v33 kararı: süre dolunca planlar görünmeye devam eder (erişim kaldırılmaz); koçluk hizmeti (haftalık kontrol, koç yanıtları) durur.
       await client.query(`INSERT INTO notifications (user_id, type, text) VALUES ($1, 'coaching', $2)`,
-        [g.member_id, "Size tanımlanan koçluk hizmetinin süresi doldu. Devam etmek için paketleri inceleyebilir veya destek talebi oluşturabilirsiniz."]);
-      await logAudit(null, "coaching_grant_expired", "user", g.member_id, { grantId: g.id, dropped }, null);
+        [g.member_id, "Koçluk hizmetinizin süresi doldu. Planlarınızı panelinizde görmeye devam edebilirsiniz; haftalık kontrol ve koç yanıtları dönem yenilenince yeniden açılır."]);
+      await logAudit(null, "coaching_grant_expired", "user", g.member_id, { grantId: g.id, accessKept: true }, null);
       n++;
     }
     await client.query("COMMIT");
