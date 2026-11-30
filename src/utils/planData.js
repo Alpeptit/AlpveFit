@@ -17,9 +17,21 @@ function nutrition(d) {
     const days = d.days;
     if (!days.length) fail("En az bir gün olmalıdır.");
     if (days.length > NUTRITION_DAYS_MAX) fail(`En fazla ${NUTRITION_DAYS_MAX} beslenme günü eklenebilir.`);
-    return { days: days.map((dy, i) => { const title = text(dy && dy.title, 60) || `${i + 1}. Gün`; return { title, meals: mealsOf(dy && dy.meals, title + ": "), note: text(dy && dy.note) }; }), note: text(d.note) };
+    return withTarget({ days: days.map((dy, i) => { const title = text(dy && dy.title, 60) || `${i + 1}. Gün`; return { title, meals: mealsOf(dy && dy.meals, title + ": "), note: text(dy && dy.note) }; }), note: text(d.note) }, d.target);
   }
-  return { meals: mealsOf(d.meals, ""), note: text(d.note) };
+  return withTarget({ meals: mealsOf(d.meals, ""), note: text(d.note) }, d.target);
+}
+// v31: koçun belirlediği günlük hedef (isteğe bağlı) — üyeye "günlük hedef" olarak gösterilir, toplamla karşılaştırılır.
+function withTarget(out, t) {
+  if (t == null || t === "") return out;
+  if (typeof t !== "object") fail("Günlük hedef geçersiz.");
+  const kcal = int(t.kcal, 800, 6000), p = int(t.p, 0, 600), c = int(t.c, 0, 900), f = int(t.f, 0, 400);
+  if (kcal === null) fail("Günlük hedef kalori 800–6000 kcal arasında olmalıdır.");
+  if (p === null || c === null || f === null) fail("Hedef makrolar tam sayı olmalıdır (protein 0–600 g, karbonhidrat 0–900 g, yağ 0–400 g).");
+  const fromMacros = p * 4 + c * 4 + f * 9;
+  if (Math.abs(fromMacros - kcal) > Math.max(60, kcal * 0.05)) fail(`Hedef makrolar ${fromMacros} kcal ediyor; hedef kaloriyle (${kcal} kcal) uyuşmuyor.`);
+  out.target = { kcal, p, c, f };
+  return out;
 }
 const mealLabel = (i, n) => (i === 0 ? FIRST_MEAL : i === n - 1 ? LAST_MEAL : `${i + 1}. Öğün`);
 function mealsOf(raw, pre) {

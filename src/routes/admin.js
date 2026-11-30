@@ -19,6 +19,8 @@ import { PROFILE_COLS } from "./profile.js";
 import { FILE_COLS, sendAttachment, withAttachments, checkTicketAttachments, linkAttachments } from "./uploads.js";
 import { forumLevel, LEVELS } from "../utils/forumLevels.js";
 import { verifyTotpOnce } from "../utils/totpOnce.js";
+import { estimateEnergy } from "../utils/energy.js";
+import { CHECKIN_SLA_H } from "../utils/checkinRules.js";
 import { checkBan, recordFailure, clearFailures, sendLocked } from "../utils/rateLimit.js";
 import { validatePlanData, planDataHasContent } from "../utils/planData.js";
 import { notePlanChange } from "../utils/planNotify.js";
@@ -698,7 +700,7 @@ adminRouter.get("/clients/:id/profile", async (req, res) => {
   if (!ID_RE.test(req.params.id) || !(await canAccessMember(req, req.params.id))) return res.status(404).json({ error: "Üye bulunamadı." });
   const { rows } = await pool.query(`SELECT ${PROFILE_COLS} FROM member_profiles WHERE user_id = $1`, [req.params.id]);
   res.setHeader("Cache-Control", "no-store");
-  res.json(rows[0] || null);
+  res.json(rows[0] ? { ...rows[0], energy: estimateEnergy(rows[0]) } : null);   // v31: koç için günlük enerji tahmini
 });
 adminRouter.get("/clients/:id/files", async (req, res) => {
   if (!ID_RE.test(req.params.id) || !(await canAccessMember(req, req.params.id))) return res.status(404).json({ error: "Üye bulunamadı." });
@@ -788,6 +790,46 @@ adminRouter.post("/orders/:id/approve", requireAdmin, async (req, res) => {
 
 // ============ DESTEK TALEPLERİ (YALNIZ YÖNETİCİ) ============
 const TICKET_SLA_H = 8;
+// ---- v31: haftalık kontrol formları — inceleme kuyruğu (24 saat), yanıt ve bildirim
+adminRouter.get("/checkins/summary", requireAdmin, async (req, res) => {
+  const { rows } = await pool.query(`SELECT count(*)::int AS open FROM checkins WHERE reviewed_at IS NULL`);
+  res.json(rows[0]);
+});
+adminRouter.get("/checkins", requireAdmin, async (req, res) => {
+  const status = req.query.status === "reviewed" ? "reviewed" : "open";
+  const memberId = ID_RE.test(String(req.query.member || "")) ? req.query.member : null;
+  const where = [status === "open" ? "c.reviewed_at IS NULL" : "c.reviewed_at IS NOT NULL"], args = [];
+  if (memberId) { args.push(memberId); where.push(`c.member_id = $${args.length}`); }
+  const { rows } = await pool.query(
+    `SELECT c.id, c.member_id, u.full_name, u.user_code, to_char(c.week_start, 'YYYY-MM-DD') AS week_start, c.weight_kg::float AS weight_kg,
+            c.adherence_nutrition, c.adherence_training, c.sleep_hours::float AS sleep_hours, c.energy, c.hunger, c.stress, c.note,
+            c.created_at, c.updated_at, c.reviewed_at, c.coach_reply, c.created_at + make_interval(hours => ${CHECKIN_SLA_H}) AS due_at,
+            (SELECT p.weight_kg::float FROM checkins p WHERE p.member_id = c.member_id AND p.week_start < c.week_start AND p.weight_kg IS NOT NULL ORDER BY p.week_start DESC LIMIT 1) AS prev_weight_kg
+       FROM checkins c JOIN users u ON u.id = c.member_id
+      WHERE ${where.join(" AND ")}
+      ORDER BY ${status === "open" ? "c.created_at ASC" : "c.reviewed_at DESC"} LIMIT 100`, args);
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ rows, slaHours: CHECKIN_SLA_H });
+});
+adminRouter.post("/checkins/:id/review", requireAdmin, async (req, res) => {
+  if (!ID_RE.test(req.params.id)) return res.status(404).json({ error: "Form bulunamadı." });
+  const reply = typeof req.body?.reply === "string" ? req.body.reply.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim() : "";
+  if (reply.length < 2) return bad(res, "Üyeye kısa bir yanıt yazın.", "reply_required");
+  if (reply.length > 2000) return bad(res, "Yanıt en fazla 2000 karakter olabilir.", "reply_too_long");
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows } = await client.query(
+      `UPDATE checkins SET reviewed_at = now(), reviewed_by = $2, coach_reply = $3 WHERE id = $1 AND reviewed_at IS NULL
+       RETURNING member_id, to_char(week_start, 'YYYY-MM-DD') AS week_start`, [req.params.id, req.user.sub, reply]);
+    if (!rows[0]) { await client.query("ROLLBACK"); return res.status(409).json({ error: "Bu form zaten incelendi ya da bulunamadı.", code: "already_reviewed" }); }
+    await client.query(`INSERT INTO notifications (user_id, type, text, data) VALUES ($1, 'checkin', $2, $3)`,
+      [rows[0].member_id, "Koçunuz haftalık kontrol formunuzu inceledi ve yanıt verdi.", JSON.stringify({ week: rows[0].week_start })]);
+    await client.query("COMMIT");
+    await logAudit(req.user.sub, "checkin_review", "user", rows[0].member_id, { checkin: req.params.id, week: rows[0].week_start }, ip(req));
+    res.json({ ok: true });
+  } catch (e) { await client.query("ROLLBACK").catch(() => {}); throw e; } finally { client.release(); }
+});
 adminRouter.get("/support/summary", requireAdmin, async (req, res) => {
   const { rows } = await pool.query(`SELECT (SELECT count(*) FROM tickets WHERE status = 'open')::int AS tickets`);
   res.json(rows[0]);

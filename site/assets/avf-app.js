@@ -174,13 +174,14 @@
     if (n.type === "level_up" || n.type === "forum") return n.type === "forum" && d.kind === "moderation" && !d.topicId ? "/forum" : "/panel/forum-ayarlari/seviye";
     if (n.type === "friend") return "/panel/arkadaslar";
     if (n.type === "coaching") return "/panel";
+    if (n.type === "checkin") return "/panel/haftalik-kontrol";
     if (n.type === "ticket" && d.ticketId) return "/panel/destek/" + d.ticketId;
     if ((n.type === "order_paid" || n.type === "order_payment") && n.order_id) return "/panel/siparis/" + n.order_id;
     if (n.type === "security") return "/panel/hesap";
     if (n.type === "plan_due") return "/uzman";
     return "/panel/bildirimler";
   }
-  function notifIcon(n) { return n.type === "plan_due" ? "clock" : n.type === "security" ? "shield" : n.type === "ticket" ? "ticket" : n.type.indexOf("order") === 0 ? "card" : n.type === "level_up" ? "award" : n.type === "friend" ? "users" : n.type === "forum" ? "msg" : n.type === "coaching" ? "spark" : "list"; }
+  function notifIcon(n) { return n.type === "plan_due" ? "clock" : n.type === "security" ? "shield" : n.type === "ticket" ? "ticket" : n.type.indexOf("order") === 0 ? "card" : n.type === "level_up" ? "award" : n.type === "friend" ? "users" : n.type === "forum" ? "msg" : n.type === "coaching" ? "spark" : n.type === "checkin" ? "clipboard" : "list"; }
   // Bildirimler iki gruptadır: "Koçluk ve Sistem" (plan, sipariş, destek, güvenlik) ve "Forum" (forum, seviye, arkadaşlık).
   var NGROUPS = [["coach", "Koçluk ve Sistem", "list"], ["forum", "Forum", "msg"]];
   function ngroup(n) { return n.group || (n.type === "forum" || n.type === "level_up" || n.type === "friend" ? "forum" : "coach"); }
@@ -490,9 +491,10 @@
     function paintMenu() {
       groups = [];
       var granted = (kinds || []).map(function (k) { return k.kind; });
-      var onKind = Object.keys(AVF.KIND).some(function (k) { return AVF.KIND[k].slug === sub; }) || sub === "agirlik-takibi" || sub === "asistan";
+      var onKind = Object.keys(AVF.KIND).some(function (k) { return AVF.KIND[k].slug === sub; }) || sub === "agirlik-takibi" || sub === "asistan" || sub === "haftalik-kontrol";
       var planItems = Object.keys(AVF.KIND).map(function (k) { return { href: "/panel/" + AVF.KIND[k].slug, icon: AVF.KIND[k].icon, label: AVF.KIND[k].label, locked: kinds && granted.indexOf(k) < 0, current: sub === AVF.KIND[k].slug }; });
       planItems.push({ href: "/panel/agirlik-takibi", icon: "chart", label: "Ağırlık Takibi", locked: kinds && granted.indexOf("training") < 0, current: sub === "agirlik-takibi" });
+      planItems.push({ href: "/panel/haftalik-kontrol", icon: "clipboard", label: "Haftalık Kontrol", locked: kinds && !granted.length, current: sub === "haftalik-kontrol" });   // v31
       if (AVF.overview && AVF.overview.assistant) planItems.push({ href: "/panel/asistan", icon: "spark", label: "Koç Asistanı", current: sub === "asistan" });
       var P = collapsible("plans", "/panel", "list", "Planlarım", planItems, onKind, sub === "");
       var fsub = sub.indexOf("forum-ayarlari") === 0 ? sub.slice(15) || "profil" : null;
@@ -526,6 +528,7 @@
       if (sub === "arkadaslar" || sub.indexOf("arkadaslar/") === 0) return AVF.friendsView(content, sub.slice(11));
       if (sub === "agirlik-takibi") return (kinds || []).some(function (k) { return k.kind === "training"; }) ? AVF.progressView(content, {}) : AVF.mount(content, h("h2", { class: "ptitle", text: "Ağırlık Takibi" }), AVF.state("lock", "Bu bölüm hesabınız için etkin değil", "Antrenman programınız tanımlandığında ağırlık takibi açılır.", link("/panel", "Planlarıma dön", { class: "btn" })));
       if (sub === "gelisim") return AVF.journalView(content);
+      if (sub === "haftalik-kontrol") return AVF.checkinView ? AVF.checkinView(content) : null;
       if (sub === "asistan") return AVF.assistantView ? AVF.assistantView(content) : null;
       if (sub === "bildirimler") return notificationsView(content);
       if (sub === "siparisler") return AVF.ordersView(content);
