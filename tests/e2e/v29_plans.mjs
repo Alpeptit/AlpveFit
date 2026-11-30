@@ -156,11 +156,11 @@ chk("supplement kaydedildi: kreatin sabah ve öğünle iki kalem", sd && sd.item
 for (const id of sql(`SELECT id FROM plans WHERE member_id='${M.id}'`).split("\n").filter(Boolean)) await A.c.call("POST", `/admin/plans/${id}/publish`, {});
 const u = await ctxOf(M);
 await u.goto(BASE + "/panel/beslenme"); await u.waitForTimeout(1600);
-chk("üye: öğünler açılır kapanır, 'Tümünü kapat' çalışır", (await u.locator(".pl-view .pl-fold").count()) === 2 && (await u.locator('.pl-tog button:has-text("Tümünü kapat")').count()) === 1, null);
+chk("üye: öğünler açılır kapanır, 'Tümünü kapat' çalışır", (await u.locator(".pl-view .pl-fold:not(.pl-shop)").count()) === 2 && (await u.locator('.pl-tog button:has-text("Tümünü kapat")').count()) === 1, null);
 await u.locator('.pl-tog button:has-text("Tümünü kapat")').first().click(); await u.waitForTimeout(150);
-chk("üye: tüm öğünler kapandı", await u.locator(".pl-view .pl-fold.shut").count() === 2, null);
+chk("üye: tüm öğünler kapandı", await u.locator(".pl-view .pl-fold.shut:not(.pl-shop)").count() === 2, null);
 await u.locator(".pl-view .pl-fold .pl-fh").first().click(); await u.waitForTimeout(150);
-chk("üye: tek öğün açılır", await u.locator(".pl-view .pl-fold.shut").count() === 1, null);
+chk("üye: tek öğün açılır", await u.locator(".pl-view .pl-fold.shut:not(.pl-shop)").count() === 1, null);
 chk("üye: haşlanmış ağırlık etiketi ve yağ uyarısı", /Haşlanmış ağırlık/.test(await u.locator(".pl-view").innerText()) && /yağ kesinlikle kullanılmamalıdır/.test(await u.locator(".pl-view .pl-fixed").innerText()), null);
 if (SHOT) await u.locator(".pbody > div:last-child").screenshot({ path: SHOT + "/v29-uye-beslenme.png" });
 await u.goto(BASE + "/panel/antrenman"); await u.waitForTimeout(1600);
