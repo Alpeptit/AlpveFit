@@ -183,11 +183,15 @@ adminRouter.patch("/plans/:id", async (req, res) => {
     if (pd.error) return bad(res, pd.error);
     v.out.data = pd.data ? JSON.stringify(pd.data) : null;
   }
+  // v33: değişiklik notu — yalnız yayındaki (ya da bu kayıtla yayına girecek) planda üyeye gösterilir
+  const changeNote = typeof req.body?.changeNote === "string" ? req.body.changeNote.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim() : "";
+  if (changeNote.length > 500) return bad(res, "Değişiklik notu en fazla 500 karakter olabilir.");
   const cols = Object.keys(v.out);
-  if (!cols.length) return bad(res, "Değiştirilecek alan yok.");
-  const set = cols.map((c, i) => `${c} = $${i + 2}`).join(", ");
-  await pool.query(`UPDATE plans SET ${set}, updated_at = now() WHERE id = $1`, [plan.id, ...cols.map((c) => v.out[c])]);
-  await logAudit(req.user.sub, "plan_update", "plan", plan.id, { fields: cols }, ip(req));
+  if (!cols.length && !changeNote) return bad(res, "Değiştirilecek alan yok.");
+  const set = cols.map((c, i) => `${c} = $${i + 2}, `).join("");
+  const noteSql = changeNote ? `change_note = $${cols.length + 2}, change_note_at = now(), ` : "";
+  await pool.query(`UPDATE plans SET ${set}${noteSql}updated_at = now() WHERE id = $1`, [plan.id, ...cols.map((c) => v.out[c]), ...(changeNote ? [changeNote] : [])]);
+  await logAudit(req.user.sub, "plan_update", "plan", plan.id, { fields: cols, changeNote: !!changeNote }, ip(req));
   // Yayındaki plan güncellenince üye bilgilendirilir; içeriği yeni dolan taslak (erişim varsa) doğrudan yayına alınır.
   const fresh = (await pool.query(`SELECT status, body, data FROM plans WHERE id = $1`, [plan.id])).rows[0];
   let status = fresh.status;
@@ -195,7 +199,7 @@ adminRouter.patch("/plans/:id", async (req, res) => {
     const acc = await pool.query(`SELECT 1 FROM member_access WHERE member_id = $1 AND kind = $2`, [plan.member_id, plan.kind]);
     if (acc.rows.length) { await pool.query(`UPDATE plans SET status = 'published', published_at = now(), published_by = $2, published_by_name = $3 WHERE id = $1`, [plan.id, req.user.sub, req.panelName]); status = "published"; }
   }
-  if (status === "published") await notePlanChange(plan.member_id, plan.kind);
+  if (status === "published") await notePlanChange(plan.member_id, plan.kind, changeNote);
   res.json({ ok: true, status });
 });
 

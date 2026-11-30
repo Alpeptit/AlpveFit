@@ -325,8 +325,8 @@ export function renewalMail(lang, o = {}) {
   const lg = L(lang), en = lg === "en", base = siteBase();
   const t = en ? `Your coaching period ends in ${o.days} days` : `Koçluk döneminiz ${o.days} gün içinde sona eriyor`;
   const blocks = [
-    p(esc(en ? "When the period ends, your coaching service (plan updates, weekly check-ins and coach replies) ends too. Renew to continue without a break; if you have a question, open a support ticket."
-             : "Dönem bittiğinde koçluk hizmetiniz (plan güncellemeleri, haftalık kontrol ve koç yanıtları) da sona erer. Kesintisiz devam etmek için paketinizi yenileyebilirsiniz; sorunuz varsa destek talebi açabilirsiniz.")),
+    p(esc(en ? "You can keep viewing your plans after the period ends, but the coaching service (plan updates, weekly check-ins and coach replies) stops. Renew to continue without a break; if you have a question, open a support ticket."
+             : "Dönem bittiğinde planlarınızı görmeye devam edersiniz; ancak koçluk hizmeti (plan güncellemeleri, haftalık kontrol ve koç yanıtları) durur. Kesintisiz devam etmek için paketinizi yenileyebilirsiniz; sorunuz varsa destek talebi açabilirsiniz.")),
     rows([[en ? "Period ends" : "Dönemin bitişi", o.endsAt ? fmtDate(o.endsAt, lg) : ""]]),
     button(en ? "See packages" : "Paketleri incele", base ? `${base}/paketler` : ""),
   ];

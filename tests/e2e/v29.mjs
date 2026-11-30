@@ -60,7 +60,7 @@ r = await A.c.call("DELETE", `/admin/members/${M.id}/coaching/${g2}`); chk("ikin
 // süre dolması
 sql(`UPDATE coaching_grants SET starts_at = now() - interval '30 days', ends_at = now() - interval '1 minute' WHERE id='${g1}'`);
 let n = (await (await fetch(BASE + "/__coaching-expire")).json()).n;
-chk("süresi dolan hizmet kapanır ve erişim kalkar", n >= 1 && sql(`SELECT ended_at IS NOT NULL FROM coaching_grants WHERE id='${g1}'`) === "t" && sql(`SELECT count(*) FROM member_access WHERE member_id='${M.id}'`) === "0", n);
+chk("süresi dolan hizmet kapanır, planlar görünmeye devam eder (v33)", n >= 1 && sql(`SELECT ended_at IS NOT NULL FROM coaching_grants WHERE id='${g1}'`) === "t" && sql(`SELECT count(*) FROM member_access WHERE member_id='${M.id}'`) === "1", n);
 n = (await (await fetch(BASE + "/__coaching-expire")).json()).n; chk("ikinci çalıştırmada tekrar işlenmez", n === 0, n);
 // paketli üye: hizmet kapanınca erişim korunur
 sql(`INSERT INTO orders (user_id, order_number, buyer_name, buyer_email, package_key, weeks, pharmacology, list_price, subtotal, currency, status, paid_at, plans_due_at, consent_at)
@@ -88,7 +88,11 @@ r = await A.c.call("POST", `/admin/members/${W.id}/coaching`, { source: "guest",
 chk("hizmet yalnız yeni açtığı bölümü işaretler", sql(`SELECT string_agg(kind || ':' || via_grant, ',' ORDER BY kind) FROM member_access WHERE member_id='${W.id}'`) === "nutrition:true,training:false", null);
 sql(`UPDATE coaching_grants SET starts_at = now() - interval '20 days', ends_at = now() - interval '1 minute' WHERE id='${g4}'`);
 await fetch(BASE + "/__coaching-expire");
-chk("hizmet bitince elle verilen erişim korunur", sql(`SELECT string_agg(kind, ',' ORDER BY kind) FROM member_access WHERE member_id='${W.id}'`) === "training", null);
+chk("hizmet bitince erişim kalır (v33: planlar görünür)", sql(`SELECT string_agg(kind, ',' ORDER BY kind) FROM member_access WHERE member_id='${W.id}'`) === "nutrition,training", null);
+r = await W.c.call("GET", "/checkins"); chk("dönemi biten üye: kontrol formu salt okunur", r.status === 200 && r.body.ended === true && r.body.editable === false, r.body);
+r = await W.c.call("PUT", "/checkins/current", { sleepHours: 7, adherenceNutrition: 3, adherenceTraining: 3, energy: 3, hunger: 3, stress: 3 });
+chk("dönemi biten üye form gönderemez", r.status === 403 && r.body.code === "coaching_ended", r.body);
+r = await W.c.call("GET", "/plans/overview"); chk("genel bakış: dönem bitti bilgisi", r.body.coaching && r.body.coaching.active === false && !!r.body.coaching.endsAt && r.body.kinds.length === 2, r.body.coaching);
 // ---- v30: geri alınamaz işlemlerde yöneticinin hatalı kodu kilit merdivenine yazılır
 const A2 = await signup("Hub Ikinci Yonetici", "hba2"); sql(`UPDATE users SET role='admin' WHERE id='${A2.id}'`); await enableTotp(A2);
 const V = extra[2]; await enableTotp(V);

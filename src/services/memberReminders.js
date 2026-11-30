@@ -8,6 +8,7 @@ import { emit } from "../utils/live.js";
 import { sendMail } from "../utils/mailer.js";
 import { renewalMail } from "../utils/emailTemplates.js";
 import { inCheckinWindow } from "../utils/checkinRules.js";
+import { PERIOD_END_SQL } from "./coachingState.js";
 
 const TZ = "Europe/Istanbul";
 const MEMBER_OK = `u.role = 'user' AND u.locked_at IS NULL AND u.email_verified_at IS NOT NULL`;
@@ -21,6 +22,8 @@ export async function runCheckinReminders(now = new Date(), { force = false } = 
        JOIN member_access a ON true JOIN users u ON u.id = a.member_id
       WHERE ${MEMBER_OK}
         AND NOT EXISTS (SELECT 1 FROM checkins c WHERE c.member_id = a.member_id AND c.week_start = wk.w)
+        -- v33: yalnız dönemi süren (ya da dönem kaydı olmayan) üyeler; dönemi bitene hatırlatma gitmez
+        AND NOT EXISTS (SELECT 1 FROM (${PERIOD_END_SQL}) pe WHERE pe.member_id = a.member_id AND pe.ends_at <= $1::timestamptz)
      ON CONFLICT DO NOTHING RETURNING member_id, to_char(week_start, 'YYYY-MM-DD') AS week_start`, [now]);
   for (const r of rows) {
     await pool.query(`INSERT INTO notifications (user_id, type, text, data) VALUES ($1, 'checkin_due', $2, $3)`,
@@ -32,20 +35,12 @@ export async function runCheckinReminders(now = new Date(), { force = false } = 
 
 export const RENEW_STAGES = [["7d", 7], ["2d", 2]];
 
-/** Üyelerin koçluk dönemi bitişi (paket ya da hizmet, en geç olanı); yalnız gelecekte bitenler. */
-const PERIOD_SQL = `
-  SELECT m.member_id, max(m.ends_at) AS ends_at FROM (
-    SELECT o.user_id AS member_id, o.paid_at + make_interval(weeks => o.weeks) AS ends_at FROM orders o WHERE o.status = 'paid' AND o.paid_at IS NOT NULL
-    UNION ALL
-    SELECT g.member_id, g.ends_at FROM coaching_grants g WHERE g.revoked_at IS NULL AND g.ended_at IS NULL
-  ) m GROUP BY m.member_id`;
-
 export async function runRenewalReminders(now = new Date()) {
   let sent = 0;
   for (const [stage, days] of RENEW_STAGES) {
     const { rows } = await pool.query(
       `INSERT INTO renewal_reminders (member_id, ends_at, stage)
-       SELECT p.member_id, p.ends_at, $2::text FROM (${PERIOD_SQL}) p JOIN users u ON u.id = p.member_id
+       SELECT p.member_id, p.ends_at, $2::text FROM (${PERIOD_END_SQL}) p JOIN users u ON u.id = p.member_id
         WHERE ${MEMBER_OK} AND p.ends_at > $1::timestamptz AND p.ends_at <= $1::timestamptz + make_interval(days => $3::int)
           AND EXISTS (SELECT 1 FROM member_access a WHERE a.member_id = p.member_id)
           -- 2 günlük hatırlatma gidecekse, aynı bitiş için 7 günlük artık gönderilmez (geç açılan sunucu iki bildirim yığmasın)
