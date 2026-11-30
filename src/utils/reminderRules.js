@@ -4,7 +4,7 @@ export const SUPP_SLOTS = ["morning", "noon", "evening", "pre", "intra", "post",
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const SLOT_RE = /^(meal:[0-7]|supp:[a-z]+)$/;
 
-export function slotUrl(slot) { return slot.startsWith("supp:") ? "/panel/supplement" : "/panel/beslenme"; }
+export function slotUrl(slot) { return slot.startsWith("supp:") ? "/panel/takviye" : "/panel/beslenme"; }   // panel adresleri: AVF.KIND slug
 
 /** times: [{ slot, label, time }] → { times } | { error } */
 export function remindersIn(raw) {

@@ -372,6 +372,27 @@ if (!AVF._hwheel) {
     t.scrollLeft = nx; e.preventDefault();
   }, { passive: false });
 }
+// v34: yatay şeride ‹ › düğmeleri — dokunmatik kaydırma çalışmasa da (ör. masaüstünde mobil görünüm, eski tarayıcılar)
+// sekmeler arasında geçilebilir. Düğme yalnız o yönde gizli sekme varken görünür; şerit wrap içine alınır.
+AVF.stripArrows = function (strip) {
+  var h = AVF.h;
+  function mk(dir) {
+    return h("button", { type: "button", class: "strip-ar " + (dir < 0 ? "l" : "r"), tabindex: "-1", "aria-hidden": "true",
+      onclick: function () { var by = Math.max(120, strip.clientWidth * 0.7) * dir; try { strip.scrollBy({ left: by, behavior: "smooth" }); } catch (e) { strip.scrollLeft += by; } } },
+      AVF.icon("chev", dir < 0 ? "ar-l" : "ar-r"));
+  }
+  var l = mk(-1), r = mk(1), wrap = h("div", { class: "strip-wrap" }, strip, l, r);
+  function paint() {
+    var over = strip.scrollWidth > strip.clientWidth + 2;
+    l.classList.toggle("on", over && strip.scrollLeft > 4);
+    r.classList.toggle("on", over && strip.scrollLeft < strip.scrollWidth - strip.clientWidth - 4);
+  }
+  strip.addEventListener("scroll", paint, { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(paint).observe(strip); else window.addEventListener("resize", paint);
+  requestAnimationFrame(function () { requestAnimationFrame(paint); });
+  setTimeout(paint, 400);
+  return wrap;
+};
 AVF.stripCenter = function (nav, key, sel) {
     var mem = AVF._strip || (AVF._strip = {});
     requestAnimationFrame(function () {
@@ -413,12 +434,15 @@ AVF.stripCenter = function (nav, key, sel) {
 
   // ---------- ortak bileşenler: logolu seçim, tarih seçici, şifre ilerlemesi, onay penceresi ----------
   // Logolu seçim kartları (radyo grubu). items: [{ value, label, icon }]; onChange(value) isteğe bağlı.
+  // v34: hedeflerin sporda yaygın İngilizce karşılıkları (kişisel bilgilerde ve yönetici özetinde ikinci satır olarak)
+  AVF.GOAL_TERM = { "Yağ Yakımı": "Cutting", "Kas Kazanımı": "Bulking", "Güç Artışı": "Strength" };
+  AVF.goalText = function (g) { return g ? AVF.t(g) + (AVF.GOAL_TERM[g] ? " (" + AVF.GOAL_TERM[g] + ")" : "") : ""; };
   AVF.choice = function (o) {
     var val = o.value == null ? "" : o.value, h = AVF.h;
     var el = h("div", { class: "choice c" + (o.cols || o.items.length), role: "radiogroup", "aria-label": o.label || "" });
     var btns = o.items.map(function (it) {
       var b = h("button", { type: "button", class: "ch", role: "radio", "data-v": it.value, "aria-checked": "false", onclick: function () { set(val === it.value && o.clearable ? "" : it.value, true); } },
-        h("span", { class: "chi" }, AVF.icon(it.icon || "check")), h("span", { class: "chl", text: it.label }));
+        h("span", { class: "chi" }, AVF.icon(it.icon || "check")), it.sub ? h("span", { class: "chl" }, h("span", { text: it.label }), h("small", { class: "chs", "data-notr": "", text: it.sub })) : h("span", { class: "chl", text: it.label }));
       el.appendChild(b); return b;
     });
     function set(v, fire) { val = v; btns.forEach(function (b) { var on = b.getAttribute("data-v") === v; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); }); if (fire && o.onChange) o.onChange(v); }

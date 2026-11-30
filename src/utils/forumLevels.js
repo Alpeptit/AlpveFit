@@ -15,10 +15,20 @@ export const LEVELS = [
 ];
 export const MESSAGING_LEVEL = 3;
 
+// v34: puan tablosu üyeye de gösterilir (forum ayarları › Seviye: ilerleme çubuğu, sıralama, puan kuralları).
+export const POINTS = { topic: 5, post: 2, like: 3, dislike: -2, upheld: -25 };
+export const SCORE_SQL = (f = "f") => `greatest(0, coalesce(${f}.topics,0) * ${POINTS.topic} + coalesce(${f}.posts,0) * ${POINTS.post} + coalesce(${f}.likes,0) * ${POINTS.like} + coalesce(${f}.dislikes,0) * (${POINTS.dislike}) + coalesce(${f}.reports_upheld,0) * (${POINTS.upheld}))`;
 export function forumScore(p) {
   if (!p) return 0;
-  const s = (p.topics || 0) * 5 + (p.posts || 0) * 2 + (p.likes || 0) * 3 - (p.dislikes || 0) * 2 - (p.reports_upheld || 0) * 25;
+  const s = (p.topics || 0) * POINTS.topic + (p.posts || 0) * POINTS.post + (p.likes || 0) * POINTS.like + (p.dislikes || 0) * POINTS.dislike + (p.reports_upheld || 0) * POINTS.upheld;
   return Math.max(0, s);
+}
+/** Seviye içindeki ilerleme: { score, levelMin, nextMin, pct } — en üst seviyede nextMin null, pct 100. */
+export function levelProgress(score, n) {
+  const cur = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, n - 1))], nx = LEVELS[cur.n] || null;
+  if (!nx) return { score, levelMin: cur.min, nextMin: null, pct: 100 };
+  const pct = Math.max(0, Math.min(100, Math.round(((score - cur.min) / (nx.min - cur.min)) * 100)));
+  return { score, levelMin: cur.min, nextMin: nx.min, pct };
 }
 /** Kullanıcının forum unvanı: admin → "AlpveFit" (marka hesabı), moderatör → "Moderatör", aksi hâlde elle verilen ya da puana göre seviye. */
 export const HIDE_ONLINE_LEVEL = 3;   // çevrimiçi durumunu gizleme: Pump Avcısı ve üstü
@@ -34,6 +44,6 @@ export function forumLevel(p, role) {
   return { n: cur.n, name: cur.name, score };
 }
 
-/** Üyeye gösterilecek seviye bilgisi: yalnız ad ve sıra. Puan, eşik ve seviyenin elle mi verildiği DIŞARI verilmez
- *  (seviye atlama mantığı görünmez; elle verilen seviye yalnız denetim kaydında görülür). */
+/** Başkalarına gösterilecek seviye bilgisi: yalnız ad ve sıra. Seviyenin elle mi verildiği dışarı verilmez (yalnız denetim kaydında).
+ *  v34: üyenin KENDİ puanı ve ilerlemesi yalnız kendisine (forum ayarları) gösterilir. */
 export function publicLevel(l) { return { n: l.n, name: l.name, assigned: !!l.assigned, official: !!l.official, brand: !!l.brand }; }

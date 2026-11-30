@@ -515,7 +515,7 @@
         if (mqMob.matches) { menuEl.appendChild(P.wrap); menuEl.appendChild(F.wrap); }
         else { row.insertBefore(P.wrap, P.head.nextSibling); row.insertBefore(F.wrap, F.head.nextSibling); }
       }
-      AVF.mount(menuEl, row); place();
+      AVF.mount(menuEl, AVF.stripArrows ? AVF.stripArrows(row) : row); place();   // v34: mobilde ‹ › ile de geçilir
       requestAnimationFrame(function () { requestAnimationFrame(function () { P.wrap.classList.remove("still"); F.wrap.classList.remove("still"); }); });   // ilk çizimde açılma animasyonu oynamaz
       if (!menuEl._mq) { menuEl._mq = true; var pl = function () { paintMenu(); }; if (mqMob.addEventListener) mqMob.addEventListener("change", pl); else if (mqMob.addListener) mqMob.addListener(pl); }
       // mobilde etkin sekme görünür alana kaydırılır

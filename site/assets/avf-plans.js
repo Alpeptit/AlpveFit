@@ -544,7 +544,7 @@
     cb.addEventListener("change", function () { on = cb.checked; sync(); });
     var est = E ? h("div", { class: "tg-est" },
         h("p", { "data-notr": "", text: EN() ? "Basal " + nf(E.bmr, 0) + " kcal × activity " + nf(E.pal, 2) + " = " + nf(E.tdee, 0) + " kcal maintenance" + (E.goal ? "; for “" + T(E.goal) + "” " + nf(E.kcal, 0) + " kcal" : "") + "."
-          : "Bazal " + nf(E.bmr, 0) + " kcal × aktivite " + nf(E.pal, 2) + " = " + nf(E.tdee, 0) + " kcal koruma" + (E.goal ? "; “" + E.goal + "” hedefi için " + nf(E.kcal, 0) + " kcal" : "") + "." }),
+          : "Bazal " + nf(E.bmr, 0) + " kcal × aktivite " + nf(E.pal, 2) + " = " + nf(E.tdee, 0) + " kcal koruma" + (E.goal ? "; “" + (AVF.goalText ? AVF.goalText(E.goal) : E.goal) + "” hedefi için " + nf(E.kcal, 0) + " kcal" : "") + "." }),
         h("p", { class: "mbar", "data-notr": "" }, h("span", null, h("small", { text: "Protein" }), h("b", { text: E.p + " g" })), h("span", null, h("small", { text: "Karbonhidrat" }), h("b", { text: E.c + " g" })), h("span", null, h("small", { text: "Yağ" }), h("b", { text: E.f + " g" }))),
         E.missing.length ? h("small", { class: "hint", "data-notr": "", text: EN() ? "Not declared by the member: " + E.missing.map(function (k) { return MISS_EN[k]; }).join(", ") + ". Average values were assumed." : "Üyenin belirtmediği: " + E.missing.map(function (k) { return MISS[k]; }).join(", ") + ". Ortalama değer kabul edildi." }) : null,
         h("button", { type: "button", class: "btn sm ghost", onclick: function () { ins.kcal.value = E.kcal; ins.p.value = E.p; ins.c.value = E.c; ins.f.value = E.f; if (!on) { on = true; cb.checked = true; } sync(); } }, AVF.icon("check", "bico"), h("span", { text: "Tahmini değerleri kullan" })))

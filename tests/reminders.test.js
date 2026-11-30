@@ -7,7 +7,7 @@ test("hatırlatma listesi: geçerli saatler sıralanır, bağlantı türe göre"
   const v = remindersIn([{ slot: "supp:morning", label: "Sabah supplementleri", time: "08:15" }, { slot: "meal:0", label: "Sabah Kahvaltısı", time: "08:00" }]);
   assert.deepEqual(v.times.map((t) => t.time), ["08:00", "08:15"]);
   assert.equal(v.times[0].url, "/panel/beslenme");
-  assert.equal(v.times[1].url, "/panel/supplement");
+  assert.equal(v.times[1].url, "/panel/takviye");
 });
 test("hatırlatma listesi: hatalı saat, tür, tekrar ve üst sınır", () => {
   assert.match(remindersIn([{ slot: "meal:0", time: "24:00" }]).error, /SS:DD/);
