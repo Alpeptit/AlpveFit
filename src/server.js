@@ -21,6 +21,7 @@ import { accountRouter } from "./routes/account.js";
 import { notificationsRouter } from "./routes/notifications.js";
 import { pushRouter } from "./routes/push.js";
 import { journalRouter } from "./routes/journal.js";
+import { checkinsRouter } from "./routes/checkins.js";
 import { assistantRouter } from "./routes/assistant.js";
 import { analyticsRouter } from "./routes/analytics.js";
 import { startDigestJob } from "./utils/digest.js";
@@ -256,6 +257,7 @@ app.use("/api", privacyRouter);       // /api/me/request-delete, /api/me/confirm
 app.use("/api", accountRouter);       // /api/account/* (ad/e-posta/şifre değişikliği)
 app.use("/api", notificationsRouter); // /api/notifications
 app.use("/api", journalRouter);       // /api/journal/* — Gelişim Günlüğüm (ölçüler, fotoğraflar, seri)
+app.use("/api", checkinsRouter);      // /api/checkins — haftalık kontrol formu (v31)
 app.use("/api", pushRouter);          // /api/push/* — telefona / masaüstüne bildirim (Web Push)
 app.use("/api", ordersRouter);        // /api/packages, /api/orders/* — paket siparişi (USDT TRC20)
 // Canlı destek ve destek talepleri: ayrı ve dar bir hız sınırı (yoklama + mesaj gönderimi). Genel sınırlar da geçerlidir.

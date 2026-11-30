@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var AVF = window.AVF, h = AVF.h;
-  var me = null, view, tab = "uyeler", sel = null, hub = null, hubTab = "hesap", navCount = { orders: 0, tickets: 0 };
+  var me = null, view, tab = "uyeler", sel = null, hub = null, hubTab = "hesap", navCount = { orders: 0, tickets: 0, checkins: 0 };
   var KINDS = Object.keys(AVF.KIND);
   var PKG = { starter: "Başlangıç Paketi", advanced: "İleri Seviye Program", competitor: "Yarışmacı Paketi" };
   var OSTATUS = { pending: "Ödeme bekleniyor", paid: "Ödendi", expired: "Süresi doldu", cancelled: "İptal edildi" };
@@ -35,9 +35,9 @@
     // v25: koçluk üyeleri ile forum üyeleri ayrı listelenir; forum yönetimi (şikâyet, yasak, kategori, kayıt) panelin içinde
     // v29: tek üye listesi (koçluk ve forum üyeleri ayrımı yok); Forum Yönetimi, Denetim Kaydı'nın hemen üstünde
     var tabs = [["uyeler", "users", "Üyeler"]];
-    if (me.role === "admin") tabs.push(["siparisler", "tag", "Siparişler"], ["destek", "headset", "Destek Talepleri"], ["analiz", "chart", "Ziyaret Analizi"], ["forum", "msg", "Forum Yönetimi"], ["denetim", "list", "Denetim Kaydı"]);
+    if (me.role === "admin") tabs.push(["siparisler", "tag", "Siparişler"], ["destek", "headset", "Destek Talepleri"], ["kontroller", "clipboard", "Haftalık Kontroller"], ["analiz", "chart", "Ziyaret Analizi"], ["forum", "msg", "Forum Yönetimi"], ["denetim", "list", "Denetim Kaydı"]);
     var menu = h("nav", { class: "card menu", "aria-label": "Uzman menüsü" }, tabs.map(function (t) {
-      var b = h("a", { href: "#", onclick: function (e) { e.preventDefault(); tab = t[0]; sel = null; hub = null; render(); } }, AVF.icon(t[1]), t[2]), badge = t[0] === "siparisler" ? navCount.orders : t[0] === "destek" ? navCount.tickets : 0;
+      var b = h("a", { href: "#", onclick: function (e) { e.preventDefault(); tab = t[0]; sel = null; hub = null; render(); } }, AVF.icon(t[1]), t[2]), badge = t[0] === "siparisler" ? navCount.orders : t[0] === "destek" ? navCount.tickets : t[0] === "kontroller" ? navCount.checkins : 0;
       if (badge) b.appendChild(h("span", { class: "badge", "data-notr": "", text: badge > 9 ? "9+" : String(badge) }));
       if (t[0] === tab) b.setAttribute("aria-current", "page"); return b;
     }));
@@ -51,6 +51,7 @@
     frame(c);
     if (tab === "siparisler") return ordersView(c);
     if (tab === "destek") return supportView(c);
+    if (tab === "kontroller") return checkinsView(c);
     if (tab === "forum") return forumView(c);
     if (tab === "forum-uyeler") { tab = "uyeler"; }
     if (hub && me.role === "admin") return memberHub(c, hub);
@@ -101,6 +102,54 @@
     AVF.mount(c, h("h2", { class: "ptitle" }, AVF.icon("headset"), " Destek talepleri"), summary, h("p", { class: "hint", style: "margin:-8px 0 14px", text: "Yanıt bekleyen her talep için 8 saatlik yanıt süresi işler (üyenin yanıtsız ilk mesajından itibaren); süresi en az kalan en üstte." }), body);
     api("GET", "/support/summary").then(function (s) { summary.textContent = "Yanıt bekleyen talep: " + s.tickets; }, function () {});
     return ticketsPane(body);
+  }
+  // ---------- v31: haftalık kontrol formları — 24 saatlik inceleme kuyruğu ----------
+  var CK_SCALES = [["adherence_nutrition", "Beslenmeye uyum", "apple"], ["adherence_training", "Antrenmana uyum", "dumb"], ["energy", "Enerji", "flame"], ["hunger", "Açlık", "utensils"], ["stress", "Stres", "pulse"]], ckTab = "open";
+  function ckWeek(ws) { var a = new Date(ws + "T12:00:00Z"), b = new Date(a.getTime() + 6 * 864e5), o = { day: "numeric", month: "short", timeZone: "UTC" }, l = AVF.lang === "en" ? "en-GB" : "tr-TR"; return a.toLocaleDateString(l, o) + " – " + b.toLocaleDateString(l, o); }
+  function ckNum(n) { return n == null ? "—" : Number(n).toLocaleString(AVF.lang === "en" ? "en-US" : "tr-TR", { maximumFractionDigits: 1 }); }
+  function checkinsView(c) {
+    var body = h("div"), tabsEl = h("div", { class: "ftabs", role: "tablist", "aria-label": "Kontrol formları" });
+    AVF.mount(c, h("h2", { class: "ptitle" }, AVF.icon("clipboard"), " Haftalık kontroller"),
+      h("p", { class: "hint", style: "margin:-8px 0 14px", text: "Üyelerin haftalık formları. Her form için gönderildiği andan itibaren 24 saatlik inceleme süresi işler; süresi en az kalan en üstte. Yanıt verdiğinizde üyeye bildirim gider ve o haftanın formu kilitlenir." }),
+      tabsEl, body);
+    function paintTabs() {
+      AVF.mount(tabsEl, [["open", "clock", "İnceleme bekleyen"], ["reviewed", "check", "İncelenen"]].map(function (t) {
+        return h("button", { type: "button", role: "tab", class: "ftab", "aria-selected": String(ckTab === t[0]), onclick: function () { ckTab = t[0]; paintTabs(); load(); } }, AVF.icon(t[1]), h("span", { text: t[2] }));
+      }));
+    }
+    function load() {
+      AVF.mount(body, AVF.skeleton(3));
+      api("GET", "/checkins?status=" + ckTab).then(function (d) {
+        if (ckTab === "open") { navCount.checkins = d.rows.length; }
+        if (!d.rows.length) return AVF.mount(body, AVF.state("clipboard", ckTab === "open" ? "İnceleme bekleyen form yok" : "Henüz incelenen form yok", ckTab === "open" ? "Üyeler haftalık formu gönderdiğinde burada görünür." : ""));
+        AVF.mount(body, h("div", { class: "stack" }, d.rows.map(function (r) { return ckItem(r, load); })));
+      }, function (e) { AVF.mount(body, AVF.state("alert", "Formlar yüklenemedi", AVF.errText(e), h("button", { class: "btn", type: "button", onclick: load }, "Tekrar dene"))); });
+    }
+    paintTabs(); load();
+  }
+  function ckItem(r, reload) {
+    var open = !r.reviewed_at, eb = h("div");
+    var dw = r.weight_kg != null && r.prev_weight_kg != null ? Math.round((r.weight_kg - r.prev_weight_kg) * 10) / 10 : null;
+    var ta = h("textarea", { class: "inp", rows: "3", maxlength: "2000", placeholder: "Üyeye yanıtınız (ör. bu haftaki gelişim, plandaki değişiklik, dikkat edilecekler)…", "aria-label": "Yanıt" });
+    var send = h("button", { class: "btn sm", type: "submit" }, AVF.icon("send", "bico"), h("span", { text: "Yanıtla ve incelendi say" }));
+    var content = [
+      open ? h("div", { class: "cd-box" }, countdown(r.due_at, 24), h("p", { class: "hint", text: "İnceleme süresi: 24 saat · Gönderilme: " + AVF.fmtDateTime(r.created_at) + (r.updated_at && r.updated_at !== r.created_at ? " · son güncelleme: " + AVF.fmtDateTime(r.updated_at) : "") })) : null,
+      h("div", { class: "kv" },
+        kv("scale", "Kilo", r.weight_kg != null ? ckNum(r.weight_kg) + " kg" + (dw !== null ? " (" + (dw > 0 ? "+" : "") + ckNum(dw) + " kg, önceki forma göre)" : "") : "Girilmedi"),
+        kv("moon", "Ortalama uyku", ckNum(r.sleep_hours) + " saat"),
+        CK_SCALES.map(function (s) { return kv(s[2], s[1], r[s[0]] + " / 5"); })),
+      r.note ? h("p", { class: "pl-note" }, AVF.icon("notes"), h("span", { "data-notr": "", text: r.note })) : null,
+      open ? h("form", { novalidate: true, class: "stack", style: "margin-top:12px", onsubmit: function (e) {
+        e.preventDefault(); AVF.mount(eb, null);
+        if (ta.value.trim().length < 2) return err(eb, { data: { error: "Üyeye kısa bir yanıt yazın." } });
+        AVF.busy(send, true, "Gönderiliyor…");
+        api("POST", "/checkins/" + r.id + "/review", { reply: ta.value.trim() }).then(function () { AVF.toast("Yanıt gönderildi; üyeye bildirim gitti."); navCount.checkins = Math.max(0, navCount.checkins - 1); reload(); }, function (er) { AVF.busy(send, false); err(eb, er); });
+      } }, AVF.field("Yanıtınız", ta), eb, h("div", { class: "row" }, send))
+        : h("div", { class: "ck-reply" }, h("b", null, AVF.icon("msg"), h("span", { text: "Yanıtınız" })), h("p", { "data-notr": "", text: r.coach_reply || "" }), h("small", { class: "hint", "data-notr": "", text: AVF.fmtDateTime(r.reviewed_at) })),
+      h("div", { class: "row" }, h("button", { class: "btn ghost sm", type: "button", onclick: function () { tab = "uyeler"; hub = r.member_id; hubTab = "kocluk"; render(); } }, AVF.icon("user", "bico"), h("span", { text: "Üye ayrıntısı" })))];
+    var acc = AVF.accordion({ icon: "clipboard", title: r.full_name + " · " + ckWeek(r.week_start), sub: [r.user_code, r.weight_kg != null ? ckNum(r.weight_kg) + " kg" : null, open ? "İnceleme bekliyor" : "İncelendi " + AVF.fmtDateTime(r.reviewed_at)].filter(Boolean).join(" · "), content: content });
+    if (open) { var hd = acc.querySelector("button"); if (hd) hd.insertBefore(countdown(r.due_at, 24, true), hd.lastChild); }
+    return acc;
   }
   function attList(list) {
     if (!list || !list.length) return null;
@@ -1125,8 +1174,8 @@
       me = r;
       if (me.role !== "admin") return render();
       // menü sayaçları: teslim bekleyen sipariş ve yanıt bekleyen destek talebi
-      Promise.all([api("GET", "/due-plans").catch(function () { return []; }), api("GET", "/support/summary").catch(function () { return { tickets: 0 }; })]).then(function (x) {
-        navCount = { orders: x[0].length, tickets: x[1].tickets || 0 }; render();
+      Promise.all([api("GET", "/due-plans").catch(function () { return []; }), api("GET", "/support/summary").catch(function () { return { tickets: 0 }; }), api("GET", "/checkins/summary").catch(function () { return { open: 0 }; })]).then(function (x) {
+        navCount = { orders: x[0].length, tickets: x[1].tickets || 0, checkins: x[2].open || 0 }; render();
       });
     }, function (e) {
       var d = e.data || {};

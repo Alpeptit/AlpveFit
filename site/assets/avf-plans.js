@@ -120,7 +120,7 @@
   };
   function nutritionView(d, ctx) {
     var days = d.days || [{ title: "", meals: d.meals || [], note: "" }];
-    return [AVF.fixedNote(), dayTabs(days.map(function (x, i) { return x.title || (days.length > 1 ? (i + 1) + ". Gün" : T("Her gün")); }), function (i) { return nutritionDay(days[i], ctx, "n" + i); }, ctx.print)];
+    return [AVF.fixedNote(), dayTabs(days.map(function (x, i) { return x.title || (days.length > 1 ? (i + 1) + ". Gün" : T("Her gün")); }), function (i) { return nutritionDay(days[i], Object.assign({}, ctx, { target: d.target }), "n" + i); }, ctx.print), ctx.print ? null : shoppingList(days)];
   }
   // v29: öğünler tek tek açılıp kapanır (üye ve uzman önizlemesi); yazdırmada hepsi açık
   var mealOpen = {};
@@ -155,11 +155,49 @@
     });
     meals = [allToggle(meals)].concat(meals);
     var food = sum(all), st = suppTotal(ctx.supp), hasSupp = st.kcal > 0;
-    return [h("div", { class: "pl-total" }, h("b", { class: "pl-tt", text: "Günlük toplam" }), macroBar(food, true),
+    return [h("div", { class: "pl-total" }, h("b", { class: "pl-tt", text: "Günlük toplam" }), macroBar(food, true), targetDiff(food, ctx.target),
       food.fib ? h("div", { class: "pl-fib" }, AVF.icon("leaf"), h("small", { text: "Toplam lif (sebzeler makroya eklenmez)" }), h("b", { "data-notr": "", text: nf(food.fib) + " g" })) : null,
       hasSupp ? h("div", { class: "pl-sup" }, h("small", { text: "Supplementler (tipik değer)" }), macroBar(st)) : null,
       hasSupp ? h("div", { class: "pl-sup all" }, h("small", { text: "Supplementler dahil genel toplam" }), macroBar(sum([food, st]), true)) : null,
       h("small", { class: "hint", text: "Aksi belirtilmedikçe besinler çiğ (pişirilmeden önceki) ağırlıktır; haşlanmış ağırlıkla yazılanların değeri çiğ karşılığından hesaplanır. Besin değerleri: USDA FoodData Central." })), meals, noteBox(dy.note)];
+  }
+  // ---- v31: haftalık alışveriş listesi — plandaki gramajlar toplanır; haşlanmış yazılanlar çiğ karşılığına çevrilir (market çiğ satar).
+  // Tek günlük plan 7 gün sayılır; günlere bölünmüş planda her gün haftada bir kez sayılır.
+  AVF.shoppingList = function (days) {
+    var mult = days.length === 1 ? 7 : 1, acc = {};
+    days.forEach(function (dy) { (dy.meals || []).forEach(function (m) { (m.items || []).forEach(function (it) {
+      var f = foodOf(it.food); if (!f || !(Number(it.qty) > 0)) return;
+      var q = Number(it.qty) * mult, g = f.unit === "adet" ? q : it.basis === "cooked" && f.cook ? q / f.cook : q;
+      (acc[f.key] = acc[f.key] || { f: f, q: 0 }).q += g;
+    }); }); });
+    return (CAT.foodGroups || []).map(function (gr) {
+      var rows = Object.keys(acc).map(function (k) { return acc[k]; }).filter(function (r) { return r.f.group === gr[0]; }).sort(function (a, b) { return b.q - a.q; });
+      return rows.length ? { key: gr[0], name: gr[1], icon: gr[2], rows: rows } : null;
+    }).filter(Boolean);
+  };
+  function shopQty(f, q) {
+    if (f.unit === "adet") return Math.ceil(q) + (EN() ? " pcs" : " adet");
+    var g = Math.ceil(q / 10) * 10;
+    return (g >= 1000 ? nf(g / 1000, 2) + " kg" : nf(g, 0) + " g") + " · " + nf(g / LB, 2) + " lbs";
+  }
+  function shoppingList(days) {
+    var groups = AVF.shoppingList(days); if (!groups.length) return null;
+    var lines = [];
+    var body = groups.map(function (gr) {
+      lines.push(T(gr.name) + ":");
+      return h("div", { class: "sh-g" }, h("b", { class: "sh-h" }, AVF.icon(gr.icon), h("span", { text: gr.name })),
+        h("ul", { class: "pl-list sh-l" }, gr.rows.map(function (r) {
+          var qt = shopQty(r.f, r.q); lines.push("- " + T(r.f.name) + ": " + qt);
+          return h("li", null, h("span", { class: "pl-n" }, AVF.glyph("food", r.f.key), h("span", { text: r.f.name })), h("b", { class: "pl-q", "data-notr": "", text: qt }));
+        })));
+    });
+    var copy = h("button", { type: "button", class: "btn sm ghost", onclick: function () {
+      var txt = T("Haftalık alışveriş listesi") + "\n\n" + lines.join("\n");
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { AVF.toast(T("Liste kopyalandı.")); }, function () { AVF.toast(T("Kopyalanamadı.")); });
+    } }, AVF.icon("copy", "bico"), h("span", { text: "Listeyi kopyala" }));
+    return foldCard("shop", false, [h("span", { class: "tile" }, AVF.icon("clipboard")), h("div", null, h("b", { text: "Haftalık alışveriş listesi" }),
+      h("small", { class: "pl-kc", "data-notr": "", text: days.length === 1 ? T("Planınızın 7 günlük toplamı, çiğ ağırlıkla") : EN() ? "Total for the " + days.length + " days in your plan, raw weight" : "Plandaki " + days.length + " günün toplamı, çiğ ağırlıkla" }))],
+      [h("div", { class: "sh-b" }, body), h("small", { class: "hint", text: "Haşlanmış ağırlıkla yazılan besinler çiğ karşılığına çevrildi; miktarlar 10 g'a yukarı yuvarlandı. Sebze ve meyvede biraz pay bırakın." }), h("div", { class: "row" }, copy)]);
   }
   function fibTxt(mc) { return (EN() ? "Fibre " : "Lif ") + nf(mc.fib) + " g" + (EN() ? " · no macros counted" : " · makroya eklenmez"); }
   function trainingView(d, ctx) {
@@ -462,6 +500,63 @@
   }
   function errList(errs, extra) { return errs.length ? h("div", { class: "note err pl-errs", role: "alert" }, h("b", { text: "Kaydetmeden önce düzeltin:" }), h("ul", null, errs.map(function (e) { return h("li", { "data-notr": "", text: e }); })), extra || null) : null; }
 
+  // ---- v31: günlük hedef (koç belirler; üyeye "günlük hedef" olarak gösterilir) ve tahmini ihtiyaç (yalnız koç görür)
+  function targetErr(t) {
+    if (!t) return null;
+    var ok = function (v, lo, hi) { return Number.isInteger(v) && v >= lo && v <= hi; };
+    if (!ok(t.kcal, 800, 6000)) return T("Günlük hedef kalori 800–6000 kcal arasında olmalıdır.");
+    if (!ok(t.p, 0, 600) || !ok(t.c, 0, 900) || !ok(t.f, 0, 400)) return T("Hedef makrolar tam sayı olmalıdır (protein 0–600 g, karbonhidrat 0–900 g, yağ 0–400 g).");
+    var m = t.p * 4 + t.c * 4 + t.f * 9;
+    if (Math.abs(m - t.kcal) > Math.max(60, t.kcal * 0.05)) return (EN() ? "Target macros add up to " + m + " kcal; that doesn't match the target calories (" + t.kcal + " kcal)." : "Hedef makrolar " + m + " kcal ediyor; hedef kaloriyle (" + t.kcal + " kcal) uyuşmuyor.");
+    return null;
+  }
+  function targetDiff(t, tg) {
+    if (!tg) return null;
+    function cell(lbl, cur, goal, unit, cls) {
+      var dv = Math.round((cur - goal) * 10) / 10, pct = goal ? Math.round(dv / goal * 100) : 0, off = Math.abs(pct) > 10 ? " off" : Math.abs(pct) > 5 ? " near" : " ok";
+      return h("span", { class: "tg-c" + off + (cls ? " " + cls : "") }, h("small", { text: lbl }), h("b", { "data-notr": "", text: nf(goal, 0) + " " + unit }),
+        h("em", { "data-notr": "", text: (dv > 0 ? "+" : "") + nf(dv, unit === "kcal" ? 0 : 1) + " " + unit }));
+    }
+    return h("div", { class: "pl-tgd", "aria-label": T("Hedefe göre") }, h("small", { class: "tg-l" }, AVF.icon("flag"), h("span", { text: "Hedefe göre" })),
+      cell("Kalori", t.kcal, tg.kcal, "kcal"), cell("Protein", t.p, tg.p, "g", "p"), cell("Karbonhidrat", t.c, tg.c, "g", "c"), cell("Yağ", t.f, tg.f, "g", "f"));
+  }
+  var MISS = { steps: "günlük adım aralığı", training_days: "haftalık antrenman günü", gender: "cinsiyet", goal: "hedef" };
+  var MISS_EN = { steps: "daily step range", training_days: "weekly training days", gender: "sex", goal: "goal" };
+  function targetCard(d, E, onChange) {
+    var on = !!d.target, box = h("section", { class: "pl-card pl-tgt" });
+    var t0 = d.target || (E ? { kcal: E.kcal, p: E.p, c: E.c, f: E.f } : { kcal: "", p: "", c: "", f: "" });
+    var ins = { kcal: numIn(t0.kcal, "kcal", "110px", 0), p: numIn(t0.p, "g", "90px", 0), c: numIn(t0.c, "g", "90px", 0), f: numIn(t0.f, "g", "90px", 0) };
+    var sumEl = h("small", { class: "hint", "data-notr": "" });
+    function read() { var o = {}; Object.keys(ins).forEach(function (k) { var v = ins[k].value.trim(); o[k] = v === "" ? NaN : Number(v); }); return o; }
+    function sync() {
+      var o = read(), m = (o.p || 0) * 4 + (o.c || 0) * 4 + (o.f || 0) * 9;
+      sumEl.textContent = EN() ? "From macros: " + nf(m, 0) + " kcal" : "Makrolardan: " + nf(m, 0) + " kcal";
+      sumEl.classList.toggle("bad", !!(o.kcal && Math.abs(m - o.kcal) > Math.max(60, o.kcal * 0.05)));
+      if (on) d.target = { kcal: o.kcal, p: o.p, c: o.c, f: o.f }; else delete d.target;
+      Object.keys(ins).forEach(function (k) { ins[k].disabled = !on; });
+      onChange();
+    }
+    Object.keys(ins).forEach(function (k) { ins[k].addEventListener("input", sync); });
+    var cb = h("input", { type: "checkbox", class: "tg-on" }); cb.checked = on;
+    cb.addEventListener("change", function () { on = cb.checked; sync(); });
+    var est = E ? h("div", { class: "tg-est" },
+        h("p", { "data-notr": "", text: EN() ? "Basal " + nf(E.bmr, 0) + " kcal × activity " + nf(E.pal, 2) + " = " + nf(E.tdee, 0) + " kcal maintenance" + (E.goal ? "; for “" + T(E.goal) + "” " + nf(E.kcal, 0) + " kcal" : "") + "."
+          : "Bazal " + nf(E.bmr, 0) + " kcal × aktivite " + nf(E.pal, 2) + " = " + nf(E.tdee, 0) + " kcal koruma" + (E.goal ? "; “" + E.goal + "” hedefi için " + nf(E.kcal, 0) + " kcal" : "") + "." }),
+        h("p", { class: "mbar", "data-notr": "" }, h("span", null, h("small", { text: "Protein" }), h("b", { text: E.p + " g" })), h("span", null, h("small", { text: "Karbonhidrat" }), h("b", { text: E.c + " g" })), h("span", null, h("small", { text: "Yağ" }), h("b", { text: E.f + " g" }))),
+        E.missing.length ? h("small", { class: "hint", "data-notr": "", text: EN() ? "Not declared by the member: " + E.missing.map(function (k) { return MISS_EN[k]; }).join(", ") + ". Average values were assumed." : "Üyenin belirtmediği: " + E.missing.map(function (k) { return MISS[k]; }).join(", ") + ". Ortalama değer kabul edildi." }) : null,
+        h("button", { type: "button", class: "btn sm ghost", onclick: function () { ins.kcal.value = E.kcal; ins.p.value = E.p; ins.c.value = E.c; ins.f.value = E.f; if (!on) { on = true; cb.checked = true; } sync(); } }, AVF.icon("check", "bico"), h("span", { text: "Tahmini değerleri kullan" })))
+      : h("p", { class: "hint", text: "Boy, kilo ve yaş bilgisi olmadığı için tahmin yapılamıyor; hedefi elle girebilirsiniz." });
+    AVF.mount(box, h("div", { class: "pl-h" }, h("span", { class: "tile" }, AVF.icon("flag")), h("div", null, h("b", { text: "Günlük hedef" }), h("small", { text: "Tahmini ihtiyaç yalnız size gösterilir; işaretlerseniz hedef üyenin planında görünür." }))),
+      est,
+      h("label", { class: "chk" }, cb, h("span", { text: "Günlük hedefi plana yaz (üye görür)" })),
+      h("div", { class: "tg-in" }, h("label", null, h("small", { text: "Kalori" }), ins.kcal), h("label", null, h("small", { text: "Protein" }), ins.p), h("label", null, h("small", { text: "Karbonhidrat" }), ins.c), h("label", null, h("small", { text: "Yağ" }), ins.f)),
+      sumEl,
+      h("small", { class: "hint", text: "Tahmin: Mifflin–St Jeor bazal metabolizma × beyan edilen günlük adım ve antrenman günü; yağ yakımında %20 açık, kas kazanımında %10, güç artışında %5 fazla. Bir başlangıç noktasıdır; üyenin haftalık gelişimine göre ayarlayın." }));
+    Object.keys(ins).forEach(function (k) { ins[k].disabled = !on; });
+    var o0 = read(); sumEl.textContent = EN() ? "From macros: " + nf((o0.p || 0) * 4 + (o0.c || 0) * 4 + (o0.f || 0) * 9, 0) + " kcal" : "Makrolardan: " + nf((o0.p || 0) * 4 + (o0.c || 0) * 4 + (o0.f || 0) * 9, 0) + " kcal";
+    return box;
+  }
+
   // ---- beslenme (günler adla; en az 2 öğün, ilk ve son öğün sabit; öğünler açılıp kapanır; çiğ / haşlanmış ağırlık)
   function nutritionEd(root, d, changed, ctx) {
     var P = ctx && ctx.profile, nm0 = P && P.meals_per_day >= 2 ? Math.min(CAT.mealsMax, P.meals_per_day) : 2;
@@ -479,7 +574,7 @@
     function paintTotal() {
       var all = []; dm().meals.forEach(function (m) { m.items.forEach(function (it) { var f = foodOf(it.food); if (f && it.qty) all.push(macro(f, Number(it.qty) || 0, it.basis)); }); });
       var t = sum(all);
-      AVF.mount(total, h("b", { class: "pl-tt", "data-notr": "", text: dayName(cur) + " — " + T("Günlük toplam") }), macroBar(t, true),
+      AVF.mount(total, h("b", { class: "pl-tt", "data-notr": "", text: dayName(cur) + " — " + T("Günlük toplam") }), macroBar(t, true), targetDiff(t, d.target),
         t.fib ? h("div", { class: "pl-fib" }, AVF.icon("leaf"), h("small", { text: "Toplam lif (sebzeler makroya eklenmez)" }), h("b", { "data-notr": "", text: nf(t.fib) + " g" })) : null,
         h("small", { class: "hint", text: "Besinler varsayılan olarak çiğ ağırlıktır; pişirilen besinlerde “Haşlanmış” seçilirse değer çiğ karşılığından hesaplanır. Yumurta adet, diğerleri gram; üyeye gram ve lbs gösterilir." }));
     }
@@ -555,7 +650,8 @@
       if (focusMeal !== undefined) reveal(list.querySelector('[data-meal="' + focusMeal + '"]'));
     }
     paintAll();
-    AVF.mount(root, profileNote(ctx, "nutrition"), dayBar, total, list, ebox, AVF.field("Genel not", gnote, { optional: true, icon: "notes" }), AVF.fixedNote(true));
+    var tgtBox = targetCard(d, P && P.energy, function () { changed(); paintTotal(); });
+    AVF.mount(root, profileNote(ctx, "nutrition"), tgtBox, dayBar, total, list, ebox, AVF.field("Genel not", gnote, { optional: true, icon: "notes" }), AVF.fixedNote(true));
     function clean(meals) { return meals.map(function (m) { return { items: m.items.filter(function (it) { return it.qty !== "" && it.qty !== null && Number(it.qty) > 0; }).map(function (it) { var o = { food: it.food, qty: it.qty, note: it.note || "" }; if (it.basis === "cooked") o.basis = "cooked"; return o; }), note: m.note }; }); }
     function validate() {
       var errs = [], emptyMid = 0;
@@ -564,6 +660,7 @@
         if (!any) return;
         x.meals.forEach(function (m, i) { if (!m.items.length) { errs.push((days.length > 1 ? dayName(di) + " · " : "") + mealName(i, x.meals.length) + ": " + T("en az bir besin ekleyin.")); if (i > 0 && i < x.meals.length - 1) emptyMid++; } });
       });
+      var te = targetErr(d.target); if (te) errs.push(te);
       AVF.mount(ebox, errList(errs, emptyMid ? h("button", { type: "button", class: "btn sm", onclick: function () {
         days.forEach(function (x) { x.meals = x.meals.filter(function (m, i) { return m.items.length || i === 0 || i === x.meals.length - 1; }); }); shut = {}; pk = {}; paintAll(); changed(); AVF.mount(ebox, null);
       } }, AVF.icon("trash", "bico"), h("span", { text: "Boş ara öğünleri sil" })) : null));
@@ -571,8 +668,10 @@
       return errs;
     }
     return { validate: validate, get: function () {
-      if (days.length === 1 && !days[0].title && !days[0].note) return { meals: clean(days[0].meals), note: d.note };
-      return { days: days.map(function (x, i) { return { title: x.title || (i + 1) + ". Gün", meals: clean(x.meals), note: x.note }; }), note: d.note };
+      var o = days.length === 1 && !days[0].title && !days[0].note ? { meals: clean(days[0].meals), note: d.note }
+        : { days: days.map(function (x, i) { return { title: x.title || (i + 1) + ". Gün", meals: clean(x.meals), note: x.note }; }), note: d.note };
+      if (d.target) o.target = d.target;
+      return o;
     } };
   }
 
