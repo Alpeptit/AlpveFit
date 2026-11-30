@@ -22,6 +22,7 @@ import { notificationsRouter } from "./routes/notifications.js";
 import { pushRouter } from "./routes/push.js";
 import { journalRouter } from "./routes/journal.js";
 import { checkinsRouter } from "./routes/checkins.js";
+import { workoutsRouter } from "./routes/workouts.js";
 import { assistantRouter } from "./routes/assistant.js";
 import { analyticsRouter } from "./routes/analytics.js";
 import { startDigestJob } from "./utils/digest.js";
@@ -36,6 +37,7 @@ import { startPlanMailJob } from "./utils/planNotify.js";
 import { startDataRetentionJob } from "./services/dataRetention.js";
 import { startDeliveryReminderJob } from "./services/deliveryReminder.js";
 import { startCoachingGrantJob } from "./services/coachingGrants.js";
+import { startMemberReminderJobs } from "./services/memberReminders.js";
 import { reencryptSecrets } from "./services/keyRotation.js";
 import { normalizeOrigin } from "./utils/originCheck.js";
 import { clientIpMiddleware, originGuardMiddleware, cloudflareOnlyMiddleware, isCloudflareIp, viaCloudflare, edgePeerIp } from "./utils/clientIp.js";
@@ -258,6 +260,7 @@ app.use("/api", accountRouter);       // /api/account/* (ad/e-posta/şifre deği
 app.use("/api", notificationsRouter); // /api/notifications
 app.use("/api", journalRouter);       // /api/journal/* — Gelişim Günlüğüm (ölçüler, fotoğraflar, seri)
 app.use("/api", checkinsRouter);      // /api/checkins — haftalık kontrol formu (v31)
+app.use("/api", workoutsRouter);      // /api/workouts — antrenman kaydı (v32)
 app.use("/api", pushRouter);          // /api/push/* — telefona / masaüstüne bildirim (Web Push)
 app.use("/api", ordersRouter);        // /api/packages, /api/orders/* — paket siparişi (USDT TRC20)
 // Canlı destek ve destek talepleri: ayrı ve dar bir hız sınırı (yoklama + mesaj gönderimi). Genel sınırlar da geçerlidir.
@@ -335,7 +338,7 @@ process.on("uncaughtException", (err) => {
 let jobsStarted = false;
 function startBackgroundJobs() {   // 180 gün veri saklama — migration bittikten sonra, bir kez
   if (jobsStarted || process.env.RUN_BACKGROUND_JOBS === "false") return;
-  jobsStarted = true; startDataRetentionJob(); startPlanMailJob(); startDigestJob(); startDeliveryReminderJob(); startCoachingGrantJob();
+  jobsStarted = true; startDataRetentionJob(); startPlanMailJob(); startDigestJob(); startDeliveryReminderJob(); startCoachingGrantJob(); startMemberReminderJobs();
   // anahtar yenileme sürüyorsa eski anahtarla şifrelenmiş Authenticator anahtarları güncel anahtara taşınır
   if (process.env.ENCRYPTION_KEY_PREVIOUS) setTimeout(() => { reencryptSecrets().catch((e) => console.error("[key-rotation]", e.message)); }, 3000);
   // ekip içerikleri (forum): eksikler eklenir, sürümü artanlar güncellenir; hata açılışı durdurmaz

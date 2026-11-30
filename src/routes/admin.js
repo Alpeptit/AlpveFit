@@ -21,6 +21,7 @@ import { forumLevel, LEVELS } from "../utils/forumLevels.js";
 import { verifyTotpOnce } from "../utils/totpOnce.js";
 import { estimateEnergy } from "../utils/energy.js";
 import { CHECKIN_SLA_H } from "../utils/checkinRules.js";
+import { LOG_COLS } from "../utils/workout.js";
 import { checkBan, recordFailure, clearFailures, sendLocked } from "../utils/rateLimit.js";
 import { validatePlanData, planDataHasContent } from "../utils/planData.js";
 import { notePlanChange } from "../utils/planNotify.js";
@@ -701,6 +702,13 @@ adminRouter.get("/clients/:id/profile", async (req, res) => {
   const { rows } = await pool.query(`SELECT ${PROFILE_COLS} FROM member_profiles WHERE user_id = $1`, [req.params.id]);
   res.setHeader("Cache-Control", "no-store");
   res.json(rows[0] ? { ...rows[0], energy: estimateEnergy(rows[0]) } : null);   // v31: koç için günlük enerji tahmini
+});
+// v32: üyenin antrenman kaydı (koç görür; son 120 gün)
+adminRouter.get("/clients/:id/workouts", async (req, res) => {
+  if (!ID_RE.test(req.params.id) || !(await canAccessMember(req, req.params.id))) return res.status(404).json({ error: "Üye bulunamadı." });
+  const { rows } = await pool.query(`SELECT ${LOG_COLS} FROM workout_logs WHERE member_id = $1 AND log_date >= (now() AT TIME ZONE 'Europe/Istanbul')::date - 120 ORDER BY log_date DESC, exercise LIMIT 600`, [req.params.id]);
+  res.setHeader("Cache-Control", "no-store");
+  res.json(rows);
 });
 adminRouter.get("/clients/:id/files", async (req, res) => {
   if (!ID_RE.test(req.params.id) || !(await canAccessMember(req, req.params.id))) return res.status(404).json({ error: "Üye bulunamadı." });

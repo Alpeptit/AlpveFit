@@ -174,14 +174,16 @@
     if (n.type === "level_up" || n.type === "forum") return n.type === "forum" && d.kind === "moderation" && !d.topicId ? "/forum" : "/panel/forum-ayarlari/seviye";
     if (n.type === "friend") return "/panel/arkadaslar";
     if (n.type === "coaching") return "/panel";
-    if (n.type === "checkin") return "/panel/haftalik-kontrol";
+    if (n.type === "checkin" || n.type === "checkin_due") return "/panel/haftalik-kontrol";
+    if (n.type === "renewal") return "/paketler";
+    if (n.type === "renewal_admin") return "/uzman";
     if (n.type === "ticket" && d.ticketId) return "/panel/destek/" + d.ticketId;
     if ((n.type === "order_paid" || n.type === "order_payment") && n.order_id) return "/panel/siparis/" + n.order_id;
     if (n.type === "security") return "/panel/hesap";
     if (n.type === "plan_due") return "/uzman";
     return "/panel/bildirimler";
   }
-  function notifIcon(n) { return n.type === "plan_due" ? "clock" : n.type === "security" ? "shield" : n.type === "ticket" ? "ticket" : n.type.indexOf("order") === 0 ? "card" : n.type === "level_up" ? "award" : n.type === "friend" ? "users" : n.type === "forum" ? "msg" : n.type === "coaching" ? "spark" : n.type === "checkin" ? "clipboard" : "list"; }
+  function notifIcon(n) { return n.type === "plan_due" ? "clock" : n.type === "security" ? "shield" : n.type === "ticket" ? "ticket" : n.type.indexOf("order") === 0 ? "card" : n.type === "level_up" ? "award" : n.type === "friend" ? "users" : n.type === "forum" ? "msg" : n.type === "coaching" ? "spark" : n.type === "checkin" || n.type === "checkin_due" ? "clipboard" : n.type === "renewal" || n.type === "renewal_admin" ? "calendar" : "list"; }
   // Bildirimler iki gruptadır: "Koçluk ve Sistem" (plan, sipariş, destek, güvenlik) ve "Forum" (forum, seviye, arkadaşlık).
   var NGROUPS = [["coach", "Koçluk ve Sistem", "list"], ["forum", "Forum", "msg"]];
   function ngroup(n) { return n.group || (n.type === "forum" || n.type === "level_up" || n.type === "friend" ? "forum" : "coach"); }
@@ -491,9 +493,10 @@
     function paintMenu() {
       groups = [];
       var granted = (kinds || []).map(function (k) { return k.kind; });
-      var onKind = Object.keys(AVF.KIND).some(function (k) { return AVF.KIND[k].slug === sub; }) || sub === "agirlik-takibi" || sub === "asistan" || sub === "haftalik-kontrol";
+      var onKind = Object.keys(AVF.KIND).some(function (k) { return AVF.KIND[k].slug === sub; }) || sub === "agirlik-takibi" || sub === "asistan" || sub === "haftalik-kontrol" || sub === "antrenman-kaydi";
       var planItems = Object.keys(AVF.KIND).map(function (k) { return { href: "/panel/" + AVF.KIND[k].slug, icon: AVF.KIND[k].icon, label: AVF.KIND[k].label, locked: kinds && granted.indexOf(k) < 0, current: sub === AVF.KIND[k].slug }; });
       planItems.push({ href: "/panel/agirlik-takibi", icon: "chart", label: "Ağırlık Takibi", locked: kinds && granted.indexOf("training") < 0, current: sub === "agirlik-takibi" });
+      planItems.push({ href: "/panel/antrenman-kaydi", icon: "pen", label: "Antrenman Kaydı", locked: kinds && granted.indexOf("training") < 0, current: sub === "antrenman-kaydi" });   // v32
       planItems.push({ href: "/panel/haftalik-kontrol", icon: "clipboard", label: "Haftalık Kontrol", locked: kinds && !granted.length, current: sub === "haftalik-kontrol" });   // v31
       if (AVF.overview && AVF.overview.assistant) planItems.push({ href: "/panel/asistan", icon: "spark", label: "Koç Asistanı", current: sub === "asistan" });
       var P = collapsible("plans", "/panel", "list", "Planlarım", planItems, onKind, sub === "");
@@ -529,6 +532,7 @@
       if (sub === "agirlik-takibi") return (kinds || []).some(function (k) { return k.kind === "training"; }) ? AVF.progressView(content, {}) : AVF.mount(content, h("h2", { class: "ptitle", text: "Ağırlık Takibi" }), AVF.state("lock", "Bu bölüm hesabınız için etkin değil", "Antrenman programınız tanımlandığında ağırlık takibi açılır.", link("/panel", "Planlarıma dön", { class: "btn" })));
       if (sub === "gelisim") return AVF.journalView(content);
       if (sub === "haftalik-kontrol") return AVF.checkinView ? AVF.checkinView(content) : null;
+      if (sub === "antrenman-kaydi") return AVF.workoutView ? AVF.workoutView(content) : null;
       if (sub === "asistan") return AVF.assistantView ? AVF.assistantView(content) : null;
       if (sub === "bildirimler") return notificationsView(content);
       if (sub === "siparisler") return AVF.ordersView(content);
@@ -583,7 +587,7 @@
     Promise.all([Promise.all(live.map(function (k) { return fetchPlans(k).catch(function () { return []; }); })), AVF.planCatalog ? AVF.planCatalog(false).catch(function () { return null; }) : null]).then(function (r) {
       if (!body.isConnected) return;
       var rows = {}; live.forEach(function (k, i) { rows[k] = r[0][i] || []; });
-      var ctx = { supp: rows.supplement && rows.supplement[0] && rows.supplement[0].data };
+      var ctx = { supp: rows.supplement && rows.supplement[0] && rows.supplement[0].data, log: true };
       AVF.mount(body, live.map(function (key) {
         var m = AVF.KIND[key], p = rows[key][0];
         if (!p) return null;
@@ -649,7 +653,7 @@
     var pg = kindPager(kind); if (pg) el.appendChild(pg);
     function paint(rows, suppRows) {
       if (!rows.length) return AVF.mount(list, AVF.state(m.icon, "Henüz plan yok", "Koçunuz planınızı eklediğinde burada görünür ve size bildirim gelir."));
-      var ctx = { supp: suppRows && suppRows[0] && suppRows[0].data };
+      var ctx = { supp: suppRows && suppRows[0] && suppRows[0].data, log: true };
       AVF.mount(list, rows.map(function (p, i) {
         var when = p.starts_on || p.ends_on ? [p.starts_on ? AVF.fmtDate(p.starts_on) : "…", p.ends_on ? AVF.fmtDate(p.ends_on) : "…"].join(" – ") : "";
         return AVF.accordion({ icon: m.icon, open: i === 0, title: p.title, sub: "Hazırlayan: " + p.author_name + " · " + AVF.fmtDate(p.updated_at || p.published_at),
@@ -681,6 +685,11 @@
       h("small", { class: "nk", "data-notr": "", text: [d.orderNumber, d.memberName].filter(Boolean).join(" · ") }));
     if (n.type === "level_up" && d.name) return h("div", {}, h("span", { text: "Tebrikler! Forum seviyeniz yükseldi: " }), h("b", { text: d.name }));
     if (n.type === "friend") return h("div", { text: n.text });
+    // v32: hatırlatmalar — metin dile göre data alanından üretilir
+    if (n.type === "checkin_due") return h("div", { text: "Haftalık kontrol formunuzu doldurma zamanı. Koçunuz bu haftaki gelişiminizi bekliyor." });
+    if (n.type === "renewal" && d.days) return h("div", {}, h("span", { "data-notr": "", text: AVF.lang === "en" ? "Your coaching period ends in " + d.days + " days." : "Koçluk döneminiz " + d.days + " gün içinde sona eriyor." }),
+      d.endsAt ? h("small", { class: "nk", "data-notr": "", text: (AVF.lang === "en" ? "Ends: " : "Bitiş: ") + AVF.fmtDate(d.endsAt) }) : null);
+    if (n.type === "renewal_admin" && d.days) return h("div", {}, h("span", { "data-notr": "", text: n.text }), d.endsAt ? h("small", { class: "nk", "data-notr": "", text: (AVF.lang === "en" ? "Ends: " : "Bitiş: ") + AVF.fmtDate(d.endsAt) }) : null);
     // forum bildirimi: konu başlığı kullanıcı içeriğidir (çevrilmez); moderasyon gerekçesi ve toplu sayı ayrıca gösterilir
     if (n.type === "forum") return h("div", { "data-notr": "" }, h("span", { text: n.text }), d.count > 1 ? h("small", { class: "nk", text: d.count + " yeni" }) : null, d.reason ? h("small", { class: "nk", text: "Gerekçe: " + d.reason }) : null);
     return h("div", { text: n.text });
