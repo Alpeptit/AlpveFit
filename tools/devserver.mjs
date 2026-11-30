@@ -48,7 +48,7 @@ if (process.env.ASSISTANT_MOCK !== "0") {
     return { data: { choices: [{ message: { role: "assistant", content: text } }] } };
   };
 }
-await load("auth.js", "/api/auth"); await load("twoFactor.js", "/api"); await load("account.js", "/api"); await load("notifications.js", "/api"); await load("push.js", "/api"); await load("journal.js", "/api"); await load("checkins.js", "/api"); await load("assistant.js", "/api"); await load("analytics.js", "/api");
+await load("auth.js", "/api/auth"); await load("twoFactor.js", "/api"); await load("account.js", "/api"); await load("notifications.js", "/api"); await load("push.js", "/api"); await load("journal.js", "/api"); await load("checkins.js", "/api"); await load("workouts.js", "/api"); await load("assistant.js", "/api"); await load("analytics.js", "/api");
 await load("privacy.js", "/api"); await load("plans.js", "/api"); await load("orders.js", "/api"); await load("profile.js", "/api"); await load("blog.js", "/api"); await load("uploads.js", "/api"); await load("support.js", "/api"); await load("forum.js", "/api"); await load("board.js", "/api"); await load("progress.js", "/api"); await load("friends.js", "/api"); await load("admin.js", "/api/admin");
 const { hideAdminApi, panelUser, sessionUser } = await import(join(root, "src/utils/panelSession.js"));
 // ekip içerikleri (forum) — sunucudaki gibi açılışta; FORUM_SEED=false ile kapatılır
@@ -73,6 +73,7 @@ http.createServer(async (rq, rs) => {
     if (path === "/__assistant") { rs.writeHead(200, { "content-type": "application/json" }); return rs.end(JSON.stringify(globalThis.__ASSISTANT_REQS || [])); }
     if (path === "/__mails") { const to = url.searchParams.get("to"); const m = [...mails].reverse().find((x) => !to || x.to === to); rs.writeHead(200, { "content-type": "application/json" }); return rs.end(JSON.stringify(m || null)); }
     if (path === "/__digest") { const { runDigest } = await import("../src/utils/digest.js"); const r = await runDigest(Date.now(), { force: true }); rs.writeHead(200, { "content-type": "application/json" }); return rs.end(JSON.stringify(r)); }
+    if (path === "/__member-reminders") { const { runCheckinReminders, runRenewalReminders } = await import("../src/services/memberReminders.js"); const c = await runCheckinReminders(new Date(), { force: true }); const r = await runRenewalReminders(); rs.writeHead(200, { "content-type": "application/json" }); return rs.end(JSON.stringify({ checkin: c, renewal: r })); }
     if (path === "/__coaching-expire") { const { expireGrants } = await import("../src/services/coachingGrants.js"); const n = await expireGrants(); rs.writeHead(200, { "content-type": "application/json" }); return rs.end(JSON.stringify({ n })); }
     if (path === "/__delivery-reminders") { const { runDeliveryReminders } = await import("../src/services/deliveryReminder.js"); const n = await runDeliveryReminders(); rs.writeHead(200, { "content-type": "application/json" }); return rs.end(JSON.stringify({ n })); }
     if (path === "/__flush-plan-mails") { const { flushPlanMails } = await import("../src/utils/planNotify.js"); const n = await flushPlanMails(); rs.writeHead(200, { "content-type": "application/json" }); return rs.end(JSON.stringify({ n })); }

@@ -320,6 +320,20 @@ export function planDueMail(lang, o = {}) {
   return { subject: subj(late ? (en ? "Plan Delivery Overdue" : "Plan Teslimi Gecikti") : (en ? "Plan Delivery Approaching" : "Plan Teslimi Yaklaşıyor")), html, text };
 }
 
+/** v32: koçluk dönemi bitmek üzere (7 ve 2 gün kala). o: { endsAt, days } */
+export function renewalMail(lang, o = {}) {
+  const lg = L(lang), en = lg === "en", base = siteBase();
+  const t = en ? `Your coaching period ends in ${o.days} days` : `Koçluk döneminiz ${o.days} gün içinde sona eriyor`;
+  const blocks = [
+    p(esc(en ? "When the period ends, your coaching service (plan updates, weekly check-ins and coach replies) ends too. Renew to continue without a break; if you have a question, open a support ticket."
+             : "Dönem bittiğinde koçluk hizmetiniz (plan güncellemeleri, haftalık kontrol ve koç yanıtları) da sona erer. Kesintisiz devam etmek için paketinizi yenileyebilirsiniz; sorunuz varsa destek talebi açabilirsiniz.")),
+    rows([[en ? "Period ends" : "Dönemin bitişi", o.endsAt ? fmtDate(o.endsAt, lg) : ""]]),
+    button(en ? "See packages" : "Paketleri incele", base ? `${base}/paketler` : ""),
+  ];
+  const { html, text } = layout(lg, { preheader: t, eyebrow: en ? "Coaching" : "Koçluk", title: t, blocks });
+  return { subject: subj(en ? "Your Coaching Period Is Ending" : "Koçluk Döneminiz Sona Eriyor"), html, text };
+}
+
 /** Hesap etkinleştirildi (kayıt doğrulaması tamamlandı). */
 export function welcomeMail(lang, o = {}) {
   const lg = L(lang), en = lg === "en", base = siteBase();

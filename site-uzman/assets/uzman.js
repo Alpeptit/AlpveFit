@@ -603,6 +603,39 @@
       h("h3", { class: "hub-sh", text: "Hesap işlemleri" }), cell);
     manage(cell, m, "account", reload);
   }
+  // v32: üyenin antrenman kaydı (hareket başına son oturum ve tahmini 1TM değişimi) ve son haftalık kontrolleri
+  function progressSec(m) {
+    var wBox = h("div", null, AVF.skeleton(1)), cBox = h("div", null, AVF.skeleton(1)), pick = null;
+    var sec = h("div", { class: "hub-g hub-prog" },
+      h("section", { class: "card hub-s" }, h("h3", null, AVF.icon("dumb"), h("span", { text: "Antrenman kaydı" })), wBox),
+      h("section", { class: "card hub-s" }, h("h3", null, AVF.icon("clipboard"), h("span", { text: "Haftalık kontroller" })), cBox));
+    function fd(d) { var p = d.split("-"); return p[2] + "." + p[1] + "." + p[0]; }
+    function st(sets) { return sets.map(function (x) { return String(x.w).replace(".", ",") + "×" + x.r; }).join(", "); }
+    api("GET", "/clients/" + m.id + "/workouts").then(function (rows) {
+      if (!rows.length) return AVF.mount(wBox, h("p", { class: "hint", text: "Üye henüz antrenman kaydı girmedi." }));
+      var by = {}; rows.forEach(function (r) { (by[r.exercise] = by[r.exercise] || []).push(r); });
+      var names = Object.keys(by).sort(function (a, b) { return by[b][0].log_date.localeCompare(by[a][0].log_date); });
+      function paint() {
+        if (!pick || !by[pick]) pick = names[0];
+        AVF.mount(wBox, h("ul", { class: "glist wl-adm" }, names.slice(0, 12).map(function (n) {
+          var r = by[n], last = r[0], first = r[r.length - 1], diff = Math.round((last.e1rm_kg - first.e1rm_kg) * 10) / 10;
+          return h("li", { class: n === pick ? "on" : "" }, h("button", { type: "button", class: "lnk", style: "text-align:left;flex:1;text-decoration:none", onclick: function () { pick = n; paint(); } },
+            h("b", { "data-notr": "", text: n }), h("small", { style: "display:block", "data-notr": "", text: fd(last.log_date) + " · " + st(last.sets) + " · " + AVF.t("tahmini 1TM") + " " + String(last.e1rm_kg).replace(".", ",") + " kg" + (r.length > 1 ? " (" + (diff > 0 ? "+" : "") + String(diff).replace(".", ",") + " kg, " + r.length + " " + AVF.t("oturum") + ")" : "") })));
+        })), AVF.workoutChart ? AVF.workoutChart(by[pick].slice(0, 40)) : null);
+      }
+      paint();
+    }, function (e) { AVF.mount(wBox, h("p", { class: "hint", text: AVF.errText(e) })); });
+    Promise.all([api("GET", "/checkins?status=open&member=" + m.id), api("GET", "/checkins?status=reviewed&member=" + m.id)]).then(function (x) {
+      var rows = x[0].rows.concat(x[1].rows).sort(function (a, b) { return b.week_start.localeCompare(a.week_start); }).slice(0, 6);
+      if (!rows.length) return AVF.mount(cBox, h("p", { class: "hint", text: "Üye henüz haftalık kontrol formu göndermedi." }));
+      AVF.mount(cBox, h("ul", { class: "glist" }, rows.map(function (r) {
+        return h("li", null, h("span", { class: "tile sm" }, AVF.icon(r.reviewed_at ? "check" : "clock")), h("div", { class: "gl-t" },
+          h("b", null, h("span", { "data-notr": "", text: ckWeek(r.week_start) }), h("span", { class: r.reviewed_at ? "chip lime" : "chip mute", text: r.reviewed_at ? "İncelendi" : "İnceleme bekliyor" })),
+          h("small", { "data-notr": "", text: [r.weight_kg != null ? ckNum(r.weight_kg) + " kg" : null, AVF.t("Beslenmeye uyum") + " " + r.adherence_nutrition + "/5", AVF.t("Antrenmana uyum") + " " + r.adherence_training + "/5", AVF.t("Enerji") + " " + r.energy + "/5"].filter(Boolean).join(" · ") })));
+      })), h("div", { class: "row" }, h("button", { class: "btn ghost sm", type: "button", onclick: function () { tab = "kontroller"; hub = null; render(); } }, AVF.icon("clipboard", "bico"), h("span", { text: "Kontrol kuyruğuna git" }))));
+    }, function (e) { AVF.mount(cBox, h("p", { class: "hint", text: AVF.errText(e) })); });
+    return sec;
+  }
   function coachingPane(box, m, d, reload) {
     if (m.role !== "user") return AVF.mount(box, AVF.state("notes", "Koçluk yalnız üye hesaplarında", "Bu hesap " + AVF.t(ROLES[m.role]).toLocaleLowerCase("tr") + " hesabıdır."));
     var C = d.coaching, eb = h("div"), act = C.grants.filter(function (g) { return g.active; });
@@ -657,7 +690,7 @@
       }))] : null);
     var plansBox = h("div");
     AVF.mount(box, act.length ? h("div", { class: "note ok", role: "status" }, AVF.icon("check", "bico"), h("span", { text: AVF.t("Etkin hizmet") + ": " + GSRC[act[0].source][0] + " · " + AVF.t("bitiş") + " " + AVF.fmtDate(act[0].ends_at) })) : null,
-      h("div", { class: "hub-g" }, grantSec, hist), h("h3", { class: "hub-sh", text: "Planlar, kişisel bilgiler ve erişim" }), plansBox);
+      h("div", { class: "hub-g" }, grantSec, hist), progressSec(m), h("h3", { class: "hub-sh", text: "Planlar, kişisel bilgiler ve erişim" }), plansBox);
     AVF.mount(plansBox, AVF.skeleton(2));
     api("GET", "/clients?id=" + m.id).then(function (rows) { var r = rows.filter(function (x) { return x.id === m.id; })[0]; if (r) memberView(plansBox, r, { embedded: true }); else AVF.mount(plansBox, null); }, function (e) { err(plansBox, e); });
   }

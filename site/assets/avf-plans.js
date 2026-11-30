@@ -202,9 +202,10 @@
   }
   function fibTxt(mc) { return (EN() ? "Fibre " : "Lif ") + nf(mc.fib) + " g" + (EN() ? " · no macros counted" : " · makroya eklenmez"); }
   function trainingView(d, ctx) {
-    return dayTabs(d.days.map(function (x) { return x.title; }), function (i) { return trainingDay(d.days[i]); }, ctx && ctx.print);
+    return dayTabs(d.days.map(function (x) { return x.title; }), function (i) { return trainingDay(d.days[i], ctx); }, ctx && ctx.print);
   }
-  function trainingDay(dy) {
+  function trainingDay(dy, ctx) {
+    var canLog = ctx && ctx.log && !ctx.print && AVF.workoutButton;   // v32: antrenman kaydı (yalnız üyenin kendi panelinde)
     return (function () {
       var sets = 0, reps = 0, perG = {}, cardio = 0;
       dy.exercises.forEach(function (e) { if (e.group === "cardio") { cardio += e.minutes || 0; return; } sets += e.sets; reps += e.sets * repsAvg(e.reps); perG[e.group] = (perG[e.group] || 0) + e.sets; });
@@ -215,7 +216,8 @@
           return h("li", null, h("span", { class: "pl-n" }, h("span", { class: "gly t-s" }, AVF.icon(g ? g.icon : "dumb", "gly-s")), h("span", { "data-notr": "", text: e.name }), AVF.moveButton ? AVF.moveButton(e.name, e.group) : null),
             h("b", { class: "pl-q big", "data-notr": "", text: e.group === "cardio" ? e.minutes + (EN() ? " min" : " dk") : e.sets + " × " + e.reps }),
             e.group !== "cardio" ? h("small", { class: "pl-m", text: e.sets + (EN() ? " sets · " : " set · ") + e.reps + (EN() ? " reps" : " tekrar") }) : null,
-            e.note ? h("small", { class: "pl-in", "data-notr": "", text: e.note }) : null);
+            e.note ? h("small", { class: "pl-in", "data-notr": "", text: e.note }) : null,
+            canLog && e.group !== "cardio" ? AVF.workoutButton(e) : null);
         })),
         h("div", { class: "pl-vol" }, stat("layers", "Toplam set", String(sets)), stat("refresh", "Toplam tekrar", nf(reps, 0)),
           Object.keys(perG).map(function (k) { var g = groupOf(k); return stat(g ? g.icon : "dumb", g ? short(g.name) : k, perG[k] + (EN() ? " sets" : " set")); }),
