@@ -195,9 +195,10 @@
       var txt = T("Haftalık alışveriş listesi") + "\n\n" + lines.join("\n");
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { AVF.toast(T("Liste kopyalandı.")); }, function () { AVF.toast(T("Kopyalanamadı.")); });
     } }, AVF.icon("copy", "bico"), h("span", { text: "Listeyi kopyala" }));
-    return foldCard("shop", false, [h("span", { class: "tile" }, AVF.icon("clipboard")), h("div", null, h("b", { text: "Haftalık alışveriş listesi" }),
+    var card = foldCard("shop", false, [h("span", { class: "tile" }, AVF.icon("clipboard")), h("div", null, h("b", { text: "Haftalık alışveriş listesi" }),
       h("small", { class: "pl-kc", "data-notr": "", text: days.length === 1 ? T("Planınızın 7 günlük toplamı, çiğ ağırlıkla") : EN() ? "Total for the " + days.length + " days in your plan, raw weight" : "Plandaki " + days.length + " günün toplamı, çiğ ağırlıkla" }))],
       [h("div", { class: "sh-b" }, body), h("small", { class: "hint", text: "Haşlanmış ağırlıkla yazılan besinler çiğ karşılığına çevrildi; miktarlar 10 g'a yukarı yuvarlandı. Sebze ve meyvede biraz pay bırakın." }), h("div", { class: "row" }, copy)]);
+    card.classList.add("pl-shop"); return card;
   }
   function fibTxt(mc) { return (EN() ? "Fibre " : "Lif ") + nf(mc.fib) + " g" + (EN() ? " · no macros counted" : " · makroya eklenmez"); }
   function trainingView(d, ctx) {
