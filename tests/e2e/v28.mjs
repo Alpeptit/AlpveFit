@@ -64,7 +64,7 @@ await shot(q, "profil", ".fs-sec:has(.fs-unterms)");
 // ---- (4) seviye
 await q.goto(BASE + "/panel/forum-ayarlari/seviye"); await q.waitForTimeout(1500);
 const lv = await q.locator(".fs-lvh").innerText();
-chk("seviye: şu anki seviye, numara ve sonraki seviye", /Şu anki seviyeniz/.test(lv) && /Seviye 1 \/ 8/.test(lv) && /Sonraki seviye/.test(lv) && await q.locator(".fs-lvbar").isVisible(), lv);
+chk("seviye: şu anki seviye, numara ve sonraki seviye", /Şu anki seviyeniz/.test(lv) && /Seviye 1 \/ 8/.test(lv) && /seviyesine \d+ puan kaldı/.test(lv) && await q.locator(".fs-lvbar").isVisible(), lv);
 await shot(q, "seviye", ".fs-lvh");
 
 // ---- (5) plan geçişi
