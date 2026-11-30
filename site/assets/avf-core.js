@@ -841,7 +841,7 @@ AVF.stripCenter = function (nav, key, sel) {
         if (f && f.pending) fig.appendChild(h("span", { class: "spin" }));
         else if (f) fig.appendChild(h("img", { src: base + f.id, alt: sl[1] + " görünüm", loading: "lazy" }));
         else { var sv = h("span", { class: "bf-sil" }); sv.innerHTML = BODY_SVG[sl[0]]; fig.appendChild(sv); }   // sabit, güvenli SVG (kullanıcı verisi değil)
-        var add = o.readOnly ? null : h("button", { class: "bf-btn", type: "button", "aria-label": sl[1] + " görünüm ekle", onclick: function () { if (o.locked) return err(o.locked); pick.click(); } }, AVF.icon(f ? "refresh" : "plus"), h("span", { text: f ? "Değiştir" : "Ekle" }));
+        var add = o.readOnly ? null : h("button", { class: "bf-btn", type: "button", "aria-disabled": o.locked ? "true" : null, "aria-label": sl[1] + " görünüm ekle", onclick: function () { if (o.locked) return err(o.locked); pick.click(); } }, AVF.icon(f ? "refresh" : "plus"), h("span", { text: f ? "Değiştir" : "Ekle" }));
         var rm = !o.readOnly && f && !f.pending ? h("button", { class: "bf-x", type: "button", "aria-label": sl[1] + " görseli kaldır", onclick: function () {
           AVF.api("DELETE", "/attachments/" + f.id).then(function () { delete files[sl[0]]; paint(); }, function (e) { err(AVF.errText(e)); });
         } }, AVF.icon("x")) : null;
