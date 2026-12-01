@@ -83,7 +83,7 @@ Son Öğün
 
 test("beslenme: hatalar satır numarasıyla, hiçbiri sessizce atılmaz", () => {
   const r = P.nutrition(`Sabah Kahvaltısı
-100 g kinoa
+100 g amarant
 5 g yumurta beyazı m
 2 adet tavuk göğsü
 3000 g yulaf
@@ -91,7 +91,7 @@ test("beslenme: hatalar satır numarasıyla, hiçbiri sessizce atılmaz", () => 
 maydanoz
 abc`, CAT);
   assert.deepEqual(r.errors.map((e) => e.line), [2, 3, 4, 5, 6, 7]);
-  assert.match(r.errors[0].msg, /listede bulunamadı: “kinoa”/);
+  assert.match(r.errors[0].msg, /listede bulunamadı: “amarant”/);
   assert.match(r.errors[1].msg, /adet ile yazılır/); assert.match(r.errors[2].msg, /gram ile yazılır/);
   assert.match(r.errors[3].msg, /1–2000 g/); assert.match(r.errors[4].msg, /1–30/); assert.match(r.errors[5].msg, /Miktar yazılmadı/);
   assert.equal(r.count, 0);
@@ -139,16 +139,45 @@ test("beslenme: sınırlar — 8'den fazla öğün, 7'den fazla gün hata verir"
   assert.ok(P.nutrition(days, CAT).errors.some((e) => /En fazla 7 gün/.test(e.msg)));
 });
 
-test("sebzeler yalnız lif: makro toplamını değiştirmez; fıstık / badem ezmesi yağ kaynağı", () => {
-  const veg = FOODS.filter((f) => f.group === "veg");
-  assert.ok(veg.length >= 10);
-  for (const k of ["watercress", "arugula", "parsley", "dill", "artichoke", "asparagus", "broccoli", "cauliflower", "zucchini"]) assert.ok(veg.some((f) => f.key === k), k);
-  for (const f of veg) { assert.deepEqual([f.kcal, f.protein, f.carb, f.fat], [0, 0, 0, 0], f.key); assert.ok(f.fiber > 0 && f.fiberOnly); }
+test("v36: sebzeler makroya eklenir; yeşillik ve serbest sebzeler (tere, roka, maydanoz, dereotu, marul, salatalık, biber, limon) yalnız lif", () => {
+  const veg = FOODS.filter((f) => f.group === "veg"), herb = FOODS.filter((f) => f.group === "herb");
+  assert.ok(veg.length >= 15 && herb.length >= 10);
+  for (const k of ["artichoke", "asparagus", "broccoli", "cauliflower", "zucchini", "pumpkin", "tomato", "carrot", "eggplant", "onion"]) assert.ok(veg.some((f) => f.key === k), k);
+  for (const k of ["watercress", "arugula", "parsley", "dill", "lettuce", "cucumber", "green_pepper", "bell_green", "bell_red", "red_pepper", "lemon"]) assert.ok(herb.some((f) => f.key === k), k);
+  for (const f of veg) { assert.ok(f.kcal > 0 && !f.fiberOnly, f.key); assert.ok(Math.abs(f.protein * 4 + f.carb * 4 + f.fat * 9 - f.kcal) <= f.kcal * 0.35 + 6, f.key); }
+  for (const f of herb) { assert.deepEqual([f.kcal, f.protein, f.carb, f.fat], [0, 0, 0, 0], f.key); assert.ok(f.fiber > 0 && f.fiberOnly); }
+  // her besin: makrolardan hesaplanan enerji etiket enerjisiyle tutarlı (Atwater 4/4/9; lif ve su farkı payı)
+  for (const f of FOODS.filter((x) => !x.fiberOnly)) assert.ok(Math.abs(f.protein * 4 + f.carb * 4 + f.fat * 9 - f.kcal) <= Math.max(10, f.kcal * 0.22), f.key + " enerji/makro uyumsuz");
   const pb = FOODS.find((f) => f.key === "peanut_butter"), ab = FOODS.find((f) => f.key === "almond_butter");
   assert.equal(pb.group, "fat"); assert.equal(ab.group, "fat"); assert.ok(pb.kcal > 500 && ab.kcal > 500);
   assert.match(FIXED_NOTE, /yağ kesinlikle kullanılmamalıdır/); assert.match(FIXED_NOTE, /çiğ ağırlıktır/);
 });
-
+test("v36: yeni besinler yazıyla tanınır (hindi, pirinç patlağı, mısır gevreği, makarna, çiğ kuruyemiş, nar, bal kabağı, biberler, limon)", () => {
+  const r = P.nutrition(`Sabah
+150 g hindi göğsü
+30 g pirinç patlağı
+40 g şekersiz mısır gevreği
+20 g çiğ badem
+15 g çiğ fındık
+10 g kaju
+10 g çiğ fıstık
+100 g nar
+Son öğün
+80 g tam buğday makarna
+80 g makarna
+60 g siyah pirinç
+200 g bal kabağı
+50 g silor salatalık
+40 g kırmızı biber
+40 g kırmızı dolma biber
+40 g yeşil dolma biber
+3 g limon (1 çay kaşığı)`, CAT);
+  assert.equal(r.errors.length, 0, JSON.stringify(r.errors));
+  const keys = r.data.meals.flatMap((m) => m.items.map((i) => i.food));
+  assert.deepEqual(keys, ["turkey_breast", "rice_cake", "corn_flakes", "almond_raw", "hazelnut_raw", "cashew_raw", "peanut_raw", "pomegranate", "pasta_ww", "pasta", "rice_black", "pumpkin", "cucumber", "red_pepper", "bell_red", "bell_green", "lemon"]);
+  assert.equal(r.data.meals[1].items.at(-1).note, "1 çay kaşığı");
+  ok("nutrition", r);
+});
 test("antrenman: günler, set × tekrar biçimleri, kardiyo, özel hareket, notlar", () => {
   const r = P.training(`Pazartesi — Göğüs / Triceps
 Bench Press 4x10
@@ -274,8 +303,9 @@ bench press 4x10`, CAT);
   assert.deepEqual(r.errors.map((e) => e.line), [1, 2, 3, 6, 7, 8]);
   assert.match(r.errors[0].msg, /IU ile yazılır/); assert.match(r.errors[1].msg, /kullanım zamanını/); assert.match(r.errors[2].msg, /miktar ve birim/);
   assert.match(r.errors[3].msg, /aynı zamana iki kez/); assert.match(r.errors[4].msg, /besin; supplement/); assert.match(r.errors[5].msg, /hareket; supplement/);
-  const k = r.data.items.find((x) => x.name === "Kreatin Monohidrat");
-  assert.deepEqual([k.when.sort(), k.times], [["meal", "morning"], 2], "farklı zamanlar tek kalemde birleşir");
+  // v36: "2. öğünle" → 2. Öğün (tok karnına); açlık / tokluk durumu farklı olduğu için ayrı kalem
+  const ks = r.data.items.filter((x) => x.name === "Kreatin Monohidrat");
+  assert.deepEqual(ks.map((k) => [k.when.join(), k.state]), [["morning", "any"], ["m2", "fed"]]);
   ok("supplement", r);
 });
 test("v29 sunucu: boş öğün, sabit öğün sayısı, antrenman günleri dolu, supplement kuralları", () => {
@@ -307,4 +337,39 @@ test("v29 katalog: her supplementin birimi tanımlı; lif değerleri; haşlanma 
   assert.ok(f.oats.fiber > 9 && f.avocado.fiber > 6 && f.rice_basmati.cook > 2.5 && f.chicken_breast.cook < 1 && !f.banana.cook);
   for (const x of ["NAC-600 (N-Asetil Sistein)", "TUDCA", "Liv-52", "Saw Palmetto", "Proviron (Mesterolon)"]) assert.ok(c.pharma.find((g) => g.key === "protect").items.includes(x), x);
   assert.ok(c.fixedNotes.length >= 5 && /yağ kesinlikle/.test(c.fixedNotes[0][1]));
+});
+
+test("v36 supplement: öğün öğün — Sabah ve Son Öğün sabit, başlık altındaki satırlar o öğüne yazılır, parantez notu", () => {
+  const r = P.supplement(`Sabah tok karna:
+Vitamin D3 2000 IU
+Omega-3 2 kapsül (yemekle birlikte)
+2. Öğün: supp yok
+3.öğün
+Kreatin 5 g
+Son öğün aç karna: Magnezyum 400 mg, ZMA 1 kapsül
+Antrenman öncesi: Kafein 200 mg
+Kreatin 5 g son öğün
+8. öğün`, CAT);
+  assert.deepEqual(r.errors.map((e) => e.line), [10]); assert.match(r.errors[0].msg, /8\. öğün yok/);
+  const by = Object.fromEntries(r.data.items.map((i) => [i.name, i]));
+  assert.deepEqual(by["Vitamin D3"].when, ["morning"]); assert.equal(by["Vitamin D3"].state, "fed");
+  assert.equal(by["Omega-3 (Balık Yağı)"].note, "yemekle birlikte");
+  assert.deepEqual(by["Kreatin Monohidrat"].when, ["m3", "last"]); assert.equal(by["Kreatin Monohidrat"].times, 2);
+  assert.deepEqual([by.ZMA.when, by.ZMA.state], [["last"], "fasted"]); assert.deepEqual(by.Kafein.when, ["pre"]);
+  ok("supplement", r);
+  assert.equal(validatePlanData("supplement", { items: [{ group: "creatine", name: "Kreatin Monohidrat", amount: 5, unit: "g", times: 1, state: "any", when: ["m8"] }] }).error !== undefined, true, "geçersiz öğün yuvası reddedilir");
+});
+test("v36 parantez notu: besin ve harekette not olur; katalog adındaki parantez (Dips (Göğüs), yumurta L) not sayılmaz", () => {
+  const n = P.nutrition(`Sabah
+100 gram baldo pirinç ( yağsız haşlayın )
+3 yumurta beyazı (L)
+Son öğün
+200 g tavuk göğsü`, CAT);
+  const tc = P.nutrition(`Sabah\n100 g ton balığı (konserve)\nSon öğün\n100 g tavuk göğsü`, CAT);
+  assert.equal(tc.data.meals[0].items[0].food, "tuna_can", "parantez besin adının parçasıysa not sayılmaz");
+  assert.equal(n.errors.length, 0); assert.equal(n.data.meals[0].items[0].note, "yağsız haşlayın"); assert.equal(n.data.meals[0].items[1].food, "egg_white_l"); assert.equal(n.data.meals[0].items[1].note, "");
+  const t = P.training(`Pazartesi Göğüs
+Bench Press (yavaş negatif) 4x10
+Dips (Göğüs) 3x12`, CAT);
+  assert.equal(t.errors.length, 0); assert.equal(t.data.days[0].exercises[0].note, "yavaş negatif"); assert.equal(t.data.days[0].exercises[1].name, "Dips (Göğüs)"); assert.equal(t.data.days[0].exercises[1].note, "");
 });

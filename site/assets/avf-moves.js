@@ -95,6 +95,8 @@
     return "squat";
   }
   PAT.pullover = { a: { root: "hip", hip: [120, 120], t: 180, l1: 10, l2: 92, a1: 196, a2: 196, bench: BENCH, eq: "dumbbell" }, b: { root: "hip", hip: [120, 120], t: 180, l1: 10, l2: 92, a1: -80, a2: -84, bench: BENCH, eq: "dumbbell" }, m: [["lats", "chest"], ["triceps"]], cue: "Kollar hafif bükük; ağırlığı başın arkasına yay çizerek indir." };
+  // v36: tekrar, hareketin gerçek başlangıç pozundan başlar (ör. bench press'te bar yukarıda, kollar açık → göğse in → it)
+  ["bench", "incline", "fly", "pushup", "skull", "pullover", "legpress"].forEach(function (k) { var x = PAT[k], t = x.a; x.a = x.b; x.b = t; });
 
   // ------------------------------------------------------------------ çizim
   function el(tag, at) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); return e; }
@@ -200,31 +202,68 @@
     svg.appendChild(g);
   }
   var RM = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  /** Canlı çizim: { el, stop } — görünürken oynar, görünmezken durur. */
-  function animated(pk, size) {
-    var pat = PAT[pk] || PAT.squat, svg = el("svg", { viewBox: "0 0 200 200", width: size, height: size, role: "img", class: "mv-svg" }), raf = 0, t0 = 0, vis = true, dead = false;
+  // v36: hareket "set" hâlinde oynar — 2 tekrar, her tekrar simetrik tempoda (iniş = kalkış süresi, uçlarda kısa duraklama),
+  // ardından kısa dinlenme. Büyük pencerede (üye isteyerek açtığı için) cihazda "hareketi azalt" açık olsa da oynar; durdur / oynat düğmesi vardır.
+  var REP_MS = 2600, HOLD = 0.08, REPS = 2, REST_MS = 1100, CYCLE = REPS * REP_MS + REST_MS;
+  function phaseAt(ms) {
+    var c = ms % CYCLE, rep = Math.floor(c / REP_MS);
+    if (rep >= REPS) return { k: 0, rep: 0 };
+    var u = (c % REP_MS) / REP_MS, x;   // 0 → 0.5 git (a → b), 0.5 → 1 dön (b → a); uçlarda HOLD kadar bekle
+    if (u < 0.5) x = Math.min(1, Math.max(0, (u - HOLD / 2) / (0.5 - HOLD))); else x = 1 - Math.min(1, Math.max(0, (u - 0.5 - HOLD / 2) / (0.5 - HOLD)));
+    return { k: (1 - Math.cos(x * Math.PI)) / 2, rep: rep + 1 };
+  }
+  /** Canlı çizim: { el, stop, play, pause, playing } — görünürken oynar, görünmezken durur. o.force: "hareketi azalt" tercihinde de oynat. */
+  function animated(pk, size, o) {
+    o = o || {};
+    var pat = PAT[pk] || PAT.squat, svg = el("svg", { viewBox: "0 0 200 200", width: size, height: size, role: "img", class: "mv-svg" }), raf = 0, t0 = 0, vis = true, dead = false, off = 0, paused = RM && !o.force, pausedAt = 0, lastRep = -1;
+    function draw(p) { while (svg.firstChild) svg.removeChild(svg.firstChild); if (pat.view === "front") drawFront(svg, p, pat); else drawSide(svg, p, pat); }
     function frame(ts) {
       if (dead) return;
       if (!svg.isConnected) { dead = true; return; }
-      if (!t0) t0 = ts;
-      var ph = ((ts - t0) % 2600) / 2600, k = (1 - Math.cos(ph * 2 * Math.PI)) / 2;
-      while (svg.firstChild) svg.removeChild(svg.firstChild);
-      var p = mix(pat.a, pat.b, k);
-      if (pat.view === "front") drawFront(svg, p, pat); else drawSide(svg, p, pat);
-      if (vis) raf = requestAnimationFrame(frame);
+      if (!t0) t0 = ts - off;
+      var ph = phaseAt(ts - t0);
+      draw(mix(pat.a, pat.b, ph.k));
+      if (ph.rep !== lastRep) { lastRep = ph.rep; if (o.onRep) o.onRep(ph.rep, REPS); }
+      if (vis && !paused) raf = requestAnimationFrame(frame);
     }
-    if (RM) { if (pat.view === "front") drawFront(svg, pat.b, pat); else drawSide(svg, pat.b, pat); }
-    else raf = requestAnimationFrame(frame);
-    if (!RM && "IntersectionObserver" in window) {
-      var io = new IntersectionObserver(function (en) { var v = en[0].isIntersecting; if (v && !vis) { vis = true; raf = requestAnimationFrame(frame); } else if (!v) { vis = false; cancelAnimationFrame(raf); } });
+    draw(pat.a);
+    if (!paused) raf = requestAnimationFrame(frame);
+    else if (o.onRep) o.onRep(-1, REPS);
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (en) { var v = en[0].isIntersecting; if (v && !vis) { vis = true; if (!paused) { t0 = 0; raf = requestAnimationFrame(frame); } } else if (!v) { vis = false; cancelAnimationFrame(raf); off = pausedAt; } });
       setTimeout(function () { if (svg.isConnected) io.observe(svg); }, 0);
     }
-    return { el: svg, stop: function () { dead = true; cancelAnimationFrame(raf); } };
+    return { el: svg, stop: function () { dead = true; cancelAnimationFrame(raf); },
+      pause: function () { if (paused) return; paused = true; cancelAnimationFrame(raf); off = t0 ? performance.now() - t0 : 0; t0 = 0; },
+      play: function () { if (!paused || dead) return; paused = false; t0 = 0; raf = requestAnimationFrame(frame); },
+      playing: function () { return !paused; } };
   }
   function legend(pat) {
     function chips(list, cls) { return list.map(function (k) { return h("span", { class: "mv-chip " + cls }, h("i"), h("span", { text: MUSCLE_TR[k] || k })); }); }
     return h("div", { class: "mv-lgd" }, pat.m[0].length ? h("div", null, h("small", { text: "Birincil kaslar" }), chips(pat.m[0], "p")) : null, pat.m[1].length ? h("div", null, h("small", { text: "Yardımcı kaslar" }), chips(pat.m[1], "s")) : null);
   }
+  // v36: kas grubu simgesi — önden (sırt ve arka kol için arkadan) küçük vücut çizimi, çalışan bölge renkli. Antrenman günlerinin altında gösterilir.
+  var BODY = [["circle", { cx: 16, cy: 5, r: 3.6 }], ["path", { d: "M8.4 11.6Q16 9.6 23.6 11.6L22.2 27Q16 29 9.8 27Z" }],
+    ["line", { x1: 8.6, y1: 12.6, x2: 5.6, y2: 22.6, w: 3.2 }], ["line", { x1: 5.6, y1: 22.6, x2: 4.6, y2: 30.5, w: 2.6 }], ["line", { x1: 23.4, y1: 12.6, x2: 26.4, y2: 22.6, w: 3.2 }], ["line", { x1: 26.4, y1: 22.6, x2: 27.4, y2: 30.5, w: 2.6 }],
+    ["line", { x1: 12.6, y1: 27.6, x2: 11.8, y2: 37.6, w: 4 }], ["line", { x1: 11.8, y1: 37.6, x2: 11.6, y2: 46, w: 3.2 }], ["line", { x1: 19.4, y1: 27.6, x2: 20.2, y2: 37.6, w: 4 }], ["line", { x1: 20.2, y1: 37.6, x2: 20.4, y2: 46, w: 3.2 }]];
+  var HL = {
+    chest: [["ellipse", { cx: 12.6, cy: 15.4, rx: 3.3, ry: 2.3 }], ["ellipse", { cx: 19.4, cy: 15.4, rx: 3.3, ry: 2.3 }]],
+    shoulder: [["circle", { cx: 8.6, cy: 12.8, r: 2.5 }], ["circle", { cx: 23.4, cy: 12.8, r: 2.5 }]],
+    back: [["path", { d: "M9.3 13.2L14.6 16.4 15 25.2 10.6 24.2Z" }], ["path", { d: "M22.7 13.2L17.4 16.4 17 25.2 21.4 24.2Z" }], ["path", { d: "M12 11.2Q16 10 20 11.2L16 14Z" }]],
+    legs: [["line", { x1: 12.6, y1: 28.6, x2: 11.9, y2: 36.6, w: 3.4 }], ["line", { x1: 19.4, y1: 28.6, x2: 20.1, y2: 36.6, w: 3.4 }], ["line", { x1: 11.7, y1: 39.2, x2: 11.6, y2: 43.6, w: 2.6 }], ["line", { x1: 20.3, y1: 39.2, x2: 20.4, y2: 43.6, w: 2.6 }]],
+    abs: [["rect", { x: 13.4, y: 18.6, width: 5.2, height: 7.6, rx: 1.4 }]],
+    biceps: [["line", { x1: 7.9, y1: 15, x2: 6.3, y2: 20.4, w: 2.4 }], ["line", { x1: 24.1, y1: 15, x2: 25.7, y2: 20.4, w: 2.4 }]],
+    triceps: [["line", { x1: 8.1, y1: 15.2, x2: 6.5, y2: 20.6, w: 2.4 }], ["line", { x1: 23.9, y1: 15.2, x2: 25.5, y2: 20.6, w: 2.4 }]],
+    cardio: [["path", { d: "M16 21.6c-3.6-2.4-5.2-4.2-5.2-6.1 0-1.5 1.1-2.6 2.5-2.6.9 0 1.8.5 2.7 1.5.9-1 1.8-1.5 2.7-1.5 1.4 0 2.5 1.1 2.5 2.6 0 1.9-1.6 3.7-5.2 6.1z" }]],
+  };
+  function shape(g, sp, cls) { var at = {}, k; for (k in sp[1]) if (k !== "w") at[k] = sp[1][k]; if (sp[0] === "line") { at["stroke-width"] = sp[1].w; at["stroke-linecap"] = "round"; } at.class = cls; g.appendChild(el(sp[0], at)); }
+  AVF.muscleIcon = function (key, size) {
+    var svg = el("svg", { viewBox: "0 0 32 48", width: size || 22, height: Math.round((size || 22) * 1.5), class: "mi-svg", "aria-hidden": "true" });
+    BODY.forEach(function (sp) { shape(svg, sp, "mi-b"); });
+    (HL[key] || []).forEach(function (sp) { shape(svg, sp, "mi-h"); });
+    if (key === "back" || key === "triceps") svg.appendChild(el("path", { d: "M13.6 5h4.8", class: "mi-back", "stroke-width": 1.2 }));   // arkadan görünüm işareti (saç çizgisi)
+    return svg;
+  };
   AVF.movePattern = patternOf;
   /** Durağan poz (yazdırma / önizleme): which = "a" | "b". */
   AVF.moveStatic = function (pk, which, size) { var pat = PAT[pk] || PAT.squat, svg = el("svg", { viewBox: "0 0 200 200", width: size || 120, height: size || 120, class: "mv-svg" }); if (pat.view === "front") drawFront(svg, pat[which || "b"], pat); else drawSide(svg, pat[which || "b"], pat); return svg; };
@@ -232,13 +271,18 @@
   AVF.moveMuscles = function (name, group) { var p = PAT[patternOf(name, group)]; return p ? p.m : [[], []]; };
   /** Büyük görünüm (pencere): figür, kas açıklaması ve kısa teknik notu. */
   AVF.moveDialog = function (name, group) {
-    var pk = patternOf(name, group), pat = PAT[pk], prev = document.activeElement, an = animated(pk, 300), ov;
+    var pk = patternOf(name, group), pat = PAT[pk], prev = document.activeElement, ov;
+    var rep = h("span", { class: "mv-rep", "aria-live": "off" }), an = animated(pk, 300, { force: true, onRep: function (r, n) {
+      AVF.mount(rep, r > 0 ? [h("b", { "data-notr": "", text: r + " / " + n }), h("span", { text: "tekrar" })] : r === 0 ? h("span", { text: "Dinlenme" }) : h("span", { text: "Duraklatıldı" })); } });
+    var pp = h("button", { type: "button", class: "btn ghost sm mv-pp", onclick: function () { if (an.playing()) an.pause(); else an.play(); paintPP(); } });
+    function paintPP() { var on = an.playing(); AVF.mount(pp, AVF.icon(on ? "pause" : "play", "bico"), h("span", { text: on ? "Durdur" : "Oynat" })); pp.setAttribute("aria-pressed", String(!on)); if (!on) AVF.mount(rep, h("span", { text: "Duraklatıldı" })); }
+    paintPP();
     function close() { an.stop(); document.removeEventListener("keydown", key, true); if (ov && ov.parentNode) ov.parentNode.removeChild(ov); if (AVF.lockScroll) AVF.lockScroll(false); try { prev && prev.focus(); } catch (e) { /* yok */ } }
-    function key(e) { if (e.key === "Escape") { e.preventDefault(); close(); } else if (e.key === "Tab") { e.preventDefault(); x.focus(); } }   // tek odaklanılabilir öğe: odak pencerede kalır
+    function key(e) { if (e.key === "Escape") { e.preventDefault(); close(); } else if (e.key === "Tab") { e.preventDefault(); (document.activeElement === x ? pp : x).focus(); } }   // odak pencerede kalır (kapat ↔ durdur/oynat)
     var x = h("button", { class: "x", type: "button", "aria-label": T("Kapat"), onclick: close }, AVF.icon("x"));
     var dlg = h("div", { class: "dlg mv-dlg", role: "dialog", "aria-modal": "true", "aria-label": name },
       x, h("div", { class: "mv-hd" }, h("span", { class: "tile" }, AVF.icon("play")), h("div", null, h("small", { text: "Hareket gösterimi" }), h("h2", { "data-notr": "", text: name }))),
-      h("div", { class: "mv-stage" }, an.el), legend(pat), h("p", { class: "mv-cue" }, AVF.icon("info", "bico"), h("span", { text: pat.cue })),
+      h("div", { class: "mv-stage" }, an.el, h("div", { class: "mv-ctl" }, rep, pp)), legend(pat), h("p", { class: "mv-cue" }, AVF.icon("info", "bico"), h("span", { text: pat.cue })),
       h("small", { class: "hint", text: "Gösterim temsilîdir; ağırlığı ve hareket açıklığını koçunuzun yönlendirmesine göre ayarlayın." }));
     ov = h("div", { class: "ov", onmousedown: function (e) { if (e.target === ov) close(); } }, dlg);
     document.body.appendChild(ov); if (AVF.lockScroll) AVF.lockScroll(true); document.addEventListener("keydown", key, true); x.focus();

@@ -1,8 +1,8 @@
 // v33: öğün ve supplement saat hatırlatmaları — doğrulama (saf; birim testi var). Saatler Türkiye saatidir.
 export const REMINDER_MAX = 12;
-export const SUPP_SLOTS = ["morning", "noon", "evening", "pre", "intra", "post", "meal", "night"];
+export const SUPP_SLOTS = ["morning", "m2", "m3", "m4", "m5", "m6", "m7", "last", "noon", "evening", "pre", "intra", "post", "meal", "night"];   // v36: öğün yuvaları
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const SLOT_RE = /^(meal:[0-7]|supp:[a-z]+)$/;
+const SLOT_RE = /^(meal:[0-7]|supp:[a-z0-9]+)$/;
 
 export function slotUrl(slot) { return slot.startsWith("supp:") ? "/panel/takviye" : "/panel/beslenme"; }   // panel adresleri: AVF.KIND slug
 

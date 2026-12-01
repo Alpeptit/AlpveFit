@@ -31,7 +31,7 @@ r = await M.c.call("POST", "/assistant/consent", { accept: true }); chk("rıza v
 r = await M.c.call("POST", "/assistant/messages", { text: "Bugünkü toplam kalorim ne kadar?" });
 chk("soru yanıtlanır (model)", r.status === 201 && r.body.messages.length === 2 && r.body.messages[1].fixed === false && /toplamın \d+ kcal/.test(r.body.messages[1].body) && !/\*\*/.test(r.body.messages[1].body), r.body);
 const q = (await reqs()).slice(-1)[0], sys = q.body.messages[0].content, all = JSON.stringify(q.body);
-chk("bağlam: plan toplamı, brokoli lif, bench press, kilo kayıtları, boy/yaş/hedef", /\[Pazartesi\] toplam \d+ kcal/.test(sys) && /Brokoli 150 g \[lif\]/.test(sys) && /Bench Press 4x10/.test(sys) && /82\.9 kg/.test(sys) && /boy 178 cm/.test(sys) && /yağ oranımı düşürmek/.test(sys), sys.slice(-900));
+chk("bağlam: plan toplamı, brokoli (v36: makroya eklenir), bench press, kilo kayıtları, boy/yaş/hedef", /\[Pazartesi\] toplam \d+ kcal/.test(sys) && /Brokoli 150 g = 51 kcal/.test(sys) && /Bench Press 4x10/.test(sys) && /82\.9 kg/.test(sys) && /boy 178 cm/.test(sys) && /yağ oranımı düşürmek/.test(sys), sys.slice(-900));
 chk("bağlamda farmakoloji, sağlık notu, kan grubu, ad ve e-posta YOK", !/Aspirin|gizli farmakoloji|GIZLI SAGLIK|A\+|Asistan Uye Deneme|@example/.test(all), null);
 chk("sağlayıcıya anahtar başlıkta gider, model adı doğru", q.auth === "Bearer mock-key-0123456789abcdef" && q.body.model === "mock-model", [q.auth, q.body.model]);
 const n1 = (await reqs()).length;

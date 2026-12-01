@@ -31,6 +31,23 @@
   function suppNameIn(fl, cat) { var hit = null; (cat.supps || []).forEach(function (g) { g.items.forEach(function (x) { var k = fold(x.replace(/\(.*?\)/g, "")); if (k.length > 2 && has(fl, k)) hit = x; }); }); Object.keys(SUPP_ALIAS).forEach(function (a) { if (has(fl, a)) hit = hit || SUPP_ALIAS[a]; }); return hit; }
   function exNameIn(fl, cat) { var hit = null; (cat.groups || []).forEach(function (g) { g.exercises.forEach(function (x) { var k = fold(x.replace(/\(.*?\)/g, "")); if (k.length > 3 && has(fl, k)) hit = x; }); }); return hit; }
   var COOKED_RX = /\b(haslanmis|haslama|pismis|pisirilmis|cooked|boiled)\b/, RAW_RX = /\b(cig|raw)\b/;
+  // v36: satırdaki parantez içi yazı o kaleme özel NOT olur — "100 g baldo pirinç (yağsız haşlayın)", "3 g limon (1 çay kaşığı)".
+  // Katalog adlarının parçası olan parantezler (ör. "Dips (Göğüs)", "Omega-3 (Balık Yağı)") ve yumurta boyu (L / M) not sayılmaz.
+  var KEEP_PAREN = null;
+  function keepParens(cat) {
+    if (KEEP_PAREN && KEEP_PAREN.cat === cat) return KEEP_PAREN.set;
+    var set = { l: 1, m: 1, s: 1, xl: 1, large: 1, medium: 1, buyuk: 1, orta: 1, kucuk: 1 };
+    function add(n) { String(n || "").replace(/\(([^()]*)\)/g, function (_, x) { set[fold(x)] = 1; return ""; }); }
+    (cat.foods || []).forEach(function (f) { add(f.name); });
+    (cat.groups || []).forEach(function (g) { g.exercises.forEach(add); });
+    (cat.supps || []).forEach(function (g) { g.items.forEach(add); });
+    KEEP_PAREN = { cat: cat, set: set }; return set;
+  }
+  function noteOf(t, cat) {
+    var keep = keepParens(cat || {}), notes = [];
+    var out = String(t).replace(/\s*\(([^()]*)\)/g, function (all, x) { var f = fold(x); if (!f || keep[f]) return all; notes.push(x.replace(/\s+/g, " ").trim()); return " "; });
+    return { text: out.replace(/\s+/g, " ").trim(), note: notes.join(" · ").slice(0, 200) };
+  }
   function lines(text) { return String(text || "").replace(/\r\n?/g, "\n").split("\n"); }
 
   // ------------------------------------------------------------------ BESLENME
@@ -50,8 +67,24 @@
     watercress: ["tere"], arugula: ["roka"], parsley: ["maydanoz"], dill: ["dereotu", "dere otu"], artichoke: ["enginar"], asparagus: ["kuskonmaz"], broccoli: ["brokoli"],
     cauliflower: ["karnibahar"], zucchini: ["sakiz kabagi", "sakiz kabak", "kabak", "sakiz"], spinach: ["ispanak"], lettuce: ["marul"], cucumber: ["salatalik", "hiyar"],
     green_beans: ["taze fasulye", "yesil fasulye"], brussels: ["bruksel lahanasi"], cabbage: ["lahana"], mushroom: ["mantar"], green_pepper: ["yesil biber", "biber"],
-    celery: ["kereviz sapi", "kereviz"], leek: ["pirasa"]
+    celery: ["kereviz sapi", "kereviz"], leek: ["pirasa"],
+    // v36
+    turkey_breast: ["hindi gogus", "hindi gogsu", "hindi gogus eti", "hindi", "turkey breast", "turkey"], sea_bass: ["levrek", "levrek baligi", "sea bass"], shrimp: ["karides", "shrimp"],
+    tuna_can: ["konserve ton", "konserve ton baligi", "ton baligi konserve", "ton konserve", "canned tuna"],
+    rice_brown: ["esmer pirinc", "kahverengi pirinc", "brown rice"], rice_black: ["siyah pirinc", "black rice"], rice_cake: ["pirinc patlagi", "pirinc patlak", "rice cake", "rice cakes"],
+    corn_flakes: ["misir gevregi", "sekersiz misir gevregi", "sade misir gevregi", "corn flakes", "cornflakes"], pasta: ["makarna", "pasta", "spagetti", "penne"],
+    pasta_ww: ["tam bugday makarna", "tam bugday makarnasi", "tam tahilli makarna", "whole wheat pasta"], bulgur: ["bulgur", "pilavlik bulgur"], quinoa: ["kinoa", "quinoa"],
+    chickpeas: ["nohut", "kuru nohut", "chickpeas"], lentils: ["yesil mercimek", "mercimek", "lentils"],
+    pomegranate: ["nar", "nar tanesi", "pomegranate"], grapefruit: ["greyfurt", "grapefruit"], orange: ["portakal", "orange"], mandarin: ["mandalina", "mandarin"], strawberry: ["cilek", "strawberry"],
+    kiwi: ["kivi", "kiwi"], pear: ["armut", "pear"], watermelon: ["karpuz", "watermelon"], grapes: ["uzum", "grapes"], cherries: ["kiraz", "cherries"], dates: ["hurma", "medjool", "dates"],
+    almond_raw: ["badem", "cig badem", "almond", "almonds"], hazelnut_raw: ["findik", "cig findik", "hazelnut", "hazelnuts"], cashew_raw: ["kaju", "cig kaju", "cashew"],
+    peanut_raw: ["fistik", "cig fistik", "yer fistigi", "cig yer fistigi", "peanut", "peanuts"], pistachio_raw: ["antep fistigi", "cig antep fistigi", "pistachio"], walnut: ["ceviz", "ceviz ici", "walnut", "walnuts"],
+    pumpkin: ["bal kabagi", "balkabagi", "pumpkin"], tomato: ["domates", "tomato"], carrot: ["havuc", "carrot"], eggplant: ["patlican", "eggplant"], onion: ["sogan", "kuru sogan", "onion"],
+    bell_green: ["dolma biber", "yesil dolma biber", "bell pepper"], bell_red: ["kirmizi dolma biber", "red bell pepper"], red_pepper: ["kirmizi biber", "kapya", "kapya biber", "red pepper"],
+    lemon: ["limon", "limon suyu", "lemon"]
   };
+  FOOD_ALIAS.green_pepper = FOOD_ALIAS.green_pepper.concat(["sivri biber", "carliston", "carliston biber"]);
+  FOOD_ALIAS.cucumber = FOOD_ALIAS.cucumber.concat(["silor", "silor salatalik"]);
   // tür belirtilmeden yazılınca varsayılan + uyarı
   var FOOD_DEFAULT = [["pirinc", "rice_basmati", "Pirinç türü yazılmadı; Basmati seçildi."], ["ekmek", "ww_bread", "Ekmek türü yazılmadı; Tam Buğday seçildi."], ["elma", "apple_green", "Elma türü yazılmadı; Yeşil Elma seçildi."]];
   var MEAL_RX = /^(sabah kahvaltisi|kahvalti|sabah|ogle yemegi|ogle|aksam yemegi|aksam|ara ogun|son ogun|yatmadan once|gece|antrenman oncesi|antrenman sonrasi|pre ?workout|post ?workout|\d{1,2}\s*\.?\s*ogun|ogun\s*\d{1,2}|meal\s*\d{1,2}|breakfast|lunch|dinner|snack)\b/;
@@ -99,6 +132,12 @@
       var fl = fold(t);
       var nm = /^(not|note)\s*[:\-]\s*(.+)$/i.exec(t);
       if (nm) { var note = nm[2].trim().slice(0, 500); if (meal) meal.note = (meal.note ? meal.note + " · " : "") + note; else if (day) day.note = (day.note ? day.note + " · " : "") + note; else general.push(note); trace.push({ line: ln, kind: "note" }); return; }
+      var pn = noteOf(t, cat);
+      if (pn.note && /\d/.test(pn.text)) {
+        // parantez besin adının parçasıysa (ör. "ton balığı (konserve)") not sayılmaz
+        var i0 = itemOf(t), i1 = itemOf(pn.text), m0 = i0 && matchFood(i0.name, foods), m1 = i1 && matchFood(i1.name, foods);
+        if ((m0 && (!m1 || m0.key !== m1.key)) || /^(haslanmis|haslama|pismis|cooked|boiled|cig|raw)( agirlik)?$/.test(fold(pn.note))) pn.note = ""; else { t = pn.text; fl = fold(t); }
+      } else pn.note = "";
       var maybe = itemOf(t), food = maybe && matchFood(maybe.name, foods);
       if (isDay(fl) && !food) { newDay(dayTitle(t), ln); return; }
       if (!/\d/.test(t)) {
@@ -134,11 +173,11 @@
       if (!meal) newMeal(null, 0);
       // v29: aynı besin aynı öğüne yeniden yazıldıysa miktarlar birleştirilir (farklı öğünlerde serbest)
       var same = meal.items.filter(function (x) { return x.food === f.key && (x.basis || "raw") === basis; })[0];
-      if (same) { same.qty = Math.round((same.qty + qty) * 10) / 10; warnings.push({ line: ln, text: t, msg: f.name + " aynı öğünde tekrar yazıldı; miktarlar birleştirildi (" + same.qty + (f.unit === "adet" ? " adet" : " g") + ")." }); trace.push({ line: ln, kind: "item", key: f.key, name: f.name, qty: qty, unit: f.unit, basis: basis, merged: true }); return; }
+      if (same) { if (pn.note) same.note = [same.note, pn.note].filter(Boolean).join(" · ").slice(0, 200); same.qty = Math.round((same.qty + qty) * 10) / 10; warnings.push({ line: ln, text: t, msg: f.name + " aynı öğünde tekrar yazıldı; miktarlar birleştirildi (" + same.qty + (f.unit === "adet" ? " adet" : " g") + ")." }); trace.push({ line: ln, kind: "item", key: f.key, name: f.name, qty: qty, unit: f.unit, basis: basis, merged: true }); return; }
       if (meal.items.length >= 30) { err(ln, t, "Bir öğüne en fazla 30 besin eklenebilir."); return; }
-      var item = { food: f.key, qty: qty, note: "" }; if (basis === "cooked") item.basis = "cooked";
+      var item = { food: f.key, qty: qty, note: pn.note }; if (basis === "cooked") item.basis = "cooked";
       meal.items.push(item); count++;
-      trace.push({ line: ln, kind: "item", key: f.key, name: f.name, qty: qty, unit: f.unit, basis: basis });
+      trace.push({ line: ln, kind: "item", key: f.key, name: f.name, qty: qty, unit: f.unit, basis: basis, note: pn.note });
     });
     days.forEach(function (d, i) { if (d.meals.length > mealsMax) errors.push({ line: 0, text: d.title || "", msg: (d.title ? d.title + ": " : "") + "En fazla " + mealsMax + " öğün yazılabilir." }); if (!d.title) d.title = days.length > 1 ? (i + 1) + ". Gün" : ""; });
     if (days.length > daysMax) errors.push({ line: 0, text: "", msg: "En fazla " + daysMax + " gün yazılabilir." });
@@ -189,6 +228,7 @@
       var ln = i + 1, t = line.trim().replace(/^[\s•\-*–]+/, ""); if (!t) return;
       var fl = fold(t), nm = /^(not|note)\s*[:\-]\s*(.+)$/i.exec(t);
       if (nm) { if (day && day.exercises.length) day.exercises[day.exercises.length - 1].note = nm[2].trim().slice(0, 200); else if (day) day.note = nm[2].trim().slice(0, 500); else general.push(nm[2].trim()); trace.push({ line: ln, kind: "note" }); return; }
+      var pn = noteOf(t, cat); if (pn.note && /\d/.test(pn.text)) { t = pn.text; fl = fold(t); } else pn.note = "";
       var fx = foreign(t); if (fx) { errors.push({ line: ln, text: t, msg: fx }); return; }
       var sr = /(\d{1,2})\s*(?:set)?\s*[x×*]\s*(\d{1,3}(?:\s*-\s*\d{1,3})?|max|tukenis|tükeniş)\b/i.exec(t)
         || /(\d{1,2})\s*set\b[^\d]*(\d{1,3}(?:\s*-\s*\d{1,3})?)\s*(?:tekrar|rep|reps)?\b/i.exec(t);
@@ -216,17 +256,17 @@
       if (group === "cardio") {
         var min = cm ? Number(cm[1]) : null;
         if (!(min >= 1 && min <= 300)) { errors.push({ line: ln, text: t, msg: "Kardiyo için süre yazın (ör. “20 dk”)." }); return; }
-        day.exercises.push({ group: group, name: name, custom: custom, minutes: min, note: "" });
+        day.exercises.push({ group: group, name: name, custom: custom, minutes: min, note: pn.note });
       } else {
         if (!sr) { errors.push({ line: ln, text: t, msg: "Set × tekrar yazın (ör. 4x10 ya da 3 set 8-12)." }); return; }
         var sets = Number(sr[1]), reps = fold(sr[2]).replace(/\s+/g, "");
         if (!(sets >= 1 && sets <= SMAX)) { errors.push({ line: ln, text: t, msg: "Set sayısı 1–" + SMAX + " olmalıdır." }); return; }
         var rm = /^(\d{1,3})(?:-(\d{1,3}))?$/.exec(reps), ok = function (x) { return x >= RMIN && x <= RMAX; };
         if (!rm || !ok(+rm[1]) || (rm[2] && (!ok(+rm[2]) || +rm[2] < +rm[1]))) { errors.push({ line: ln, text: t, msg: "Tekrar " + RMIN + "–" + RMAX + " arasında olmalıdır (ör. 10 veya 8-12)." }); return; }
-        day.exercises.push({ group: group, name: name, custom: custom, sets: sets, reps: reps, note: "" });
+        day.exercises.push({ group: group, name: name, custom: custom, sets: sets, reps: reps, note: pn.note });
       }
       if (day.groups.indexOf(group) < 0) day.groups.push(group);
-      trace.push({ line: ln, kind: "ex", name: name, group: group, custom: custom, sets: sr ? Number(sr[1]) : null, reps: sr ? fold(sr[2]).replace(/\s+/g, "") : null, minutes: cm ? Number(cm[1]) : null });
+      trace.push({ line: ln, kind: "ex", name: name, group: group, custom: custom, sets: sr ? Number(sr[1]) : null, reps: sr ? fold(sr[2]).replace(/\s+/g, "") : null, minutes: cm ? Number(cm[1]) : null, note: pn.note });
       count++;
     });
     if (days.length > daysMax) errors.push({ line: 0, text: "", msg: "En fazla " + daysMax + " antrenman günü yazılabilir." });
@@ -252,7 +292,39 @@
     return null;
   }
   var WHEN = [["pre", /\b(antrenman oncesi|antrenmandan once|pre ?workout|pre)\b/], ["intra", /\b(antrenman sirasinda|antrenman esnasinda|intra)\b/], ["post", /\b(antrenman sonrasi|antrenmandan sonra|post ?workout|post)\b/],
-    ["night", /\b(yatmadan once|yatarken|gece|night|bedtime)\b/], ["evening", /\b(aksam|evening)\b/], ["noon", /\b(ogle|ogleyin|noon|lunch)\b/], ["meal", /\b(ogunle|yemekle|yemekten sonra|with meal)\b/], ["morning", /\b(sabah|morning)\b/]];
+    ["night", /\b(yatmadan once|yatarken|gece|night|bedtime)\b/], ["evening", /\b(aksam|evening)\b/], ["noon", /\b(ogle|ogleyin|noon|lunch)\b/], ["meal", /\b(ogunle|yemekle|yemekten sonra|with meal)\b/]];
+  // v36: öğün yuvaları — Sabah (1. öğün) ve Son Öğün sabit, aradakiler 2.–7. öğün
+  var ORD = { ikinci: 2, ucuncu: 3, dorduncu: 4, besinci: 5, altinci: 6, yedinci: 7 };
+  var MEAL_SLOT_RX = /\b(son ogun(?:le|de|da)?|last meal|sabah kahvaltisi|kahvalti|breakfast|sabah|morning|ilk ogun(?:le|de|da)?|birinci ogun(?:le|de|da)?|1\s*\.?\s*ogun(?:le|de|da)?|ogun\s*1|meal\s*1|(\d{1,2})\s*\.?\s*ogun(?:le|de|da)?|ogun\s*(\d{1,2})|meal\s*(\d{1,2})|(ikinci|ucuncu|dorduncu|besinci|altinci|yedinci)\s+ogun(?:le|de|da)?)\b/g;
+  function mealSlots(fl) {
+    var out = [], bad = null, m; MEAL_SLOT_RX.lastIndex = 0;
+    while ((m = MEAL_SLOT_RX.exec(fl))) {
+      var w = m[1], n = m[2] || m[3] || m[4] || (m[5] && ORD[m[5]]);
+      var k = /^(son ogun(le|de|da)?|last meal)$/.test(w) ? "last" : n ? (+n >= 2 && +n <= 7 ? "m" + n : (bad = +n, null)) : "morning";
+      if (k && out.indexOf(k) < 0) out.push(k);
+    }
+    return { keys: out, bad: bad };
+  }
+  var STATE_RX = /\b(ac karnina|ac karna|aclik|fasted|tok karnina|tok karna|tokluk|yemekle|ogunle|fed)\b/;
+  function stateOf(fl) { return /\b(ac karnina|ac karna|aclik|fasted)\b/.test(fl) ? "fasted" : /\b(tok karnina|tok karna|tokluk|yemekle|ogunle|fed)\b/.test(fl) ? "fed" : null; }
+  function timingOf(fl) {
+    var ms = mealSlots(fl), when = ms.keys.slice(), rest = fl.replace(MEAL_SLOT_RX, " ");   // "2. öğünle" → 2. Öğün (ayrıca "öğünle" sayılmaz)
+    WHEN.forEach(function (w) { if (w[1].test(rest) && when.indexOf(w[0]) < 0) when.push(w[0]); });
+    return { when: when, bad: ms.bad };
+  }
+  function stripTiming(fl) {
+    var r = fl.replace(MEAL_SLOT_RX, " ");
+    WHEN.forEach(function (w) { r = r.replace(new RegExp(w[1].source, "g"), " "); });
+    return r.replace(new RegExp(STATE_RX.source, "g"), " ").replace(/\b(once|sonra|ile)\b/g, " ").replace(/\s+/g, " ").trim();
+  }
+  // "Sabah tok karna:" · "2. Öğün" · "Son öğün: supp yok" — zaman başlığı (altındaki satırlar bu zamana yazılır)
+  function headerOf(raw) {
+    var fl = fold(raw); if (!fl) return null;
+    var tm = timingOf(fl); if (!tm.when.length && !stateOf(fl) && !tm.bad) return null;
+    var rest = stripTiming(fl).replace(/\b(supplement|supp|takviye)?\s*(yok|kullanilmaz|bos|none)\b/g, " ").replace(/\b(supplementleri|supplementler|takviyeler)\b/g, " ").replace(/[.\-–—]/g, " ").trim();
+    if (rest) return null;
+    return { when: tm.when, state: stateOf(fl), bad: tm.bad, none: /\b(yok|none)\b/.test(fl) };
+  }
   function suppIndex(cat) {
     var idx = [];
     (cat.supps || []).forEach(function (g) { g.items.forEach(function (x) { idx.push({ group: g.key, name: x, keys: [fold(x), fold(x.replace(/\(.*?\)/g, ""))] }); }); });
@@ -262,56 +334,65 @@
     var idx = suppIndex(cat), byName = {}; idx.forEach(function (e) { byName[e.name] = e; });
     var foods = {}; (cat.foods || []).forEach(function (f) { foods[f.key] = f; });
     var UM = cat.suppUnitMap || {}, trace = [];
-    var items = [], errors0 = [], warnings = [], general = [], count = 0, max = cat.itemsMax || 40;
+    var items = [], errors0 = [], warnings = [], general = [], count = 0, max = cat.itemsMax || 40, ctx = null;
     var errors = { push: function (e) { errors0.push(e); trace.push({ line: e.line, kind: "error", msg: e.msg }); } };
-    lines(text).forEach(function (line, i) {
-      var ln = i + 1, t = line.trim().replace(/^[\s•\-*–]+/, ""); if (!t) return;
-      var nm = /^(not|note)\s*[:\-]\s*(.+)$/i.exec(t);
-      if (nm) { if (items.length) items[items.length - 1].note = nm[2].trim().slice(0, 200); else general.push(nm[2].trim()); return; }
+    function setHeader(hd, ln, t) {
+      if (hd.bad) { errors.push({ line: ln, text: t, msg: hd.bad + ". öğün yok: Sabah, 2.–7. öğün ve Son Öğün yazılabilir." }); ctx = null; return; }
+      ctx = { when: hd.when, state: hd.state }; trace.push({ line: ln, kind: "slot", name: t.replace(/[:\s]+$/, "") });
+    }
+    function itemLine(ln, t, full) {
+      var pn = noteOf(t, cat); t = pn.text;
       var fl = fold(t);
-      if (!/\d/.test(t) && /:\s*$/.test(t)) return;   // başlık satırı (ör. "Supplement programı:")
-      var when = WHEN.filter(function (w) { return w[1].test(fl); }).map(function (w) { return w[0]; });
-      var state = /\b(ac karnina|ac karna|aclik|fasted)\b/.test(fl) ? "fasted" : /\b(tok karnina|tokluk|yemekle|ogunle|fed)\b/.test(fl) ? "fed" : "any";
-      var tm = /\bgunde\s*(\d)\b/.exec(fl) || /\b(\d)\s*(kez|defa|kere|times)\b/.exec(fl) || /\bx\s*(\d)\b/.exec(fl);
+      var tm = timingOf(fl), when = tm.when;
+      if (tm.bad) { errors.push({ line: ln, text: full, msg: tm.bad + ". öğün yok: Sabah, 2.–7. öğün ve Son Öğün yazılabilir." }); return; }
+      if (!when.length && ctx) when = ctx.when.slice();
+      var state = stateOf(fl) || (ctx && ctx.state) || "any";
+      var tmx = /\bgunde\s*(\d)\b/.exec(fl) || /\b(\d)\s*(kez|defa|kere|times)\b/.exec(fl) || /\bx\s*(\d)\b/.exec(fl);
       var am = new RegExp(NUM + "\\s*(mg|mcg|µg|μg|iu|ui|g|gr|gram|kapsul|kapsül|softgel|tablet|tb|olcek|ölçek|scoop|ml|damla)\\b", "i").exec(t);
-      // ad: zaman / durum / miktar / sıklık ifadeleri çıkarılır
       var rest = fl.replace(/\bgunde\s*\d\b|\b\d\s*(kez|defa|kere|times)\b|\bx\s*\d\b/g, " ");
-      WHEN.forEach(function (w) { rest = rest.replace(w[1], " "); });
-      rest = rest.replace(/\b(ac karnina|ac karna|aclik|fasted|tok karnina|tokluk|yemekle|ogunle|fed|once|sonra|ile)\b/g, " ");
       if (am) rest = rest.replace(fold(am[0]), " ");
-      rest = rest.replace(/\s+/g, " ").trim();
+      rest = stripTiming(rest);
       var e = null, bestLen = 0;
       Object.keys(SUPP_ALIAS).forEach(function (a) { if (a.length > bestLen && has(rest, a) && byName[SUPP_ALIAS[a]]) { e = byName[SUPP_ALIAS[a]]; bestLen = a.length; } });
       idx.forEach(function (x) { x.keys.forEach(function (k) { if (k && k.length > bestLen && has(rest, k)) { e = x; bestLen = k.length; } }); });
       if (!e) {
-        // v29: besin veya hareket yazıldıysa açıkça reddedilir
         var it0 = itemOf(t), fm0 = (it0 && matchFood(it0.name, foods)) || matchFood(rest || t, foods);
-        errors.push({ line: ln, text: t, msg: fm0 ? "Bu bir besin; supplement planına yazılamaz (Beslenme Programı bölümüne girin)." : exNameIn(fl, cat) ? "Bu bir hareket; supplement planına yazılamaz." : "Supplement listede bulunamadı: “" + (rest || t) + "”." }); return;
+        errors.push({ line: ln, text: full, msg: fm0 ? "Bu bir besin; supplement planına yazılamaz (Beslenme Programı bölümüne girin)." : exNameIn(fl, cat) ? "Bu bir hareket; supplement planına yazılamaz." : "Supplement listede bulunamadı: “" + (rest || t) + "”." }); return;
       }
       var amount = am ? numOf(am[1]) : null, unit = am ? unitOf(am[2]) : null, U = UM[e.name] || cat.suppUnits || ["g"];
-      // v29: miktar + ürüne uygun birim ve kullanım zamanı zorunlu
-      if (!am) { errors.push({ line: ln, text: t, msg: e.name + ": miktar ve birim yazın (ör. “" + e.name + " 5 " + U[0] + " sabah”)." }); return; }
-      if (!(amount > 0 && amount <= 100000)) { errors.push({ line: ln, text: t, msg: "Miktar geçersiz." }); return; }
-      if (U.indexOf(unit) < 0) { errors.push({ line: ln, text: t, msg: e.name + " " + U.join(" / ") + " ile yazılır." }); return; }
-      if (!when.length) { errors.push({ line: ln, text: t, msg: e.name + ": kullanım zamanını yazın (sabah, öğle, akşam, antrenman öncesi / sonrası, yatmadan önce, öğünle)." }); return; }
-      var times = tm ? Number(tm[1]) : null;
-      if (times !== null && !(times >= 1 && times <= 6)) { errors.push({ line: ln, text: t, msg: "Günde kullanım 1–6 olmalıdır." }); return; }
-      // aynı supplement yeniden yazıldıysa: zaman farklıysa tek kalemde birleştirilir (ör. sabah + 2. öğün); aynı zamana iki kez yazılamaz
+      if (!am) { errors.push({ line: ln, text: full, msg: e.name + ": miktar ve birim yazın (ör. “" + e.name + " 5 " + U[0] + "”)." }); return; }
+      if (!(amount > 0 && amount <= 100000)) { errors.push({ line: ln, text: full, msg: "Miktar geçersiz." }); return; }
+      if (U.indexOf(unit) < 0) { errors.push({ line: ln, text: full, msg: e.name + " " + U.join(" / ") + " ile yazılır." }); return; }
+      if (!when.length) { errors.push({ line: ln, text: full, msg: e.name + ": kullanım zamanını yazın (Sabah, 2. öğün … Son öğün, antrenman öncesi / sonrası, yatmadan önce) ya da üstüne zaman başlığı yazın." }); return; }
+      var times = tmx ? Number(tmx[1]) : null;
+      if (times !== null && !(times >= 1 && times <= 6)) { errors.push({ line: ln, text: full, msg: "Günde kullanım 1–6 olmalıdır." }); return; }
       var same = items.filter(function (x) { return x.name === e.name; });
       var clash = same.filter(function (x) { return x.when.some(function (w) { return when.indexOf(w) >= 0; }); })[0];
-      if (clash) { errors.push({ line: ln, text: t, msg: e.name + " aynı zamana iki kez yazılamaz." }); return; }
-      var prev = same.filter(function (x) { return x.amount === amount && x.unit === unit; })[0];
-      if (prev && !tm) {
+      if (clash) { errors.push({ line: ln, text: full, msg: e.name + " aynı zamana iki kez yazılamaz." }); return; }
+      // aynı supplement aynı miktar ve aynı açlık/tokluk durumuyla başka zamana yazıldıysa tek kalemde birleştirilir (ör. Sabah + 3. Öğün)
+      var prev = same.filter(function (x) { return x.amount === amount && x.unit === unit && x.state === state && x.note === pn.note; })[0];
+      if (prev && !tmx) {
         when.forEach(function (w) { if (prev.when.indexOf(w) < 0) prev.when.push(w); });
         prev.times = Math.min(6, Math.max(prev.times + 1, prev.when.length));
-        warnings.push({ line: ln, text: t, msg: e.name + " önceki satırla birleştirildi (günde " + prev.times + " kez)." });
-        trace.push({ line: ln, kind: "supp", name: e.name, amount: amount, unit: unit, merged: true });
+        trace.push({ line: ln, kind: "supp", name: e.name, amount: amount, unit: unit, merged: true, note: pn.note });
         return;
       }
-      if (items.length >= max) { errors.push({ line: ln, text: t, msg: "En fazla " + max + " kalem eklenebilir." }); return; }
-      items.push({ group: e.group, name: e.name, amount: amount, unit: unit, times: Math.max(times || 1, when.length), state: state, when: when, days: [], note: "" });
-      trace.push({ line: ln, kind: "supp", name: e.name, amount: amount, unit: unit });
+      if (items.length >= max) { errors.push({ line: ln, text: full, msg: "En fazla " + max + " kalem eklenebilir." }); return; }
+      items.push({ group: e.group, name: e.name, amount: amount, unit: unit, times: Math.min(6, Math.max(times || 1, when.length)), state: state, when: when, days: [], note: pn.note });
+      trace.push({ line: ln, kind: "supp", name: e.name, amount: amount, unit: unit, note: pn.note });
       count++;
+    }
+    lines(text).forEach(function (line, i) {
+      var ln = i + 1, t = line.trim().replace(/^[\s•\-*–]+/, ""); if (!t) return;
+      var nm = /^(not|note)\s*[:\-]\s*(.+)$/i.exec(t);
+      if (nm) { if (items.length) items[items.length - 1].note = nm[2].trim().slice(0, 200); else general.push(nm[2].trim()); trace.push({ line: ln, kind: "note" }); return; }
+      var hd = headerOf(t.replace(/:\s*$/, ""));
+      if (hd) { setHeader(hd, ln, t); return; }
+      // "Sabah tok karna: Vitamin D3 2000 IU, Omega-3 2 kapsül" — başlık ve kalemler aynı satırda
+      var ci = t.indexOf(":"), hd2 = ci > 0 && headerOf(t.slice(0, ci));
+      if (hd2) { setHeader(hd2, ln, t.slice(0, ci)); t.slice(ci + 1).split(/\s*[,;+]\s*(?![^()]*\))/).forEach(function (part) { if (part.trim()) itemLine(ln, part.trim(), t); }); return; }
+      if (!/\d/.test(t) && /:\s*$/.test(t)) return;   // başlık satırı (ör. "Supplement programı:")
+      itemLine(ln, t, t);
     });
     return { data: { items: items, note: general.join(" · ") }, errors: errors0, warnings: warnings, count: count, trace: trace };
   }

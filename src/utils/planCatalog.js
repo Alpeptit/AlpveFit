@@ -7,8 +7,10 @@
 // Yalnız yumurtalar ADET ile, diğer tüm besinler GRAM ile planlanır (üyeye gram ve lbs olarak gösterilir).
 // Yumurta boyları Türk Gıda Kodeksi / AB sınıflarına göredir (M: 53–63 g, L: 63–73 g kabuklu); yenilebilir kısım ≈ %88 kabul edilmiştir.
 //   M bütün ≈ 51 g (beyaz ≈ 34 g) · L bütün ≈ 60 g (beyaz ≈ 40 g).
-// v25: "Sebzeler (lif kaynağı)" grubu — sebzeler makro toplamlarına (kcal / protein / karbonhidrat / yağ) EKLENMEZ, yalnız lif olarak sayılır.
-export const FOOD_GROUPS = [["protein", "Protein kaynakları", "egg"], ["carb", "Karbonhidrat kaynakları", "utensils"], ["fruit", "Meyveler ve bal", "apple"], ["fat", "Yağ kaynakları", "drop"], ["veg", "Sebzeler (lif kaynağı)", "leaf"]];
+// v25 → v36: sebzeler artık makroya EKLENİR (USDA çiğ değerleriyle). Yalnız "Yeşillik ve serbest sebzeler" grubu (tere, roka, maydanoz,
+// dereotu, marul, salatalık, biberler, limon) çok az ve serbest kullanıldığı için makroya EKLENMEZ, yalnız lif olarak sayılır.
+export const FOOD_GROUPS = [["protein", "Protein kaynakları", "egg"], ["carb", "Karbonhidrat kaynakları", "utensils"], ["fruit", "Meyveler ve bal", "apple"], ["fat", "Yağ kaynakları", "drop"],
+  ["veg", "Sebzeler", "leaf"], ["herb", "Yeşillik ve serbest sebzeler (makroya eklenmez)", "leaf"]];
 export const FOODS = [
   // key, ad, grup, birim ("g" | "adet"), adet başına gram, 100 g için [kcal, protein, karbonhidrat, yağ], kaynak notu
   ["egg_white_m", "Yumurta Beyazı (M)", "protein", "adet", 34, [52, 10.9, 0.73, 0.17], "USDA SR Legacy: Egg, white, raw, fresh (FDC 172183)"],
@@ -46,27 +48,72 @@ export const FOODS = [
   // v25: yağ kaynağı ezmeler (100 g için [kcal, protein, karbonhidrat, yağ, lif])
   ["peanut_butter", "Fıstık Ezmesi (Şekersiz)", "fat", "g", 0, [588, 25.09, 19.56, 50.39, 6.0], "USDA SR Legacy: Peanut butter, smooth style, without salt (FDC 172470)"],
   ["almond_butter", "Badem Ezmesi (Şekersiz)", "fat", "g", 0, [614, 20.96, 18.82, 55.5, 10.3], "USDA SR Legacy: Nuts, almond butter, plain, without salt added (FDC 168588)"],
-  // v25: SEBZELER — yalnız lif (makro 0 kabul edilir; bkz. FOOD_GROUPS notu). Lif değerleri 100 g çiğ için.
-  ["watercress", "Tere", "veg", "g", 0, [0, 0, 0, 0, 0.5], "USDA SR Legacy: Watercress, raw (lif)"],
-  ["arugula", "Roka", "veg", "g", 0, [0, 0, 0, 0, 1.6], "USDA SR Legacy: Arugula, raw (lif)"],
-  ["parsley", "Maydanoz", "veg", "g", 0, [0, 0, 0, 0, 3.3], "USDA SR Legacy: Parsley, fresh (lif)"],
-  ["dill", "Dereotu", "veg", "g", 0, [0, 0, 0, 0, 2.1], "USDA SR Legacy: Dill weed, fresh (lif)"],
-  ["artichoke", "Enginar", "veg", "g", 0, [0, 0, 0, 0, 5.4], "USDA SR Legacy: Artichokes, (globe or french), raw (lif)"],
-  ["asparagus", "Kuşkonmaz", "veg", "g", 0, [0, 0, 0, 0, 2.1], "USDA SR Legacy: Asparagus, raw (lif)"],
-  ["broccoli", "Brokoli", "veg", "g", 0, [0, 0, 0, 0, 2.6], "USDA SR Legacy: Broccoli, raw (lif)"],
-  ["cauliflower", "Karnıbahar", "veg", "g", 0, [0, 0, 0, 0, 2.0], "USDA SR Legacy: Cauliflower, raw (lif)"],
-  ["zucchini", "Kabak (Sakız Kabağı)", "veg", "g", 0, [0, 0, 0, 0, 1.0], "USDA SR Legacy: Squash, summer, zucchini, includes skin, raw (lif)"],
-  ["spinach", "Ispanak", "veg", "g", 0, [0, 0, 0, 0, 2.2], "USDA SR Legacy: Spinach, raw (lif)"],
-  ["lettuce", "Marul", "veg", "g", 0, [0, 0, 0, 0, 2.1], "USDA SR Legacy: Lettuce, cos or romaine, raw (lif)"],
-  ["cucumber", "Salatalık", "veg", "g", 0, [0, 0, 0, 0, 0.5], "USDA SR Legacy: Cucumber, with peel, raw (lif)"],
-  ["green_beans", "Taze Fasulye", "veg", "g", 0, [0, 0, 0, 0, 2.7], "USDA SR Legacy: Beans, snap, green, raw (lif)"],
-  ["brussels", "Brüksel Lahanası", "veg", "g", 0, [0, 0, 0, 0, 3.8], "USDA SR Legacy: Brussels sprouts, raw (lif)"],
-  ["cabbage", "Lahana", "veg", "g", 0, [0, 0, 0, 0, 2.5], "USDA SR Legacy: Cabbage, raw (lif)"],
-  ["mushroom", "Mantar (Kültür)", "veg", "g", 0, [0, 0, 0, 0, 1.0], "USDA SR Legacy: Mushrooms, white, raw (lif)"],
-  ["green_pepper", "Yeşil Biber", "veg", "g", 0, [0, 0, 0, 0, 1.7], "USDA SR Legacy: Peppers, sweet, green, raw (lif)"],
-  ["celery", "Kereviz Sapı", "veg", "g", 0, [0, 0, 0, 0, 1.6], "USDA SR Legacy: Celery, raw (lif)"],
-  ["leek", "Pırasa", "veg", "g", 0, [0, 0, 0, 0, 1.8], "USDA SR Legacy: Leeks, (bulb and lower leaf-portion), raw (lif)"],
-].map(([key, name, group, unit, pieceG, m, src]) => ({ key, name, group, unit, pieceG, kcal: m[0], protein: m[1], carb: m[2], fat: m[3], fiber: m[4] || 0, fiberOnly: group === "veg", source: src }));
+  // v36: protein kaynakları
+  ["turkey_breast", "Hindi Göğüs", "protein", "g", 0, [114, 23.3, 0, 2.33, 0], "USDA SR Legacy: Turkey, retail parts, breast, meat only, raw (FDC 174515)"],
+  ["sea_bass", "Levrek", "protein", "g", 0, [97, 18.43, 0, 2.0, 0], "USDA SR Legacy: Fish, sea bass, mixed species, raw (FDC 175142)"],
+  ["shrimp", "Karides", "protein", "g", 0, [85, 20.1, 0, 0.51, 0], "USDA SR Legacy: Crustaceans, shrimp, raw"],
+  ["tuna_can", "Ton Balığı (Konserve, Suyu Süzülmüş)", "protein", "g", 0, [90, 19.0, 0.08, 0.94, 0], "USDA Foundation: Fish, tuna, light, canned in water, drained solids (FDC 334194)"],
+  // v36: karbonhidrat kaynakları (kuru / pişmemiş ağırlık)
+  ["rice_brown", "Esmer Pirinç", "carb", "g", 0, [367, 7.54, 76.25, 3.2, 3.6], "USDA SR Legacy: Rice, brown, long-grain, raw (FDC 169703)"],
+  ["rice_black", "Siyah Pirinç", "carb", "g", 0, [361, 7.57, 77.2, 3.44, 4.18], "USDA Foundation: Rice, black, unenriched, raw (FDC 2710825)"],
+  ["rice_cake", "Pirinç Patlağı (Sade)", "carb", "g", 0, [387, 8.2, 81.5, 2.8, 4.2], "USDA SR Legacy: Snacks, rice cakes, brown rice, plain, unsalted (FDC 170250)"],
+  ["corn_flakes", "Mısır Gevreği (Şekersiz / Sade)", "carb", "g", 0, [365, 6.4, 79.5, 1.6, 3.5], "USDA FNDDS: Cereal, corn flakes, plain (FDC 2708453)"],
+  ["pasta", "Makarna (Kuru)", "carb", "g", 0, [371, 13.04, 74.67, 1.51, 3.2], "USDA SR Legacy: Pasta, dry, enriched"],
+  ["pasta_ww", "Tam Buğday Makarna (Kuru)", "carb", "g", 0, [352, 13.87, 73.37, 2.93, 9.2], "USDA SR Legacy: Pasta, whole-wheat, dry (FDC 169738)"],
+  ["bulgur", "Bulgur (Kuru)", "carb", "g", 0, [342, 12.29, 75.87, 1.33, 12.5], "USDA SR Legacy: Bulgur, dry"],
+  ["quinoa", "Kinoa (Kuru)", "carb", "g", 0, [368, 14.12, 64.16, 6.07, 7.0], "USDA SR Legacy: Quinoa, uncooked (FDC 168874)"],
+  ["chickpeas", "Nohut (Kuru)", "carb", "g", 0, [378, 20.47, 62.95, 6.04, 12.2], "USDA SR Legacy: Chickpeas, mature seeds, raw (FDC 173756)"],
+  ["lentils", "Yeşil Mercimek (Kuru)", "carb", "g", 0, [352, 24.63, 63.35, 1.06, 10.7], "USDA SR Legacy: Lentils, raw (FDC 172420)"],
+  // v36: meyveler
+  ["pomegranate", "Nar", "fruit", "g", 0, [83, 1.67, 18.7, 1.17, 4.0], "USDA SR Legacy: Pomegranates, raw (FDC 169134)"],
+  ["grapefruit", "Greyfurt", "fruit", "g", 0, [42, 0.77, 10.66, 0.14, 1.6], "USDA SR Legacy: Grapefruit, raw, pink and red, all areas"],
+  ["orange", "Portakal", "fruit", "g", 0, [47, 0.94, 11.75, 0.12, 2.4], "USDA SR Legacy: Oranges, raw, all commercial varieties (FDC 169097)"],
+  ["mandarin", "Mandalina", "fruit", "g", 0, [53, 0.81, 13.34, 0.31, 1.8], "USDA SR Legacy: Tangerines, (mandarin oranges), raw"],
+  ["strawberry", "Çilek", "fruit", "g", 0, [32, 0.67, 7.68, 0.3, 2.0], "USDA SR Legacy: Strawberries, raw (FDC 167762)"],
+  ["kiwi", "Kivi", "fruit", "g", 0, [61, 1.14, 14.66, 0.52, 3.0], "USDA SR Legacy: Kiwifruit, green, raw"],
+  ["pear", "Armut", "fruit", "g", 0, [57, 0.36, 15.23, 0.14, 3.1], "USDA SR Legacy: Pears, raw"],
+  ["watermelon", "Karpuz", "fruit", "g", 0, [30, 0.61, 7.55, 0.15, 0.4], "USDA SR Legacy: Watermelon, raw (FDC 167765)"],
+  ["grapes", "Üzüm", "fruit", "g", 0, [69, 0.72, 18.1, 0.16, 0.9], "USDA SR Legacy: Grapes, red or green, raw (FDC 174683)"],
+  ["cherries", "Kiraz", "fruit", "g", 0, [63, 1.06, 16.01, 0.2, 2.1], "USDA SR Legacy: Cherries, sweet, raw (FDC 171719)"],
+  ["dates", "Hurma (Medjool)", "fruit", "g", 0, [277, 1.81, 74.97, 0.15, 6.7], "USDA SR Legacy: Dates, medjool"],
+  // v36: çiğ kuruyemişler (tuzsuz)
+  ["almond_raw", "Çiğ Badem (Tuzsuz)", "fat", "g", 0, [579, 21.15, 21.55, 49.93, 12.5], "USDA SR Legacy: Nuts, almonds (FDC 170567)"],
+  ["hazelnut_raw", "Çiğ Fındık (Tuzsuz)", "fat", "g", 0, [628, 14.95, 16.7, 60.75, 9.7], "USDA SR Legacy: Nuts, hazelnuts or filberts"],
+  ["cashew_raw", "Çiğ Kaju (Tuzsuz)", "fat", "g", 0, [553, 18.22, 30.19, 43.85, 3.3], "USDA SR Legacy: Nuts, cashew nuts, raw (FDC 170162)"],
+  ["peanut_raw", "Çiğ Yer Fıstığı (Tuzsuz)", "fat", "g", 0, [567, 25.8, 16.13, 49.24, 8.5], "USDA SR Legacy: Peanuts, all types, raw (FDC 172430)"],
+  ["pistachio_raw", "Çiğ Antep Fıstığı (Tuzsuz)", "fat", "g", 0, [560, 20.16, 27.17, 45.32, 10.6], "USDA SR Legacy: Nuts, pistachio nuts, raw"],
+  ["walnut", "Ceviz İçi (Tuzsuz)", "fat", "g", 0, [654, 15.23, 13.71, 65.21, 6.7], "USDA SR Legacy: Nuts, walnuts, english"],
+  // v36: SEBZELER — makroya eklenir (100 g çiğ)
+  ["artichoke", "Enginar", "veg", "g", 0, [47, 3.27, 10.51, 0.15, 5.4], "USDA SR Legacy: Artichokes, (globe or french), raw"],
+  ["asparagus", "Kuşkonmaz", "veg", "g", 0, [20, 2.2, 3.88, 0.12, 2.1], "USDA SR Legacy: Asparagus, raw"],
+  ["broccoli", "Brokoli", "veg", "g", 0, [34, 2.82, 6.64, 0.37, 2.6], "USDA SR Legacy: Broccoli, raw (FDC 170379)"],
+  ["cauliflower", "Karnıbahar", "veg", "g", 0, [25, 1.92, 4.97, 0.28, 2.0], "USDA SR Legacy: Cauliflower, raw"],
+  ["zucchini", "Kabak (Sakız Kabağı)", "veg", "g", 0, [17, 1.21, 3.11, 0.32, 1.0], "USDA SR Legacy: Squash, summer, zucchini, includes skin, raw"],
+  ["pumpkin", "Bal Kabağı", "veg", "g", 0, [26, 1.0, 6.5, 0.1, 0.5], "USDA SR Legacy: Pumpkin, raw (FDC 168448)"],
+  ["spinach", "Ispanak", "veg", "g", 0, [23, 2.86, 3.63, 0.39, 2.2], "USDA SR Legacy: Spinach, raw (FDC 168462)"],
+  ["green_beans", "Taze Fasulye", "veg", "g", 0, [31, 1.83, 6.97, 0.22, 2.7], "USDA SR Legacy: Beans, snap, green, raw"],
+  ["brussels", "Brüksel Lahanası", "veg", "g", 0, [43, 3.38, 8.95, 0.3, 3.8], "USDA SR Legacy: Brussels sprouts, raw (FDC 170383)"],
+  ["cabbage", "Lahana", "veg", "g", 0, [25, 1.28, 5.8, 0.1, 2.5], "USDA SR Legacy: Cabbage, raw (FDC 169975)"],
+  ["mushroom", "Mantar (Kültür)", "veg", "g", 0, [22, 3.09, 3.26, 0.34, 1.0], "USDA SR Legacy: Mushrooms, white, raw"],
+  ["celery", "Kereviz Sapı", "veg", "g", 0, [14, 0.69, 2.97, 0.17, 1.6], "USDA SR Legacy: Celery, raw"],
+  ["leek", "Pırasa", "veg", "g", 0, [61, 1.5, 14.15, 0.3, 1.8], "USDA SR Legacy: Leeks, (bulb and lower leaf-portion), raw"],
+  ["tomato", "Domates", "veg", "g", 0, [18, 0.88, 3.89, 0.2, 1.2], "USDA SR Legacy: Tomatoes, red, ripe, raw, year round average (FDC 170457)"],
+  ["carrot", "Havuç", "veg", "g", 0, [41, 0.93, 9.58, 0.24, 2.8], "USDA SR Legacy: Carrots, raw (FDC 170393)"],
+  ["eggplant", "Patlıcan", "veg", "g", 0, [25, 0.98, 5.88, 0.18, 3.0], "USDA SR Legacy: Eggplant, raw (FDC 169228)"],
+  ["onion", "Kuru Soğan", "veg", "g", 0, [40, 1.1, 9.34, 0.1, 1.7], "USDA SR Legacy: Onions, raw (FDC 170000)"],
+  // YEŞİLLİK VE SERBEST SEBZELER — makroya EKLENMEZ (yalnız lif; 100 g çiğ için)
+  ["watercress", "Tere", "herb", "g", 0, [0, 0, 0, 0, 0.5], "USDA SR Legacy: Watercress, raw (lif)"],
+  ["arugula", "Roka", "herb", "g", 0, [0, 0, 0, 0, 1.6], "USDA SR Legacy: Arugula, raw (lif)"],
+  ["parsley", "Maydanoz", "herb", "g", 0, [0, 0, 0, 0, 3.3], "USDA SR Legacy: Parsley, fresh (lif)"],
+  ["dill", "Dereotu", "herb", "g", 0, [0, 0, 0, 0, 2.1], "USDA SR Legacy: Dill weed, fresh (lif)"],
+  ["lettuce", "Marul", "herb", "g", 0, [0, 0, 0, 0, 2.1], "USDA SR Legacy: Lettuce, cos or romaine, raw (lif)"],
+  ["cucumber", "Salatalık", "herb", "g", 0, [0, 0, 0, 0, 0.5], "USDA SR Legacy: Cucumber, with peel, raw (lif)"],
+  ["green_pepper", "Yeşil Biber (Sivri / Çarliston)", "herb", "g", 0, [0, 0, 0, 0, 1.7], "USDA SR Legacy: Peppers, sweet, green, raw (lif)"],
+  ["bell_green", "Yeşil Dolma Biber", "herb", "g", 0, [0, 0, 0, 0, 1.7], "USDA SR Legacy: Peppers, sweet, green, raw (lif)"],
+  ["bell_red", "Kırmızı Dolma Biber", "herb", "g", 0, [0, 0, 0, 0, 2.1], "USDA SR Legacy: Peppers, sweet, red, raw (lif)"],
+  ["red_pepper", "Kırmızı Biber (Kapya)", "herb", "g", 0, [0, 0, 0, 0, 2.1], "USDA SR Legacy: Peppers, sweet, red, raw (lif)"],
+  ["lemon", "Limon (Suyu)", "herb", "g", 0, [0, 0, 0, 0, 0.3], "USDA SR Legacy: Lemon juice, raw (lif)"],
+].map(([key, name, group, unit, pieceG, m, src]) => ({ key, name, group, unit, pieceG, kcal: m[0], protein: m[1], carb: m[2], fat: m[3], fiber: m[4] || 0, fiberOnly: group === "herb", source: src }));
 // v29: HAŞLANMIŞ AĞIRLIK — uzman besini haşlanmış (pişmiş) ağırlıkla da yazabilir. Makrolar her zaman ÇİĞ değerden hesaplanır:
 //   çiğ eşdeğer = haşlanmış ağırlık ÷ pişme verimi. Verim = USDA çiğ / pişmiş enerji yoğunluğu oranı (yaklaşık; su kaybı / su çekme).
 //   Ör. pirinç ≈ 2,8 (100 g çiğ → ≈ 280 g haşlanmış), tavuk göğüs ≈ 0,74 (100 g çiğ → ≈ 74 g pişmiş). Listede olmayan besin haşlanmaz.
@@ -74,6 +121,8 @@ export const COOK_YIELD = {
   chicken_breast: 0.74, beef_lean: 0.78, beef_low: 0.78, salmon: 0.8, tuna: 0.84, tilapia: 0.75, whiting: 0.78,
   egg_white_m: 1, egg_whole_m: 1, egg_white_l: 1, egg_whole_l: 1,
   sweet_potato: 1.13, potato: 0.89, oats: 5.3, rice_basmati: 2.8, rice_jasmine: 2.8, rice_baldo: 2.77,
+  pasta: 2.35, quinoa: 3.07, bulgur: 4.12, chickpeas: 2.3, lentils: 3.03,   // v36: USDA pişmiş enerji (makarna 158, kinoa 120, bulgur 83, nohut 164, mercimek 116 kcal/100 g)
+  pumpkin: 1.3, carrot: 1.17, eggplant: 0.71,
   artichoke: 0.95, asparagus: 0.92, broccoli: 0.92, cauliflower: 0.92, zucchini: 0.9, spinach: 0.8, green_beans: 0.95, brussels: 0.95, cabbage: 0.9, mushroom: 0.8, leek: 0.9,
 };
 for (const f of FOODS) f.cook = COOK_YIELD[f.key] || null;
@@ -185,7 +234,11 @@ export const SUPP_UNIT_MAP = {
 };
 export const SUPP_STATE = [["fasted", "Açlık"], ["fed", "Tokluk"], ["any", "Farketmez"]];
 // v29: kullanım zamanları (aynı supplement aynı zamana iki kez yazılamaz; farklı zamanlara yazılabilir — ör. sabah ve 2. öğünde kreatin)
-export const SUPP_WHEN = [["morning", "Sabah"], ["noon", "Öğle"], ["evening", "Akşam"], ["pre", "Antrenman öncesi"], ["intra", "Antrenman sırasında"], ["post", "Antrenman sonrası"], ["meal", "Öğünle"], ["night", "Yatmadan önce"]];
+// v36: öğün öğün planlama — Sabah (1. öğün) ve Son Öğün sabittir, aradakiler 2.–7. öğün. Üyeye öğün sırasıyla listelenir.
+//   Üçüncü alan: "meal" (öğün yuvası), "extra" (antrenman / gece), "legacy" (eski kayıtlar için kabul edilir; yeni girişte sunulmaz).
+export const SUPP_WHEN = [["morning", "Sabah", "meal"], ["m2", "2. Öğün", "meal"], ["m3", "3. Öğün", "meal"], ["m4", "4. Öğün", "meal"], ["m5", "5. Öğün", "meal"], ["m6", "6. Öğün", "meal"],
+  ["m7", "7. Öğün", "meal"], ["last", "Son Öğün", "meal"], ["pre", "Antrenman öncesi", "extra"], ["intra", "Antrenman sırasında", "extra"], ["post", "Antrenman sonrası", "extra"],
+  ["night", "Yatmadan önce", "extra"], ["noon", "Öğle", "legacy"], ["evening", "Akşam", "legacy"], ["meal", "Öğünle", "legacy"]];
 export const ITEMS_MAX = 40;
 
 // ------------------------------------------------------------------ FARMAKOLOJİ
@@ -223,8 +276,8 @@ export const DOSE_UNITS = ["mg", "mcg", "IU"];
 
 // ------------------------------------------------------------------ DEĞERLİ NOTLAR
 export const NOTE_FIELDS = {
-  rest: { label: "Set arası dinlenme", icon: "timer", options: ["30 sn", "45 sn", "60 sn", "75 sn", "90 sn", "2 dk", "2,5 dk", "3 dk", "4 dk", "5 dk"] },
-  water: { label: "Günlük su", icon: "drop", options: ["1,5 L", "2 L", "2,5 L", "3 L", "3,5 L", "4 L", "4,5 L", "5 L", "5,5 L", "6 L"] },
+  rest: { label: "Set arası dinlenme", icon: "timer", options: ["45 sn", "60 sn", "75 sn", "90 sn", "2 dk", "2,5 dk", "3 dk", "4 dk", "5 dk"] },
+  water: { label: "Günlük su", icon: "drop", options: ["1,5 L", "2 L", "2,5 L", "3 L", "3,5 L", "4 L", "4,5 L", "5 L", "5,5 L", "6 L", "6,5 L", "7 L", "7,5 L", "8 L"] },
   salt: { label: "Günlük Himalaya tuzu", icon: "flask", options: ["Tuzsuz", "1 g", "2 g", "3 g", "4 g", "5 g", "6 g", "7 g", "8 g", "10 g", "12 g", "15 g"] },
   sleep: { label: "Uyku süresi", icon: "clock", options: ["6 saat", "6,5 saat", "7 saat", "7,5 saat", "8 saat", "8,5 saat", "9 saat", "9,5 saat", "10 saat"] },
   bedtime: { label: "Yatış saati", icon: "clock", options: ["21:00", "21:30", "22:00", "22:30", "23:00", "23:30", "00:00", "00:30", "01:00"] },
@@ -237,6 +290,8 @@ export const NOTE_FIELDS = {
   caffeine: { label: "Kafein sınırı", icon: "coffee", options: ["Serbest", "Günde 1 fincan", "Günde 2 fincan", "Öğleden sonra yok", "Kafein yok"] },
 };
 
+// v36: listeden çıkarılan seçenekler eski planlarda kalabilir (yeniden kaydedilince de kabul edilir; yeni seçimde sunulmaz)
+export const NOTE_LEGACY = { rest: ["30 sn"] };
 export const NOTE_MAX = 500;
 export function catalog() {
   return { foods: FOODS, foodGroups: FOOD_GROUPS, mealsMax: MEALS_MAX, mealsMin: MEALS_MIN, firstMeal: FIRST_MEAL, lastMeal: LAST_MEAL, nutritionDaysMax: NUTRITION_DAYS_MAX, fixedNote: FIXED_NOTE, fixedNotes: FIXED_NOTES,

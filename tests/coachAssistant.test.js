@@ -28,8 +28,8 @@ test("yanıt temizleme: HTML ve dış bağlantı atılır, site bağlantısı ka
 });
 test("bağlam: beslenme özeti gün toplamı ve sebze lifi; antrenman özeti", () => {
   const cat = catalog();
-  const n = nutritionSummary({ days: [{ title: "Pazartesi", meals: [{ items: [{ food: "chicken_breast", qty: 200 }, { food: "broccoli", qty: 100 }] }, { items: [{ food: "egg_white_m", qty: 3 }] }] }] }, cat);
-  assert.match(n, /\[Pazartesi\] toplam \d+ kcal/); assert.match(n, /Brokoli 100 g \[lif\]/); assert.match(n, /3 adet/);
+  const n = nutritionSummary({ days: [{ title: "Pazartesi", meals: [{ items: [{ food: "chicken_breast", qty: 200 }, { food: "broccoli", qty: 100 }, { food: "arugula", qty: 30 }] }, { items: [{ food: "egg_white_m", qty: 3 }] }] }] }, cat);
+  assert.match(n, /\[Pazartesi\] toplam \d+ kcal/); assert.match(n, /Brokoli 100 g = 34 kcal/); assert.match(n, /Roka 30 g \[lif\]/); assert.match(n, /3 adet/);
   const legacy = nutritionSummary({ meals: [{ items: [{ food: "oats", qty: 80 }] }] }, cat); assert.match(legacy, /\[Her gün\]/);
   assert.equal(trainingSummary({ days: [{ title: "Push", exercises: [{ group: "chest", name: "Bench Press", sets: 4, reps: "10" }, { group: "cardio", name: "Eliptik", minutes: 20 }] }] }), "[Push] Bench Press 4x10, Eliptik 20 dk");
 });

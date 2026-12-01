@@ -8,7 +8,7 @@ sql(`UPDATE users SET role='admin' WHERE id='${A.id}'`); await enableTotp(A);
 for (const k of ["nutrition", "training", "supplement", "pharmacology", "notes"]) sql(`INSERT INTO member_access (member_id, kind) VALUES ('${M.id}', '${k}') ON CONFLICT DO NOTHING`);
 
 let r = await M.c.call("GET", "/plan-catalog");
-chk("üye kataloğu görür", r.status === 200 && r.body.foods.length === 53 && r.body.foods.filter((f) => f.fiberOnly).length === 19 && /yağ kesinlikle kullanılmamalıdır/.test(r.body.fixedNote) && r.body.mealsMin === 2 && r.body.nutritionDaysMax === 7 && r.body.firstMeal === "Sabah Kahvaltısı" && r.body.lastMeal === "Son Öğün", r.status);
+chk("üye kataloğu görür", r.status === 200 && r.body.foods.length >= 90 && r.body.foods.filter((f) => f.fiberOnly).length === 11 && /yağ kesinlikle kullanılmamalıdır/.test(r.body.fixedNote) && r.body.mealsMin === 2 && r.body.nutritionDaysMax === 7 && r.body.firstMeal === "Sabah Kahvaltısı" && r.body.lastMeal === "Son Öğün", r.status);
 const C = r.body;
 chk("yalnız yumurtalar adet", C.foods.filter((f) => f.unit === "adet").every((f) => /Yumurta/.test(f.name)) && C.foods.filter((f) => f.unit === "adet").length === 4, null);
 chk("8 kas grubu (kardiyo dahil)", C.groups.map((g) => g.key).join() === "chest,shoulder,back,legs,abs,biceps,triceps,cardio", C.groups.map((g) => g.key));
