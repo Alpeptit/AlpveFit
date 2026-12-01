@@ -49,19 +49,19 @@ let o = await txt(q, ".pl-txt-o");
 chk("hatalı satırlar satır numarasıyla listelenir", /2 satır düzeltilmeli/.test(o) && /Satır 4/.test(o) && /Satır 7/.test(o), o);
 chk("hata varken 'Plana aktar' kapalı", await q.locator('.pl-txt button:has-text("Plana aktar")').isDisabled(), null);
 chk("varsayılan yumurta boyu uyarısı gösterilir", await q.locator(".pl-txt-l.warn li").count() >= 1, o);
-await ta.fill([`${today}`, "Kahvaltı", "4 yumurta beyazı", "2 bütün yumurta L", "80 g yulaf", "Öğle", "200 g tavuk göğsü", "150 g basmati pirinç", "200 g brokoli", "Son öğün", "30 g fıstık ezmesi", "",
+await ta.fill([`${today}`, "Kahvaltı", "4 yumurta beyazı", "2 bütün yumurta L", "80 g yulaf", "Öğle", "200 g tavuk göğsü", "150 g basmati pirinç", "200 g brokoli", "30 g roka", "Son öğün", "30 g fıstık ezmesi", "",
   `${other}`, "Kahvaltı", "100 g yulaf", "Öğle", "200 g somon", "100 g ıspanak", "Not: Bol su için"].join("\n"));
 await q.locator('.pl-txt button:has-text("Çözümle")').click(); await q.waitForTimeout(500);
 o = await txt(q, ".pl-txt-o");
 chk("düzgün metin: kalemler tanınır, önizleme gün sekmeli", /kalem tanındı/.test(o) && await q.locator(".pl-txt-p .pl-day").count() === 2, o.slice(0, 300));
-chk("önizlemede sebze yalnız lif olarak görünür", /Lif .* g · makroya eklenmez/.test(o) && /Toplam lif/.test(o), o.slice(0, 600));
+chk("önizlemede yeşillik (roka) yalnız lif olarak görünür", /Lif .* g · makroya eklenmez/.test(o) && /Toplam lif/.test(o), o.slice(0, 600));
 chk("aktar düğmesi açıldı", !(await q.locator('.pl-txt button:has-text("Plana aktar")').isDisabled()), null);
 await q.locator('.pl-txt button:has-text("Plana aktar")').click(); await q.waitForTimeout(700);
 chk("aktarım sonrası panel kapanır, editörde 2 gün sekmesi", await q.locator(".pl-txt-h").getAttribute("aria-expanded") === "false" && await q.locator(".pl-dayed .pl-day").count() === 2, await q.locator(".pl-dayed .pl-day").count());
-chk("editörde birinci gün öğünleri dolu", await q.locator(".pl-ed .pl-card[data-meal] .pl-row").count() === 7, await q.locator(".pl-ed .pl-card[data-meal] .pl-row").count());
+chk("editörde birinci gün öğünleri dolu", await q.locator(".pl-ed .pl-card[data-meal] .pl-row").count() === 8, await q.locator(".pl-ed .pl-card[data-meal] .pl-row").count());
 // gün kopyala + kaldır
 await q.locator('.pl-dayed button:has-text("Günü kopyala")').click(); await q.waitForTimeout(300);
-chk("gün kopyalanır (3 gün, kopya seçili, içerik aynı)", await q.locator(".pl-dayed .pl-day").count() === 3 && await q.locator(".pl-ed .pl-card[data-meal] .pl-row").count() === 7, null);
+chk("gün kopyalanır (3 gün, kopya seçili, içerik aynı)", await q.locator(".pl-dayed .pl-day").count() === 3 && await q.locator(".pl-ed .pl-card[data-meal] .pl-row").count() === 8, null);
 await q.locator('.pl-dayed button:has-text("Günü kaldır")').click(); await q.waitForTimeout(300);
 chk("gün kaldırılır", await q.locator(".pl-dayed .pl-day").count() === 2, null);
 if (SHOT) await q.screenshot({ path: SHOT + "/pui-ed-d.png", fullPage: true });

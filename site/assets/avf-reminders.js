@@ -6,7 +6,7 @@
   var AVF = window.AVF, h = AVF.h;
   function T(s) { return AVF.t ? AVF.t(s) : s; }
   var MEAL_DEF = ["08:00", "11:00", "14:00", "17:00", "20:00", "22:00", "23:00", "23:30"];
-  var SUPP_DEF = { morning: "08:00", noon: "13:00", evening: "19:00", pre: "17:00", intra: "18:00", post: "19:00", meal: "13:00", night: "23:00" };
+  var SUPP_DEF = { morning: "08:00", m2: "11:00", m3: "14:00", m4: "17:00", m5: "20:00", m6: "22:00", m7: "23:00", last: "23:30", noon: "13:00", evening: "19:00", pre: "17:00", intra: "18:00", post: "19:00", meal: "13:00", night: "23:00" };
 
   function candidates(nut, sup, cat) {
     var out = [];

@@ -2,7 +2,7 @@
 // Kural: yalnız katalogdaki (utils/planCatalog.js) kalemler, sınırlı sayılar ve kısa düz metin notlar kabul edilir; bilinmeyen alanlar atılır.
 import { FOOD_BY_KEY, MEALS_MAX, MEALS_MIN, FIRST_MEAL, LAST_MEAL, NUTRITION_DAYS_MAX, GROUP_BY_KEY, DAYS_MAX, EXERCISES_PER_DAY_MAX, SETS_MAX, REPS_MIN, REPS_MAX,
   SUPP_GROUPS, SUPP_UNITS, SUPP_UNIT_MAP, SUPP_STATE, SUPP_WHEN, ITEMS_MAX,
-  PHARMA_GROUPS, PHARMA_FREQ, DOSE_UNITS, NOTE_FIELDS, NOTE_MAX } from "./planCatalog.js";
+  PHARMA_GROUPS, PHARMA_FREQ, DOSE_UNITS, NOTE_FIELDS, NOTE_LEGACY, NOTE_MAX } from "./planCatalog.js";
 
 const text = (v, max = NOTE_MAX) => (typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, max) : "");
 const num = (v, lo, hi, dec = 2) => { const n = Number(v); if (!Number.isFinite(n) || n < lo || n > hi) return null; const f = 10 ** dec; return Math.round(n * f) / f; };
@@ -180,7 +180,7 @@ function notes(d) {
   const out = { values: {}, notes: {}, note: text(d.note) };
   for (const [k, f] of Object.entries(NOTE_FIELDS)) {
     const v = d.values && d.values[k];
-    if (v !== undefined && v !== "" && v !== null) { if (!f.options.includes(v)) fail(`${f.label}: listeden bir seçenek seçin.`); out.values[k] = v; }
+    if (v !== undefined && v !== "" && v !== null) { if (!f.options.includes(v) && !(NOTE_LEGACY[k] || []).includes(v)) fail(`${f.label}: listeden bir seçenek seçin.`); out.values[k] = v; }
     const t = text(d.notes && d.notes[k]); if (t) out.notes[k] = t;
   }
   return out;

@@ -589,7 +589,7 @@
     Promise.all([Promise.all(live.map(function (k) { return fetchPlans(k).catch(function () { return []; }); })), AVF.planCatalog ? AVF.planCatalog(false).catch(function () { return null; }) : null]).then(function (r) {
       if (!body.isConnected) return;
       var rows = {}; live.forEach(function (k, i) { rows[k] = r[0][i] || []; });
-      var ctx = { supp: rows.supplement && rows.supplement[0] && rows.supplement[0].data, log: true };
+      var ctx = { supp: rows.supplement && rows.supplement[0] && rows.supplement[0].data, meals: AVF.mealCount(rows.nutrition && rows.nutrition[0] && rows.nutrition[0].data), log: true };
       AVF.mount(body, live.map(function (key) {
         var m = AVF.KIND[key], p = rows[key][0];
         if (!p) return null;
@@ -658,11 +658,12 @@
     AVF.mount(el, kindTabs(kind), h("h2", { class: "ptitle", text: m.label }));
     if (!ok) return el.appendChild(AVF.state("lock", "Bu bölüm hesabınız için etkin değil", "Erişim izni tarafımızca tanımlanır.", link("/panel", "Planlarıma dön", { class: "btn" })));
     var list = h("div", { class: "stack" }), hasSupp = kind === "nutrition" && (kinds || []).some(function (k) { return k.kind === "supplement"; });
+    var hasNut = kind === "supplement" && (kinds || []).some(function (k) { return k.kind === "nutrition"; });   // v36: supplement öğünleri beslenme planının öğün sayısıyla
     el.appendChild(list);
     var pg = kindPager(kind); if (pg) el.appendChild(pg);
-    function paint(rows, suppRows) {
+    function paint(rows, suppRows, nutRows) {
       if (!rows.length) return AVF.mount(list, AVF.state(m.icon, "Henüz plan yok", "Koçunuz planınızı eklediğinde burada görünür ve size bildirim gelir."));
-      var ctx = { supp: suppRows && suppRows[0] && suppRows[0].data, log: true };
+      var ctx = { supp: suppRows && suppRows[0] && suppRows[0].data, meals: AVF.mealCount(nutRows && nutRows[0] && nutRows[0].data), log: true };
       AVF.mount(list, rows.map(function (p, i) {
         var when = p.starts_on || p.ends_on ? [p.starts_on ? AVF.fmtDate(p.starts_on) : "…", p.ends_on ? AVF.fmtDate(p.ends_on) : "…"].join(" – ") : "";
         return AVF.accordion({ icon: m.icon, open: i === 0, title: p.title, sub: "Hazırlayan: " + p.author_name + " · " + AVF.fmtDate(p.updated_at || p.published_at),
@@ -674,12 +675,12 @@
       }));
     }
     function load() {
-      var c = planCache[kind], cs = planCache.supplement, cached = c && c.rows && AVF.planCatalog && window.AVF_CAT_READY;
-      if (cached) paint(c.rows, cs && cs.rows); else AVF.mount(list, AVF.skeleton(2));
+      var c = planCache[kind], cs = planCache.supplement, cn = planCache.nutrition, cached = c && c.rows && AVF.planCatalog && window.AVF_CAT_READY;
+      if (cached) paint(c.rows, cs && cs.rows, cn && cn.rows); else AVF.mount(list, AVF.skeleton(2));
       if (c && c.p && Date.now() - (c.at || 0) > 20000) c.p = null;   // 20 sn'den eski önbellek arka planda tazelenir
-      Promise.all([fetchPlans(kind), AVF.planCatalog ? AVF.planCatalog(false).then(function (x) { window.AVF_CAT_READY = true; return x; }, function () { return null; }) : null, hasSupp ? fetchPlans("supplement").catch(function () { return []; }) : null]).then(function (r) {
+      Promise.all([fetchPlans(kind), AVF.planCatalog ? AVF.planCatalog(false).then(function (x) { window.AVF_CAT_READY = true; return x; }, function () { return null; }) : null, hasSupp ? fetchPlans("supplement").catch(function () { return []; }) : null, hasNut ? fetchPlans("nutrition").catch(function () { return []; }) : null]).then(function (r) {
         if (!el.isConnected) return;
-        paint(r[0], r[2]);
+        paint(r[0], r[2], r[3]);
       }, function (e) { if (!cached) AVF.mount(list, AVF.state("alert", "Planlar yüklenemedi", AVF.errText(e), h("button", { class: "btn", type: "button", onclick: function () { delete planCache[kind]; load(); } }, "Tekrar dene"))); });
     }
     load();

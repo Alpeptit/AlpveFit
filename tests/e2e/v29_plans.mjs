@@ -147,10 +147,10 @@ await q.locator('.pl-row').nth(2).locator('.pl-when label:has-text("Sabah") inpu
 await q.locator('.pl-form button[type="submit"]').click(); await q.waitForTimeout(600);
 chk("supplement: aynı zamana iki kez yazılamaz", /aynı zamana iki kez/.test(await q.locator(".pl-errs").innerText()), null);
 await q.locator('.pl-row').nth(2).locator('.pl-when label:has-text("Sabah") input').uncheck();
-await q.locator('.pl-row').nth(2).locator('.pl-when label:has-text("Öğünle") input').check();
+await q.locator('.pl-row').nth(2).locator('.pl-when label:has-text("3. Öğün") input').check();
 await q.locator('.pl-form button[type="submit"]').click(); await q.waitForTimeout(1300);
 const sd = JSON.parse(sql(`SELECT data::text FROM plans WHERE member_id='${M.id}' AND kind='supplement' ORDER BY created_at DESC LIMIT 1`) || "null");
-chk("supplement kaydedildi: kreatin sabah ve öğünle iki kalem", sd && sd.items.length === 3 && sd.items.filter((x) => x.name === "Kreatin Monohidrat").map((x) => x.when.join()).sort().join("|") === "meal|morning", sd && sd.items);
+chk("supplement kaydedildi: kreatin sabah ve 3. öğünde iki kalem", sd && sd.items.length === 3 && sd.items.filter((x) => x.name === "Kreatin Monohidrat").map((x) => x.when.join()).sort().join("|") === "m3|morning", sd && sd.items);
 
 // ---- üye paneli
 for (const id of sql(`SELECT id FROM plans WHERE member_id='${M.id}'`).split("\n").filter(Boolean)) await A.c.call("POST", `/admin/plans/${id}/publish`, {});

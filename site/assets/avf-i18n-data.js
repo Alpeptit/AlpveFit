@@ -3137,11 +3137,13 @@
 "Puan nasıl kazanılır?": "How are points earned?",
 "Puanın forumdaki katkına göre hesaplanır; kurallara aykırı içerik puan kaybettirir.": "Your points are based on your contribution to the forum; content that breaks the rules costs points.",
 "Toplam puan sıfırın altına düşmez. Moderatör ve ekip unvanları puanla değil, atamayla verilir.": "Your total never drops below zero. Moderator and team titles are assigned, not earned with points.",
-"Sonraki seviyeye ilerleme": "Progress to the next level"
+"Sonraki seviyeye ilerleme": "Progress to the next level",
+    "Durdur": "Pause", "Oynat": "Play", "Dinlenme": "Rest", "Duraklatıldı": "Paused", "Aç karna": "Fasted", "Tok karna": "With food", "Günlük özet": "Daily summary", "Supplement yok": "No supplements", "Diğer zamanlar": "Other times", "Tok karnına": "With food", "Her uygulamada": "Each dose", "Ne sıklıkla": "How often", "Haftalık toplam": "Weekly total", "Kullanım süresi": "Duration", "Haşlanmış ağırlık · pişmiş hâliyle tartın": "Cooked weight · weigh after cooking", "(eski seçenek)": "(old option)", "Toplam lif (yeşillik ve serbest sebzeler makroya eklenmez)": "Total fibre (greens and free vegetables are not counted in macros)", "Sebzeler": "Vegetables", "Yeşillik ve serbest sebzeler (makroya eklenmez)": "Greens and free vegetables (not counted in macros)"
 };
   for (var k in D) if (Object.prototype.hasOwnProperty.call(D, k)) AVF.DICT[k] = D[k];
   AVF.PATTERNS.push(
     [/^Öğün (\d+)$/, "Meal $1"],
+    [/^(\d)\. Öğün$/, "Meal $1"], [/^(\d+)\. öğün yok: Sabah, 2\.–7\. öğün ve Son Öğün yazılabilir\.$/, "There is no meal $1: use Morning, meals 2–7 or Last meal."],
     [/^Set sayısı 1–(\d+) olmalıdır\.$/, "Sets must be between 1 and $1."],
     [/^“(.+)” bu güne zaten yazıldı; aynı hareket aynı güne iki kez eklenemez\.$/, "“$1” is already on this day; the same exercise can't be added to a day twice."],
     [/^“(.+)” bir supplement; antrenman planına yazılamaz\.$/, "“$1” is a supplement; it can't be added to a training plan."],
