@@ -301,14 +301,15 @@
       // v33: yayındaki plan güncellenirken üyeye kısa "ne değişti" notu (isteğe bağlı; üye planın üstünde 21 gün görür)
       var chg = p && p.status === "published" ? h("textarea", { class: "inp", id: "chg" + Date.now(), rows: "2", maxlength: "500", placeholder: "ör. Kahvaltıdaki yulafı 60 g'dan 80 g'a çıkardım; Çarşamba antrenmanına barfiks ekledim." }) : null;
       var ebox = h("div"), rbox = h("div"), btn = h("button", { class: "btn", type: "submit" }, AVF.icon("save", "bico"), "Kaydet"), bld = h("div", { class: "pl-bld" }, AVF.skeleton(2)), ed = null, initData = p ? p.data : null;
-      function snapshot() { return { at: Date.now(), kind: kind.value, title: title.value, body: body.value, s: s.value, e: e2.value, data: ed ? ed.get() : null }; }
+      function snapshot() { return { at: Date.now(), kind: kind.value, title: title.value, body: body.value, s: s.value, e: e2.value, data: ed ? ed.get() : null, txt: ed && ed.text ? ed.text() : "" }; }
       function touch() {
         dirty = true; clearTimeout(saveT);
         saveT = setTimeout(function () { try { localStorage.setItem(dkey, JSON.stringify(snapshot())); } catch (e) {} }, 400);
       }
-      function build(data) {
+      function build(data, txt) {
         Promise.all([AVF.planCatalog(true), profP]).then(function (rr) {
           ed = AVF.planEditor(kind.value, data !== undefined ? data : (p && p.kind === kind.value ? initData : null), touch, { profile: rr[1] || null });
+          if (txt && ed.setText) ed.setText(txt);
           AVF.mount(bld, h("h4", { class: "pl-bh" }, AVF.icon(AVF.KIND[kind.value].icon), AVF.KIND[kind.value].label + " oluşturucu"), ed);
         }, function (er) { ed = null; AVF.mount(bld, h("div", { class: "note err", role: "alert", text: "Plan kataloğu yüklenemedi: " + AVF.errText(er) })); });
       }
@@ -321,7 +322,7 @@
         AVF.mount(rbox, h("div", { class: "note warn", role: "status" }, AVF.icon("refresh", "bico"), h("span", { text: "Bu plan için kaydedilmemiş bir çalışmanız var (" + AVF.fmtDateTime(new Date(restored.at).toISOString()) + ")." }),
           h("button", { class: "btn sm", type: "button", onclick: function () {
             kind.value = restored.kind || kind.value; title.value = restored.title || ""; body.value = restored.body || ""; s.value = restored.s || ""; e2.value = restored.e || ""; paintDates();
-            build(restored.data); dirty = true; AVF.mount(rbox, null); AVF.toast(AVF.t("Kaydedilmemiş çalışma geri yüklendi."));
+            build(restored.data, restored.txt); dirty = true; AVF.mount(rbox, null); AVF.toast(AVF.t("Kaydedilmemiş çalışma geri yüklendi."));
           } }, "Geri yükle"), h("button", { class: "btn ghost sm", type: "button", onclick: function () { clearDraft(); AVF.mount(rbox, null); } }, "Yok say")));
       }
       AVF.mount(box, h("form", { class: "card pl-form", novalidate: true, onsubmit: function (ev) {
@@ -330,6 +331,15 @@
         if (e2.value && !s.value) { s.focus(); return err(ebox, { data: { error: "Önce başlangıç tarihini seçin." } }); }
         if (s.value && e2.value && e2.value < s.value) { e2.focus(); return err(ebox, { data: { error: "Bitiş tarihi başlangıç tarihinden önce olamaz." } }); }
         if (!p && s.value && s.value < today) { s.focus(); return err(ebox, { data: { error: "Başlangıç tarihi bugünden önce olamaz." } }); }
+        // v37: "Yazıyla gir"e yazılıp plana aktarılmamış metin kaydederken kaybolmasın
+        var pt = ed && ed.pendingText ? ed.pendingText() : null;
+        if (pt) {
+          if (pt.errors) { ed.revealText(); return err(ebox, { data: { error: AVF.t("“Yazıyla gir” alanındaki metin henüz plana aktarılmadı ve düzeltilmesi gereken satırlar var. Satırları düzeltip “Plana aktar”a basın ya da metni silin; sonra kaydedin.") } }); }
+          if (!pt.count) { ed.revealText(); return err(ebox, { data: { error: AVF.t("“Yazıyla gir” alanındaki metinde plana aktarılacak kalem bulunamadı. Metni tamamlayın ya da silin; sonra kaydedin.") } }); }
+          if (pt.editorHasData && !window.confirm(AVF.t("“Yazıyla gir” alanındaki metin henüz plana aktarılmadı. Metin plana aktarılıp öyle kaydedilsin mi?\n\nTamam: aktar ve kaydet · İptal: kaydetmeyi durdur (hiçbir şey silinmez)"))) return;
+          if (!ed.applyText()) { ed.revealText(); return; }
+          return setTimeout(function () { ev.target.requestSubmit ? ev.target.requestSubmit() : btn.click(); }, 0);   // oluşturucu yeniden çizildi; kurallar yeniden denetlenir
+        }
         if (ed && ed.validate && ed.validate().length) return err(ebox, { data: { error: "Planda düzeltilmesi gereken alanlar var (yukarıda kırmızı ile gösterildi)." } });
         AVF.busy(btn, true, "Kaydediliyor…");
         var pl = { title: title.value.trim(), body: body.value, startsOn: s.value || null, endsOn: e2.value || null };
@@ -467,7 +477,7 @@
       // v29: her bilgi simgesiyle (boy, kilo, kol çevresi …) — göz gezdirerek okunur
       var items = [["ruler", "Boy", P.height_cm, "cm"], ["scale", "Kilo", P.weight_kg, "kg"], ["m_arm", "Kol çevresi", P.arm_cm, "cm"], ["m_chest", "Omuz genişliği", P.shoulder_cm, "cm"], ["m_waist", "Bel çevresi", P.waist_cm, "cm"], ["ruler", "Boyun çevresi", P.neck_cm, "cm"],
         [P.gender === "female" ? "female" : P.gender === "male" ? "male" : "user", "Cinsiyet", P.gender === "female" ? AVF.t("Kadın") : P.gender === "male" ? AVF.t("Erkek") : P.gender === "unspecified" ? AVF.t("Belirtmek istemiyor") : "", ""],
-        ["calendar", "Yaş", age, ""], ["drop", "Kan grubu", P.blood_type, ""], ["apple", "Günlük öğün", P.meals_per_day, ""], ["dumb", "Haftalık antrenman günü", P.training_days, ""],
+        ["calendar", "Yaş", age, ""], ["drop", "Kan grubu", P.blood_type, ""], ["apple", "Günlük öğün", P.meals_per_day, ""], ["moon", "Oruç", P.fasting ? AVF.t("Tutuyor — en fazla 2 öğün (Sahur, İftar)") : "", ""], ["dumb", "Haftalık antrenman günü", P.training_days, ""],
         ["steps", "Günlük adım aralığı", String(P.steps_range || "").replace("-", "–"), ""], ["steps", "Günlük adım", P.daily_steps, ""], ["building", "Meslek", P.occupation, ""],
         ["clock", "Çalışma saati", AVF.workText ? AVF.workText(P.work_hours, P.work_schedule, P.work_note) : P.work_hours, ""]].filter(function (x) { return x[2] !== null && x[2] !== undefined && x[2] !== ""; });
       AVF.mount(slot, h("div", { class: "pinf-g" }, items.map(function (x) { return h("div", { class: "pinf" + (x[1] === "Çalışma saati" || x[1] === "Meslek" ? " wide" : "") }, h("span", { class: "tile sm" }, AVF.icon(x[0])), h("span", { class: "pinf-t" }, h("small", { text: x[1] }), h("b", { "data-notr": "", text: String(x[2]) + (x[3] ? " " + x[3] : "") }))); })),

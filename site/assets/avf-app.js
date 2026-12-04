@@ -589,7 +589,7 @@
     Promise.all([Promise.all(live.map(function (k) { return fetchPlans(k).catch(function () { return []; }); })), AVF.planCatalog ? AVF.planCatalog(false).catch(function () { return null; }) : null]).then(function (r) {
       if (!body.isConnected) return;
       var rows = {}; live.forEach(function (k, i) { rows[k] = r[0][i] || []; });
-      var ctx = { supp: rows.supplement && rows.supplement[0] && rows.supplement[0].data, meals: AVF.mealCount(rows.nutrition && rows.nutrition[0] && rows.nutrition[0].data), log: true };
+      var ctx = { supp: rows.supplement && rows.supplement[0] && rows.supplement[0].data, meals: AVF.mealCount(rows.nutrition && rows.nutrition[0] && rows.nutrition[0].data), fast: !!(rows.nutrition && rows.nutrition[0] && rows.nutrition[0].data && rows.nutrition[0].data.fast), log: true };
       AVF.mount(body, live.map(function (key) {
         var m = AVF.KIND[key], p = rows[key][0];
         if (!p) return null;
@@ -663,7 +663,7 @@
     var pg = kindPager(kind); if (pg) el.appendChild(pg);
     function paint(rows, suppRows, nutRows) {
       if (!rows.length) return AVF.mount(list, AVF.state(m.icon, "Henüz plan yok", "Koçunuz planınızı eklediğinde burada görünür ve size bildirim gelir."));
-      var ctx = { supp: suppRows && suppRows[0] && suppRows[0].data, meals: AVF.mealCount(nutRows && nutRows[0] && nutRows[0].data), log: true };
+      var ctx = { supp: suppRows && suppRows[0] && suppRows[0].data, meals: AVF.mealCount(nutRows && nutRows[0] && nutRows[0].data), fast: !!(nutRows && nutRows[0] && nutRows[0].data && nutRows[0].data.fast), log: true };
       AVF.mount(list, rows.map(function (p, i) {
         var when = p.starts_on || p.ends_on ? [p.starts_on ? AVF.fmtDate(p.starts_on) : "…", p.ends_on ? AVF.fmtDate(p.ends_on) : "…"].join(" – ") : "";
         return AVF.accordion({ icon: m.icon, open: i === 0, title: p.title, sub: "Hazırlayan: " + p.author_name + " · " + AVF.fmtDate(p.updated_at || p.published_at),
@@ -671,7 +671,8 @@
             p.updated_at && new Date(p.updated_at) - new Date(p.published_at) > 60000 ? h("span", null, "Son güncelleme: " + AVF.fmtDate(p.updated_at)) : null, when ? h("span", null, "Dönem: " + when) : null),
             changeBox(p),
             p.data && AVF.planDataView ? AVF.planDataView(kind, p.data, ctx) : null, p.body ? h("div", { class: "plan-body", text: p.body }) : null,
-            AVF.printPlan ? h("div", { class: "row pr-row" }, AVF.printButton(function () { AVF.printPlan({ kind: kind, plan: p, ctx: ctx }); })) : null] });
+            AVF.printPlan ? h("div", { class: "row pr-row" }, AVF.printButton(function () { AVF.printPlan({ kind: kind, plan: p, ctx: ctx }); }),
+              (kind === "nutrition" || kind === "training") && p.data && p.data.days && p.data.days.length > 1 ? h("small", { class: "hint pr-hint" }, AVF.icon("info"), h("span", { text: "PDF'te içeriği aynı olan günler tek sayfada birleşir (ör. Pazartesi – Cuma); farklı günler ayrı sayfalarda yer alır." })) : null) : null] });
       }));
     }
     function load() {

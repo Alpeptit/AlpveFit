@@ -281,6 +281,11 @@
         items: [1, 2, 3, 4, 5, 6].map(function (n) { return { value: String(n), label: n + " gün", icon: "dumb", level: (n - 1) / 5 }; }) });
       f.meals = AVF.iconSelect({ label: "Günde kaç öğün tüketebilirsiniz", icon: "apple", placeholder: "Öğün sayısını seçin", value: P.meals_per_day ? String(P.meals_per_day) : "", onChange: changed,
         items: [2, 3, 4, 5, 6].map(function (n) { return { value: String(n), label: n + " öğün", icon: "apple", level: (n - 2) / 4 }; }) });   // v29: en az 2 öğün (sabah kahvaltısı + son öğün)
+      // v37: oruç — "Evet" ise uzman en fazla 2 öğün (Sahur ve İftar) planlar
+      f.fast = AVF.choice({ label: "Şu anda oruç tutuyor musunuz?", value: P.fasting ? "yes" : "no", onChange: function () { paintFast(); changed(); }, items: [{ value: "no", label: "Hayır", icon: "utensils", sub: "Normal öğün düzeni" }, { value: "yes", label: "Evet", icon: "moon", sub: "Sahur ve İftar" }] });
+      var fastNote = h("p", { class: "hint" });
+      function paintFast() { var y = f.fast.get() === "yes"; fastNote.hidden = !y; fastNote.textContent = y ? AVF.t("Oruç süresince uzmanınız beslenme programınızı en fazla 2 öğün olarak (Sahur ve İftar) hazırlar. Orucunuz bittiğinde “Hayır”ı seçip kaydedin.") : ""; }
+      paintFast();
       f.blood = AVF.iconSelect({ label: "Kan grubu", icon: "drop", placeholder: "Kan grubunuzu seçin", value: P.blood_type || "", onChange: changed, items: BLOOD.map(function (x) { return { value: x, label: x + (x.slice(-1) === "+" ? " · Rh pozitif" : " · Rh negatif"), icon: "drop" }; }) });
       f.goal = AVF.choice({ label: "Hedefiniz", value: P.goal || "", clearable: true, onChange: changed, items: GOALS.map(function (g) { return { value: g[0], label: g[0], icon: g[1], sub: AVF.GOAL_TERM[g[0]] }; }) });   // v34: Cutting / Bulking
       f.steps = AVF.iconSelect({ label: "Günlük ortalama adım sayısı", icon: "steps", placeholder: "Adım aralığınızı seçin", value: P.steps_range || "", onChange: changed, items: STEPS.map(function (x, i) { return { value: x[0], label: x[1] + " adım", icon: "steps", level: i / (STEPS.length - 1) }; }) });
@@ -295,17 +300,17 @@
       f.bloodFiles = AVF.fileBox({ scope: "blood", max: 2, icon: "drop", label: "Kan tahlili ekle", files: res[3] || [], locked: consented ? "" : "Kan tahlili eklemek için önce açık rızanızı onaylayıp bilgilerinizi kaydedin." });
 
       function snapshot() {
-        return { gender: f.gender.get(), birth: f.birth.raw(), work: f.work.raw(), height: f.height.raw(), weight: f.weight.raw(), arm: f.arm.raw(), shoulder: f.shoulder.raw(), waist: f.waist.raw(), neck: f.neck.raw(), tdays: f.tdays.get(), meals: f.meals.get(), blood: f.blood.get(), goal: f.goal.get(), steps: f.steps.get(), occupation: f.occupation.value, notes: f.notes.value, consent: consent.checked };
+        return { gender: f.gender.get(), birth: f.birth.raw(), work: f.work.raw(), height: f.height.raw(), weight: f.weight.raw(), arm: f.arm.raw(), shoulder: f.shoulder.raw(), waist: f.waist.raw(), neck: f.neck.raw(), tdays: f.tdays.get(), meals: f.meals.get(), fast: f.fast.get(), blood: f.blood.get(), goal: f.goal.get(), steps: f.steps.get(), occupation: f.occupation.value, notes: f.notes.value, consent: consent.checked };
       }
       function apply(d) {
         restoring = true;
-        f.gender.set(d.gender || ""); if (d.birth != null) f.birth.set(d.birth); f.work.setRaw(d.work || ""); f.height.setRaw(d.height); f.weight.setRaw(d.weight); MEAS.forEach(function (m) { f[m[0]].setRaw(d[m[0]]); }); f.tdays.set(d.tdays || ""); f.meals.set(d.meals || "");
+        f.gender.set(d.gender || ""); if (d.birth != null) f.birth.set(d.birth); f.work.setRaw(d.work || ""); f.height.setRaw(d.height); f.weight.setRaw(d.weight); MEAS.forEach(function (m) { f[m[0]].setRaw(d[m[0]]); }); f.tdays.set(d.tdays || ""); f.meals.set(d.meals || ""); f.fast.set(d.fast || "no"); paintFast();
         f.blood.set(d.blood || ""); f.goal.set(d.goal || ""); f.steps.set(d.steps || ""); f.occupation.value = d.occupation || ""; f.notes.value = d.notes || ""; consent.checked = !!d.consent; count();
         restoring = false;
       }
       function payload() {
         return { heightCm: f.height.getMetric(), weightKg: f.weight.getMetric(), armCm: f.arm.getMetric(), shoulderCm: f.shoulder.getMetric(), waistCm: f.waist.getMetric(), neckCm: f.neck.getMetric(),
-          trainingDays: f.tdays.get() ? Number(f.tdays.get()) : "", mealsPerDay: f.meals.get() ? Number(f.meals.get()) : "", birthDate: f.birth.get(), age: birthLegacyAge(), gender: f.gender.get(), stepsRange: f.steps.get(), workHours: f.work.get(), workSchedule: f.work.schedule(), workNote: f.work.note(), bloodType: f.blood.get(),
+          trainingDays: f.tdays.get() ? Number(f.tdays.get()) : "", mealsPerDay: f.meals.get() ? Number(f.meals.get()) : "", fasting: f.fast.get() === "yes", birthDate: f.birth.get(), age: birthLegacyAge(), gender: f.gender.get(), stepsRange: f.steps.get(), workHours: f.work.get(), workSchedule: f.work.schedule(), workNote: f.work.note(), bloodType: f.blood.get(),
           occupation: f.occupation.value.trim(), goal: f.goal.get(), healthNotes: f.notes.value.trim() };
       }
       // yalnız doğum yılı kayıtlı eski hesaplar: üye gün / ayı seçmediyse yıl korunur (yaş olarak gönderilir, sunucu yılı saklar)
@@ -325,7 +330,8 @@
         psec("clock", "Çalışma Saatleri", "Programınız iş düzeninize göre planlanır", [f.work]),
         psec("dumb", "Antrenman ve Beslenme Düzeni", "Programınız bu düzene göre hazırlanır", [
           h("div", { class: "field" }, h("label", null, h("span", { class: "tile" }, AVF.icon("dumb")), "Haftada kaç gün antrenmana gidebilirsiniz?"), f.tdays),
-          h("div", { class: "field" }, h("label", null, h("span", { class: "tile" }, AVF.icon("apple")), "Günde kaç öğün tüketebilirsiniz?"), f.meals)]),
+          h("div", { class: "field" }, h("label", null, h("span", { class: "tile" }, AVF.icon("apple")), "Günde kaç öğün tüketebilirsiniz?"), f.meals),
+          h("div", { class: "field" }, h("label", null, h("span", { class: "tile" }, AVF.icon("moon")), "Şu anda oruç tutuyor musunuz?"), f.fast, fastNote)]),
         psec("steps", "Günlük Ortalama Adım", "Bir günde yaklaşık kaç adım attığınız", [f.steps]),
         psec("pulse", "Vücut Ölçüleri", "Boy, kilo ve kan grubu — birimi dilediğiniz gibi seçin", [
           h("div", { class: "fgrid" },

@@ -57,6 +57,7 @@ export const FOODS = [
   ["rice_brown", "Esmer Pirinç", "carb", "g", 0, [367, 7.54, 76.25, 3.2, 3.6], "USDA SR Legacy: Rice, brown, long-grain, raw (FDC 169703)"],
   ["rice_black", "Siyah Pirinç", "carb", "g", 0, [361, 7.57, 77.2, 3.44, 4.18], "USDA Foundation: Rice, black, unenriched, raw (FDC 2710825)"],
   ["rice_cake", "Pirinç Patlağı (Sade)", "carb", "g", 0, [387, 8.2, 81.5, 2.8, 4.2], "USDA SR Legacy: Snacks, rice cakes, brown rice, plain, unsalted (FDC 170250)"],
+  ["rice_flour", "Pirinç Unu (Tatlandırıcılı)", "carb", "g", 0, [366, 5.95, 80.13, 1.42, 2.4], "USDA SR Legacy: Rice flour, white, unenriched (FDC 169714) — kalorisiz tatlandırıcı değeri değiştirmez"],
   ["corn_flakes", "Mısır Gevreği (Şekersiz / Sade)", "carb", "g", 0, [365, 6.4, 79.5, 1.6, 3.5], "USDA FNDDS: Cereal, corn flakes, plain (FDC 2708453)"],
   ["pasta", "Makarna (Kuru)", "carb", "g", 0, [371, 13.04, 74.67, 1.51, 3.2], "USDA SR Legacy: Pasta, dry, enriched"],
   ["pasta_ww", "Tam Buğday Makarna (Kuru)", "carb", "g", 0, [352, 13.87, 73.37, 2.93, 9.2], "USDA SR Legacy: Pasta, whole-wheat, dry (FDC 169738)"],
@@ -127,7 +128,9 @@ export const COOK_YIELD = {
 };
 for (const f of FOODS) f.cook = COOK_YIELD[f.key] || null;
 export const FOOD_BY_KEY = Object.fromEntries(FOODS.map((f) => [f.key, f]));
-export const MEALS_MAX = 8, MEALS_MIN = 2, FIRST_MEAL = "Sabah Kahvaltısı", LAST_MEAL = "Son Öğün";   // v29: en az 2 öğün; ilk ve son öğün sabittir
+export const MEALS_MAX = 8, MEALS_MIN = 2, FIRST_MEAL = "Sabah Kahvaltısı", LAST_MEAL = "Son Öğün";
+// v37: oruç tutan üye — en fazla 2 öğün: Sahur ve İftar
+export const FAST_MEALS = ["Sahur", "İftar"];   // v29: en az 2 öğün; ilk ve son öğün sabittir
 // v25: beslenme programı günlere göre değişebilir (ör. Pazartesi, Salı… ya da Antrenman günü / Dinlenme günü); en fazla 7 gün.
 export const NUTRITION_DAYS_MAX = 7;
 // v25: HER ÜYEYE GİDEN, DEĞİŞTİRİLEMEZ NOT (beslenme ve değerli notlar bölümünde her zaman gösterilir; planla saklanmaz, düzenlenemez)
@@ -164,7 +167,7 @@ export const MUSCLE_GROUPS = [
     "Açık hava yürüyüşü", "Açık hava koşusu", "HIIT", "İp atlama", "Yüzme", "Assault bike", "Sled push"]],
 ].map(([key, name, icon, exercises]) => ({ key, name, icon, exercises }));
 export const GROUP_BY_KEY = Object.fromEntries(MUSCLE_GROUPS.map((g) => [g.key, g]));
-export const DAYS_MAX = 7, EXERCISES_PER_DAY_MAX = 20;
+export const DAYS_MAX = 7, EXERCISES_PER_DAY_MAX = 20, EXERCISES_PER_DAY_MIN = 3;   // v37: her antrenman gününde en az 3 hareket
 // v29: set en fazla 5; tekrar 3–20 (tek sayı ya da "8-12" gibi aralık). Aynı gün aynı hareket iki kez yazılamaz.
 export const SETS_MAX = 5, REPS_MIN = 3, REPS_MAX = 20;
 export const WEEKDAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
@@ -248,10 +251,12 @@ export const PHARMA_GROUPS = [
   ["inj", "Enjektabl Steroidler", "syringe", "inj", ["Testosteron Enantat", "Testosteron Sipionat", "Testosteron Propiyonat", "Sustanon 250", "Testosteron Undekanoat", "Nandrolon Dekanoat", "Nandrolon Fenilpropiyonat (NPP)",
     "Trenbolon Asetat", "Trenbolon Enantat", "Trenbolon Hexahidrobenzilkarbonat", "Drostanolon Propiyonat (Masteron P)", "Drostanolon Enantat (Masteron E)", "Metenolon Enantat (Primobolan Depot)", "Boldenon Undesilenat", "Stanozolol (Enjektabl)"]],
   ["oral", "Oral Steroidler", "pill", "oral", ["Oksandrolon (Anavar)", "Metandrostenolon (Dianabol)", "Stanozolol (Oral)", "Oksimetolon (Anadrol)", "Klorodehidrometiltestosteron (Turinabol)", "Metiltestosteron", "Fluoksimesteron (Halotestin)", "Mesterolon (Proviron)"]],
-  ["peptide", "Peptitler", "flask", "pep", ["BPC-157", "TB-500", "BPC-157 + TB-500", "Ipamorelin", "CJC-1295 (DAC'sız)", "CJC-1295 + Ipamorelin", "GHRP-6", "Hexarelin", "Tesamorelin", "Sermorelin", "HGH (Somatropin)",
+  ["peptide", "Peptitler", "flask", "pep", ["BPC-157", "TB-500", "BPC-157 + TB-500", "Ipamorelin", "CJC-1295 (DAC'sız)", "CJC-1295 + Ipamorelin", "GHRP-6", "Hexarelin", "Tesamorelin", "Sermorelin", "HGH",
     "Semaglutide", "Tirzepatide", "Retatrutide", "AOD-9604", "MOTS-c", "GHK-Cu", "Epitalon", "Melanotan II", "PT-141", "Selank", "Semax", "Thymosin Alpha-1", "KPV", "SS-31", "NAD+", "IGF-1 LR3", "HCG"]],
   ["protect", "Koruyucular", "shield", "oral", ["Arimidex (Anastrozol)", "Tamoxifen (Nolvadex)", "Klomen (Klomifen)", "Proviron (Mesterolon)", "Dostinex (Kabergolin)", "Cialis (Tadalafil)", "Aspirin",
-    "NAC-600 (N-Asetil Sistein)", "TUDCA", "Liv-52", "Deve Dikeni (Silimarin)", "Saw Palmetto", "Omega-3 (Balık Yağı)", "Koenzim Q10"]],
+    "NAC-600 (N-Asetil Sistein)", "TUDCA", "Liv-52", "Deve Dikeni (Silimarin)", "Saw Palmetto",
+    // v37: bitkisel / destekleyici ürünler (Omega-3 ve Koenzim Q10 buradan çıkarıldı; ikisi supplement planında)
+    "Ashwagandha", "Zerdeçal (Kurkumin)", "Berberin", "Bergamot (Citrus Bergamot)", "Enginar Ekstresi", "Taurin", "Ginkgo Biloba", "Tongkat Ali"]],
 ].map(([key, name, icon, mode, items]) => ({ key, name, icon, mode, items }));
 // Görsel kimlik ve klasik piyasa sunumu (etiket bilgisi — doz değildir):
 //   inj: [kod, mg/mL]  · oral/koruyucu: [kod, tablet başına mg]  · peptit: [kod, şişe seçenekleri (Alpeptit kataloğu), birim]
@@ -262,16 +267,21 @@ export const PHARMA_INFO = {
   "Oksandrolon (Anavar)": ["VAR", 10], "Metandrostenolon (Dianabol)": ["DBL", 10], "Stanozolol (Oral)": ["WO", 10], "Oksimetolon (Anadrol)": ["ADR", 50], "Klorodehidrometiltestosteron (Turinabol)": ["TBL", 10],
   "Metiltestosteron": ["MT", 25], "Fluoksimesteron (Halotestin)": ["HAL", 10], "Mesterolon (Proviron)": ["PRV", 25],
   "Arimidex (Anastrozol)": ["ARI", 1], "Tamoxifen (Nolvadex)": ["NOL", 20], "Klomen (Klomifen)": ["CLO", 50], "Proviron (Mesterolon)": ["PRV", 25], "Dostinex (Kabergolin)": ["CAB", 0.5], "Cialis (Tadalafil)": ["CIA", 5], "Aspirin": ["ASP", 100],
-  "NAC-600 (N-Asetil Sistein)": ["NAC", 600], "TUDCA": ["TUD", 250], "Liv-52": ["L52", null], "Deve Dikeni (Silimarin)": ["SIL", 140], "Saw Palmetto": ["SAW", 320], "Omega-3 (Balık Yağı)": ["Ω3", 1000], "Koenzim Q10": ["Q10", 100],
+  "NAC-600 (N-Asetil Sistein)": ["NAC", 600], "TUDCA": ["TUD", 250], "Liv-52": ["L52", null], "Deve Dikeni (Silimarin)": ["SIL", 140], "Saw Palmetto": ["SAW", 320],
+  "Ashwagandha": ["ASH", null], "Zerdeçal (Kurkumin)": ["CUR", null], "Berberin": ["BRB", null], "Bergamot (Citrus Bergamot)": ["BRG", null], "Enginar Ekstresi": ["ENG", null], "Taurin": ["TAU", null],
+  "Ginkgo Biloba": ["GNK", null], "Tongkat Ali": ["TGK", null],
   "AOD-9604": ["AOD", [2, 5]], "BPC-157": ["BPC", [5, 10]], "BPC-157 + TB-500": ["B+T", [10, 20]], "CJC-1295 (DAC'sız)": ["CJC", [2, 5]], "CJC-1295 + Ipamorelin": ["C+I", [10]], "Epitalon": ["EPI", [10, 50]],
-  "GHK-Cu": ["GHK", [50, 100]], "GHRP-6": ["GH6", [5, 10]], "Hexarelin": ["HEX", [2, 5]], "HGH (Somatropin)": ["HGH", [10, 15, 24], "IU"], "Ipamorelin": ["IPA", [5, 10]], "KPV": ["KPV", [5, 10]],
+  "GHK-Cu": ["GHK", [50, 100]], "GHRP-6": ["GH6", [5, 10]], "Hexarelin": ["HEX", [2, 5]], "HGH": ["HGH", [10, 15, 24], "IU"], "Ipamorelin": ["IPA", [5, 10]], "KPV": ["KPV", [5, 10]],
   "Melanotan II": ["MT2", [10]], "MOTS-c": ["MOT", [10, 40]], "NAD+": ["NAD", [100, 500]], "PT-141": ["PT", [10]], "Retatrutide": ["RET", [5, 10, 20]], "Selank": ["SEL", [5, 10]],
   "Semaglutide": ["SEM", [2, 5, 10]], "Semax": ["SMX", [5, 10]], "Sermorelin": ["SER", [2, 5]], "SS-31": ["SS31", [10, 50]], "TB-500": ["TB", [5, 10]], "Tesamorelin": ["TES", [2, 5, 10]],
   "Thymosin Alpha-1": ["TA1", [5, 10]], "Tirzepatide": ["TIR", [5, 10, 15, 20, 30]], "IGF-1 LR3": ["IGF", [1]], "HCG": ["HCG", [5000], "IU"],
 };
-export const PHARMA_FREQ = [["daily", "Her gün"], ["eod", "Gün aşırı"], ["e3d", "3 günde bir"], ["w1", "Haftada 1"], ["w2", "Haftada 2"], ["w3", "Haftada 3"], ["custom", "Özel (notta belirtin)"]];
+export const PHARMA_FREQ = [["daily", "Her gün"], ["eod", "Gün aşırı"], ["e3d", "3 günde bir"], ["w1", "Haftada 1"], ["w2", "Haftada 2"], ["w3", "Haftada 3"], ["w4", "Haftada 4"], ["w5", "Haftada 5"], ["custom", "Özel (notta belirtin)"]];
 // haftalık uygulama sayısı (haftalık toplam mg hesabı için)
-export const FREQ_PER_WEEK = { daily: 7, eod: 3.5, e3d: 7 / 3, w1: 1, w2: 2, w3: 3, custom: null };
+export const FREQ_PER_WEEK = { daily: 7, eod: 3.5, e3d: 7 / 3, w1: 1, w2: 2, w3: 3, w4: 4, w5: 5, custom: null };
+// v37: listeden çıkarılan / adı değişen maddeler — eski planlarda kalır; yeniden kaydedilirken yeni ada çevrilir ya da korunur
+export const PHARMA_RENAMED = { "HGH (Somatropin)": "HGH" };
+export const PHARMA_LEGACY = { protect: ["Omega-3 (Balık Yağı)", "Koenzim Q10"] };
 export const DOSE_UNITS = ["mg", "mcg", "IU"];
 
 // ------------------------------------------------------------------ DEĞERLİ NOTLAR
@@ -294,8 +304,8 @@ export const NOTE_FIELDS = {
 export const NOTE_LEGACY = { rest: ["30 sn"] };
 export const NOTE_MAX = 500;
 export function catalog() {
-  return { foods: FOODS, foodGroups: FOOD_GROUPS, mealsMax: MEALS_MAX, mealsMin: MEALS_MIN, firstMeal: FIRST_MEAL, lastMeal: LAST_MEAL, nutritionDaysMax: NUTRITION_DAYS_MAX, fixedNote: FIXED_NOTE, fixedNotes: FIXED_NOTES,
-    groups: MUSCLE_GROUPS, daysMax: DAYS_MAX, exercisesMax: EXERCISES_PER_DAY_MAX, setsMax: SETS_MAX, repsMin: REPS_MIN, repsMax: REPS_MAX, weekdays: WEEKDAYS,
+  return { foods: FOODS, foodGroups: FOOD_GROUPS, mealsMax: MEALS_MAX, mealsMin: MEALS_MIN, firstMeal: FIRST_MEAL, lastMeal: LAST_MEAL, fastMeals: FAST_MEALS, nutritionDaysMax: NUTRITION_DAYS_MAX, fixedNote: FIXED_NOTE, fixedNotes: FIXED_NOTES,
+    groups: MUSCLE_GROUPS, daysMax: DAYS_MAX, exercisesMax: EXERCISES_PER_DAY_MAX, exercisesMin: EXERCISES_PER_DAY_MIN, setsMax: SETS_MAX, repsMin: REPS_MIN, repsMax: REPS_MAX, weekdays: WEEKDAYS,
     supps: SUPP_GROUPS, suppUnits: SUPP_UNITS, suppUnitMap: SUPP_UNIT_MAP, suppState: SUPP_STATE, suppWhen: SUPP_WHEN, itemsMax: ITEMS_MAX,
     suppGlyph: SUPP_GLYPH, suppMacros: SUPP_MACROS, pharmaInfo: PHARMA_INFO,
     pharma: PHARMA_GROUPS, pharmaFreq: PHARMA_FREQ, freqPerWeek: FREQ_PER_WEEK, doseUnits: DOSE_UNITS, notes: NOTE_FIELDS, noteMax: NOTE_MAX };

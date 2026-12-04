@@ -14,7 +14,7 @@ sql(`UPDATE users SET role='admin' WHERE id='${A.id}'`); await enableTotp(A);
 for (const k of ["nutrition", "training", "pharmacology", "supplement"]) sql(`INSERT INTO member_access (member_id, kind) VALUES ('${M.id}', '${k}') ON CONFLICT DO NOTHING`);
 const post = (kind, data) => A.c.call("POST", "/admin/plans", { memberId: M.id, kind, title: "P " + kind, body: "", data });
 await post("nutrition", { days: [{ title: "Pazartesi", meals: [{ items: [{ food: "chicken_breast", qty: 200 }, { food: "rice_basmati", qty: 100 }] }, { items: [{ food: "broccoli", qty: 150 }] }] }], note: "" });
-await post("training", { days: [{ title: "Push", groups: ["chest"], exercises: [{ group: "chest", name: "Bench Press", sets: 4, reps: "10" }] }] });
+await post("training", { days: [{ title: "Push", groups: ["chest"], exercises: [{ group: "chest", name: "Bench Press", sets: 4, reps: "10" }, { group: "chest", name: "Dumbbell Fly", sets: 3, reps: "12" }, { group: "chest", name: "Dumbbell Press", sets: 3, reps: "10" }] }] });
 await post("pharmacology", { items: [{ group: "protect", name: "Aspirin", freq: "daily", note: "gizli farmakoloji notu" }] });
 sql(`INSERT INTO member_profiles (user_id, height_cm, birth_year, training_days, goal, health_notes, blood_type, health_consent_at) VALUES ('${M.id}', 178, 1995, 4, 'yağ oranımı düşürmek', 'GIZLI SAGLIK NOTU', 'A+', now())`);
 sql(`INSERT INTO body_logs (user_id, logged_on, weight_kg, waist_cm) VALUES ('${M.id}', current_date - 14, 84.5, 90), ('${M.id}', current_date - 7, 83.6, 89), ('${M.id}', current_date, 82.9, 88)`);

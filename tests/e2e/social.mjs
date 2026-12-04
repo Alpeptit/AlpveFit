@@ -92,9 +92,9 @@ r = await V.c.call("DELETE", `/friends/${U.id}`); r = await V.c.call("GET", "/fr
 // ---------------- ağırlık takibi ----------------
 for (const k of ["training", "nutrition"]) sql(`INSERT INTO member_access (member_id, kind) VALUES ('${W.id}', '${k}') ON CONFLICT DO NOTHING`);
 r = await W.c.call("GET", "/progress"); chk("antrenman planı yokken hareket listesi boş", r.status === 200 && r.body.exercises.length === 0, r.body);
-r = await A.c.call("POST", "/admin/plans", { memberId: W.id, kind: "training", title: "Push", data: { days: [{ title: "Gün 1", groups: ["chest", "cardio"], exercises: [{ group: "chest", name: "Bench Press", sets: 4, reps: "8" }, { group: "cardio", name: "Eliptik", minutes: 20 }] }] } });
+r = await A.c.call("POST", "/admin/plans", { memberId: W.id, kind: "training", title: "Push", data: { days: [{ title: "Gün 1", groups: ["chest", "cardio"], exercises: [{ group: "chest", name: "Bench Press", sets: 4, reps: "8" }, { group: "chest", name: "Dumbbell Fly", sets: 3, reps: "12" }, { group: "cardio", name: "Eliptik", minutes: 20 }] }] } });
 chk("antrenman planı kaydedilir", r.status === 201 && r.body.status === "published", r.body);
-r = await W.c.call("GET", "/progress"); chk("koçun hareketleri (kardiyo hariç) listelenir", r.body.exercises.length === 1 && r.body.exercises[0].name === "Bench Press", r.body);
+r = await W.c.call("GET", "/progress"); chk("koçun hareketleri (kardiyo hariç) listelenir", r.body.exercises.length === 2 && r.body.exercises.some((e) => e.name === "Bench Press") && !r.body.exercises.some((e) => e.name === "Eliptik"), r.body);
 const today = new Date().toISOString().slice(0, 10);
 r = await W.c.call("POST", "/progress", { exercise: "Squat", date: today, weightKg: 100, reps: 5 }); chk("koçun belirlemediği hareket girilemez", r.status === 400 && r.body.field === "exercise", r.body);
 r = await W.c.call("POST", "/progress", { exercise: "Bench Press", date: "2099-01-01", weightKg: 100, reps: 5 }); chk("ileri tarih girilemez", r.status === 400, r.body);

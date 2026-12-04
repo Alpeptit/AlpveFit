@@ -100,7 +100,7 @@
     spinach: ["leaf", "g", "ISP"], lettuce: ["lettuce", "g"], cucumber: ["cucumber", "g"], green_beans: ["beans", "g"], brussels: ["brussels", "g"], cabbage: ["cabbage", "g"],
     mushroom: ["mushroom", "s"], green_pepper: ["pepper", "g"], celery: ["celery", "g"], leek: ["leek", "g"],
     turkey_breast: ["chicken_breast", "s", "HİN"], sea_bass: ["fish", "b", "LEV"], shrimp: ["shrimp", "o"], tuna_can: ["can", "b", "TON"],
-    rice_brown: ["rice", "o", "ESM"], rice_black: ["rice", "p", "SİY"], rice_cake: ["ricecake", "y"], corn_flakes: ["flakes", "y"], pasta: ["pasta", "y"], pasta_ww: ["pasta", "o", "TAM"],
+    rice_brown: ["rice", "o", "ESM"], rice_black: ["rice", "p", "SİY"], rice_cake: ["ricecake", "y"], rice_flour: ["grain", "y", "UN"], corn_flakes: ["flakes", "y"], pasta: ["pasta", "y"], pasta_ww: ["pasta", "o", "TAM"],
     bulgur: ["grain", "o", "BUL"], quinoa: ["grain", "s", "KİN"], chickpeas: ["chickpea", "y"], lentils: ["lentil", "g"],
     pomegranate: ["pomegranate", "r"], grapefruit: ["citrus", "r", "GRY"], orange: ["citrus", "o", "POR"], mandarin: ["citrus", "o", "MAN"], strawberry: ["strawberry", "r"], kiwi: ["kiwi", "g"],
     pear: ["pear", "g"], watermelon: ["watermelon", "r"], grapes: ["grapes", "p"], cherries: ["cherry", "r"], dates: ["date", "o"],
@@ -108,7 +108,7 @@
     pumpkin: ["pumpkin", "o"], tomato: ["tomato", "r"], carrot: ["carrot", "o"], eggplant: ["eggplant", "p"], onion: ["onion", "s"],
     bell_green: ["pepper", "g", "DLM"], bell_red: ["pepper", "r", "DLM"], red_pepper: ["pepper", "r", "KPY"], lemon: ["citrus", "y", "LİM"],
   };
-  var CODE_EN = { "HİN": "TRK", LEV: "BAS", ESM: "BRN", "SİY": "BLK", BUL: "BLG", "KİN": "QNA", GRY: "GRF", POR: "ORG", MAN: "MND", DLM: "BEL", KPY: "RED", "LİM": "LMN", TON: "TUN", MEZ: "WHT", YAS: "JAS", "ÇAV": "RYE", TAM: "WW", FIS: "PNT", BAD: "ALM", TER: "CRS", ROK: "ARU", MAY: "PAR", DER: "DIL", ISP: "SPN" };   // kısa rozet kodları (İngilizce arayüz)
+  var CODE_EN = { UN: "FLR", "HİN": "TRK", LEV: "BAS", ESM: "BRN", "SİY": "BLK", BUL: "BLG", "KİN": "QNA", GRY: "GRF", POR: "ORG", MAN: "MND", DLM: "BEL", KPY: "RED", "LİM": "LMN", TON: "TUN", MEZ: "WHT", YAS: "JAS", "ÇAV": "RYE", TAM: "WW", FIS: "PNT", BAD: "ALM", TER: "CRS", ROK: "ARU", MAY: "PAR", DER: "DIL", ISP: "SPN" };   // kısa rozet kodları (İngilizce arayüz)
   var SHAPE_TONE = { tub: "s", capsule: "b", softgel: "y", tablet: "s", bottle: "b", leaf: "g", element: "p", vial: "o", lyo: "b", blister: "s" };
   function svg(parts) {
     var el = document.createElementNS(NS, "svg");
