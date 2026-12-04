@@ -6,7 +6,7 @@ import { logAudit } from "../utils/auditLog.js";
 
 export const profileRouter = withAsyncErrors(express.Router());
 const BLOOD = ["A+", "A-", "B+", "B-", "AB+", "AB-", "0+", "0-"];
-export const PROFILE_COLS = `height_cm, weight_kg, birth_year, to_char(birth_date, 'YYYY-MM-DD') AS birth_date, gender, steps_range, work_hours, work_schedule, work_note, meals_per_day, arm_cm::float AS arm_cm, shoulder_cm::float AS shoulder_cm, waist_cm::float AS waist_cm, neck_cm::float AS neck_cm, occupation, daily_steps, blood_type, training_days, goal, health_notes, health_consent_at, updated_at`;
+export const PROFILE_COLS = `height_cm, weight_kg, birth_year, to_char(birth_date, 'YYYY-MM-DD') AS birth_date, gender, steps_range, work_hours, work_schedule, work_note, meals_per_day, arm_cm::float AS arm_cm, shoulder_cm::float AS shoulder_cm, waist_cm::float AS waist_cm, neck_cm::float AS neck_cm, occupation, daily_steps, blood_type, training_days, goal, health_notes, health_consent_at, fasting, updated_at`;
 const GENDERS = ["female", "male", "unspecified"];
 const STEPS = ["0-2000", "2000-4000", "4000-6000", "6000-8000", "8000-10000", "10000+"];
 const GOALS = ["Yağ Yakımı", "Kas Kazanımı", "Güç Artışı"];
@@ -106,19 +106,20 @@ profileRouter.put("/profile", requireAuth, async (req, res) => {
   if (b.healthNotes && notes === null) return res.status(400).json({ error: "Sağlık notları en fazla 1000 karakter olabilir." });
 
   // Sağlık verisi (KVKK m.6 özel nitelikli): kan grubu, kilo/boy dahil bu bölüm için AÇIK RIZA zorunlu. Rıza zamanı saklanır; geri alınabilir.
-  const hasAny = [h.v, w, by.v, bd.v, gender, stepsRange, wh.v, td.v, meals.v, ms.arm.v, ms.shoulder.v, ms.waist.v, ms.neck.v, blood, occupation, goal, notes].some((x) => x !== null && x !== "");
+  const fasting = b.fasting === true;   // v37: "Şu anda oruç tutuyor musunuz?" (evet → uzman en fazla 2 öğün yazar: Sahur, İftar)
+  const hasAny = [h.v, w, by.v, bd.v, gender, stepsRange, wh.v, td.v, meals.v, ms.arm.v, ms.shoulder.v, ms.waist.v, ms.neck.v, blood, occupation, goal, notes, fasting || null].some((x) => x !== null && x !== "");
   // Boş form kaydedilmez: hiçbir bilgi girilmeden "kaydedildi" denmez. Tüm bilgileri kaldırmak için ayrı silme işlemi vardır.
   if (!hasAny) return res.status(400).json({ error: "Kaydetmek için en az bir bilgi girin.", code: "empty" });
   const prior = await pool.query(`SELECT health_consent_at FROM member_profiles WHERE user_id = $1`, [req.user.sub]);
   const consentAt = prior.rows[0]?.health_consent_at || null;
   if (hasAny && !consentAt && b.healthConsent !== true) return res.status(400).json({ error: "Bu bilgileri kaydedebilmemiz için açık rızanızı onaylamanız gerekir.", code: "consent_required" });
   const { rows } = await pool.query(
-    `INSERT INTO member_profiles (user_id, height_cm, weight_kg, birth_year, occupation, daily_steps, blood_type, training_days, goal, health_notes, health_consent_at, birth_date, gender, steps_range, work_hours, work_schedule, work_note, meals_per_day, arm_cm, shoulder_cm, waist_cm, neck_cm, updated_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, CASE WHEN $11 THEN now() END, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, now())
+    `INSERT INTO member_profiles (user_id, height_cm, weight_kg, birth_year, occupation, daily_steps, blood_type, training_days, goal, health_notes, health_consent_at, birth_date, gender, steps_range, work_hours, work_schedule, work_note, meals_per_day, arm_cm, shoulder_cm, waist_cm, neck_cm, fasting, updated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, CASE WHEN $11 THEN now() END, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, now())
      ON CONFLICT (user_id) DO UPDATE SET height_cm=$2, weight_kg=$3, birth_year=$4, occupation=$5, daily_steps=$6, blood_type=$7, training_days=$8, goal=$9, health_notes=$10,
-       health_consent_at = COALESCE(member_profiles.health_consent_at, CASE WHEN $11 THEN now() END), birth_date=$12, gender=$13, steps_range=$14, work_hours=$15, work_schedule=$16, work_note=$17, meals_per_day=$18, arm_cm=$19, shoulder_cm=$20, waist_cm=$21, neck_cm=$22, updated_at = now()
+       health_consent_at = COALESCE(member_profiles.health_consent_at, CASE WHEN $11 THEN now() END), birth_date=$12, gender=$13, steps_range=$14, work_hours=$15, work_schedule=$16, work_note=$17, meals_per_day=$18, arm_cm=$19, shoulder_cm=$20, waist_cm=$21, neck_cm=$22, fasting=$23, updated_at = now()
      RETURNING ${PROFILE_COLS}`,
-    [req.user.sub, h.v, w, by.v, occupation || null, st.v, blood, td.v, goal || null, notes || null, hasAny && b.healthConsent === true, bd.v, gender, stepsRange, wh.v, ws.v ? JSON.stringify(ws.v) : null, workNote, meals.v, ms.arm.v, ms.shoulder.v, ms.waist.v, ms.neck.v]);
+    [req.user.sub, h.v, w, by.v, occupation || null, st.v, blood, td.v, goal || null, notes || null, hasAny && b.healthConsent === true, bd.v, gender, stepsRange, wh.v, ws.v ? JSON.stringify(ws.v) : null, workNote, meals.v, ms.arm.v, ms.shoulder.v, ms.waist.v, ms.neck.v, fasting]);
   await logAudit(req.user.sub, "profile_update", "user", req.user.sub, {}, req.ip || null);
   res.json(rows[0]);
 });

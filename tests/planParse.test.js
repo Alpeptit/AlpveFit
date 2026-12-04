@@ -135,7 +135,7 @@ Antrenman sonrası
 test("beslenme: sınırlar — 8'den fazla öğün, 7'den fazla gün hata verir", () => {
   const many = Array.from({ length: 9 }, (_, i) => `Öğün ${i + 1}\n100 g yulaf`).join("\n");
   assert.ok(P.nutrition(many, CAT).errors.some((e) => /En fazla 8 öğün/.test(e.msg)));
-  const days = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar", "Hafta sonu"].map((d) => d + "\n100 g yulaf").join("\n");
+  const days = ["1. Gün", "2. Gün", "3. Gün", "4. Gün", "5. Gün", "6. Gün", "7. Gün", "8. Gün"].map((d) => d + "\nSabah\n100 g yulaf\nSon öğün\n100 g muz").join("\n");
   assert.ok(P.nutrition(days, CAT).errors.some((e) => /En fazla 7 gün/.test(e.msg)));
 });
 
@@ -286,7 +286,8 @@ Bench Press 3x10
 200 g tavuk göğsü
 sabah 5 g kreatin
 Pec Deck 3x12-25`, CAT);
-  assert.deepEqual(r.errors.map((e) => e.line), [2, 3, 4, 6, 7, 8, 9]);
+  assert.deepEqual(r.errors.filter((e) => e.line).map((e) => e.line), [2, 3, 4, 6, 7, 8, 9]);
+  assert.ok(r.errors.some((e) => !e.line && /en az 3 hareket/.test(e.msg)), "v37: günde en az 3 hareket");
   assert.match(r.errors[0].msg, /1–5/); assert.match(r.errors[1].msg, /3–20/); assert.match(r.errors[3].msg, /zaten yazıldı/);
   assert.match(r.errors[4].msg, /besin; antrenman/); assert.match(r.errors[5].msg, /supplement; antrenman/);
   assert.equal(r.count, 1);
@@ -315,11 +316,13 @@ test("v29 sunucu: boş öğün, sabit öğün sayısı, antrenman günleri dolu,
   assert.equal(validatePlanData("nutrition", { meals: [{ items: [{ food: "oats", qty: 80 }, { food: "oats", qty: 300, basis: "cooked" }] }, { items: [{ food: "banana", qty: 100 }] }] }).error, undefined, "çiğ ve haşlanmış ayrı kalem olabilir");
   assert.match(validatePlanData("nutrition", { meals: [{ items: [{ food: "banana", qty: 80, basis: "cooked" }] }, { items: [{ food: "banana", qty: 100 }] }] }).error, /haşlanmış/);
   const ex = (o) => Object.assign({ group: "chest", name: "Bench Press", sets: 3, reps: "10" }, o);
-  assert.match(validatePlanData("training", { days: [{ title: "Pazartesi", exercises: [ex({ sets: 6 })] }] }).error, /1–5/);
-  assert.match(validatePlanData("training", { days: [{ title: "Pazartesi", exercises: [ex({ reps: "25" })] }] }).error, /3–20/);
-  assert.match(validatePlanData("training", { days: [{ title: "Pazartesi", exercises: [ex({ reps: "MAX" })] }] }).error, /3–20/);
-  assert.match(validatePlanData("training", { days: [{ title: "Pazartesi", exercises: [ex(), ex()] }] }).error, /iki kez/);
-  assert.match(validatePlanData("training", { days: [{ title: "Pazartesi", exercises: [ex()] }, { title: "Perşembe", exercises: [] }] }).error, /Perşembe: hareket girilmedi/);
+  const two = [ex({ name: "Dumbbell Fly" }), ex({ name: "Dumbbell Press" })];   // v37: günde en az 3 hareket
+  assert.match(validatePlanData("training", { days: [{ title: "Pazartesi", exercises: [ex({ sets: 6 })].concat(two) }] }).error, /1–5/);
+  assert.match(validatePlanData("training", { days: [{ title: "Pazartesi", exercises: [ex({ reps: "25" })].concat(two) }] }).error, /3–20/);
+  assert.match(validatePlanData("training", { days: [{ title: "Pazartesi", exercises: [ex({ reps: "MAX" })].concat(two) }] }).error, /3–20/);
+  assert.match(validatePlanData("training", { days: [{ title: "Pazartesi", exercises: [ex(), ex()].concat(two) }] }).error, /iki kez/);
+  assert.match(validatePlanData("training", { days: [{ title: "Pazartesi", exercises: [ex()].concat(two) }, { title: "Perşembe", exercises: [] }] }).error, /Perşembe: hareket girilmedi/);
+  assert.match(validatePlanData("training", { days: [{ title: "Pazartesi", exercises: [ex(), two[0]] }] }).error, /en az 3 hareket/);
   const it = (o) => Object.assign({ group: "creatine", name: "Kreatin Monohidrat", amount: 5, unit: "g", times: 1, when: ["morning"] }, o);
   assert.equal(validatePlanData("supplement", { items: [it(), it({ when: ["post"] })] }).error, undefined, "farklı zamanda ikinci kalem serbest");
   assert.match(validatePlanData("supplement", { items: [it(), it()] }).error, /aynı zamana/);
@@ -370,6 +373,78 @@ Son öğün
   assert.equal(n.errors.length, 0); assert.equal(n.data.meals[0].items[0].note, "yağsız haşlayın"); assert.equal(n.data.meals[0].items[1].food, "egg_white_l"); assert.equal(n.data.meals[0].items[1].note, "");
   const t = P.training(`Pazartesi Göğüs
 Bench Press (yavaş negatif) 4x10
-Dips (Göğüs) 3x12`, CAT);
+Dips (Göğüs) 3x12
+Dumbbell Press 3x12`, CAT);
   assert.equal(t.errors.length, 0); assert.equal(t.data.days[0].exercises[0].note, "yavaş negatif"); assert.equal(t.data.days[0].exercises[1].name, "Dips (Göğüs)"); assert.equal(t.data.days[0].exercises[1].note, "");
+});
+
+test("v37 gün grupları: art arda gün başlıkları, aralık (Pazartesi - Cuma), hafta içi / sonu — beslenme, antrenman, supplement", () => {
+  const n = P.nutrition(`Pazartesi
+Salı
+Çarşamba
+Perşembe
+Cuma
+
+Sabah Kahvaltısı
+5 Yumurta Beyazı (M)
+60 gram Yulaf Ezmesi
+10 gram fıstık ezmesi.
+Son Öğün
+200 gram Tavuk Göğüs
+
+Cumartesi
+Pazar
+Sabah Kahvaltısı
+30 gram Yulaf Ezmesi
+Son Öğün
+200 gram Tavuk Göğüs`, CAT);
+  assert.equal(n.errors.length, 0, JSON.stringify(n.errors));
+  assert.deepEqual(n.data.days.map((d) => d.title), ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]);
+  assert.deepEqual(n.data.days.map((d) => d.meals[0].items.find((i) => i.food === "oats").qty), [60, 60, 60, 60, 60, 30, 30]);
+  assert.equal(n.data.days[0].meals[0].items[2].food, "peanut_butter", "fıstık ezmesi (sonda nokta) yer fıstığı sayılmaz");
+  const r2 = P.nutrition(`Pazartesi - Cuma\nSabah\n60 g yulaf\nSon öğün\n200 g tavuk göğsü\nHafta sonu\nSabah\n30 g yulaf\nSon öğün\n150 g tavuk göğsü`, CAT);
+  assert.equal(r2.errors.length, 0); assert.equal(r2.data.days.length, 7);
+  const dup = P.nutrition(`Pazartesi\nSabah\n60 g yulaf\nSon öğün\n200 g tavuk göğsü\nPazartesi\nSabah\n30 g yulaf\nSon öğün\n100 g tavuk göğsü`, CAT);
+  assert.ok(dup.errors.some((e) => /birden fazla kez/.test(e.msg)));
+  const t = P.training(`Pazartesi
+Çarşamba — Bacak
+Leg Press 4x12
+Leg Extension 3x12
+Lying Leg Curl 3x12`, CAT);
+  assert.equal(t.errors.length, 0, JSON.stringify(t.errors)); assert.deepEqual(t.data.days.map((d) => [d.title, d.exercises.length, d.groups.join()]), [["Pazartesi", 3, "legs"], ["Çarşamba", 3, "legs"]]);
+  const s = P.supplement(`Pazartesi - Cuma\nSabah tok karna:\nKreatin 5 g\nCumartesi\nPazar\nSabah:\nKreatin 3 g\nHer gün\nSon öğün: Magnezyum 400 mg`, CAT);
+  assert.equal(s.errors.length, 0, JSON.stringify(s.errors));
+  assert.deepEqual(s.data.items.map((i) => [i.name, i.amount, i.days.join()]), [["Kreatin Monohidrat", 5, "0,1,2,3,4"], ["Kreatin Monohidrat", 3, "5,6"], ["Magnezyum (Sitrat / Bisglisinat)", 400, ""]]);
+  ok("supplement", s); ok("nutrition", n); ok("training", t);
+});
+test("v37 süper set: aynı satırda + ile; her hareketin kendi set × tekrarı; sunucu ardışık 2–3 hareketi işaretler", () => {
+  const t = P.training(`Pazartesi — Göğüs\nBench Press 4x10 + Dumbbell Fly 4x12\nIncline Dumbbell Press 3x10\nDumbbell Press 3x12`, CAT);
+  assert.equal(t.errors.length, 0);
+  const e = t.data.days[0].exercises;
+  assert.deepEqual(e.map((x) => [x.name, x.sets + "x" + x.reps, x.ss || ""]), [["Bench Press", "4x10", "A"], ["Dumbbell Fly", "4x12", "A"], ["Incline Dumbbell Press", "3x10", ""], ["Dumbbell Press", "3x12", ""]]);
+  const v = validatePlanData("training", t.data); assert.equal(v.error, undefined); assert.equal(v.data.days[0].exercises[1].ss, "A");
+  const lone = validatePlanData("training", { days: [{ title: "Pazartesi", exercises: [{ group: "chest", name: "Bench Press", sets: 3, reps: "10", ss: "B" }, { group: "chest", name: "Dumbbell Press", sets: 3, reps: "10" }, { group: "chest", name: "Dumbbell Fly", sets: 3, reps: "10", ss: "B" }] }] });
+  assert.ok(lone.data.days[0].exercises.every((x) => !x.ss), "ardışık olmayan işaret atılır");
+});
+test("v37 oruç: en fazla 2 öğün (Sahur, İftar); yazıyla 'Sahur' / 'İftar' başlıkları", () => {
+  const meals3 = { meals: [{ items: [{ food: "oats", qty: 80 }] }, { items: [{ food: "banana", qty: 100 }] }, { items: [{ food: "chicken_breast", qty: 200 }] }] };
+  assert.match(validatePlanData("nutrition", meals3, { fasting: true }).error, /oruç tutuyor: en fazla 2 öğün/);
+  assert.equal(validatePlanData("nutrition", meals3).error, undefined);
+  const ok2 = validatePlanData("nutrition", { meals: meals3.meals.slice(0, 2) }, { fasting: true }); assert.equal(ok2.data.fast, true);
+  const r = P.nutrition(`Sahur\n200 g tavuk göğsü\nİftar\n200 g somon`, CAT);
+  assert.equal(r.errors.length, 0); assert.equal(r.data.meals.length, 2); assert.equal(r.data.meals[0].note, "");
+  const s = P.supplement(`Sahur: Kreatin 5 g\nİftar tok karna: Whey 1 ölçek`, CAT);
+  assert.deepEqual(s.data.items.map((i) => i.when.join()), ["morning", "last"]);
+});
+test("v37 farmakoloji: haftada 4 / 5, HGH adı, koruyuculardan Omega-3 ve CoQ10 çıktı (eski kayıt kabul)", () => {
+  assert.ok(CAT.pharmaFreq.some((f) => f[0] === "w4") && CAT.pharmaFreq.some((f) => f[0] === "w5") && CAT.freqPerWeek.w5 === 5);
+  const pep = CAT.pharma.find((g) => g.key === "peptide"), pro = CAT.pharma.find((g) => g.key === "protect");
+  assert.ok(pep.items.includes("HGH") && !pep.items.includes("HGH (Somatropin)"));
+  assert.ok(!pro.items.includes("Omega-3 (Balık Yağı)") && !pro.items.includes("Koenzim Q10") && pro.items.includes("Ashwagandha"));
+  const old = validatePlanData("pharmacology", { items: [{ group: "peptide", name: "HGH (Somatropin)", dose: 2, unit: "IU", freq: "daily", weeks: 8 }, { group: "protect", name: "Omega-3 (Balık Yağı)", freq: "custom" }] });
+  assert.equal(old.error, undefined); assert.equal(old.data.items[0].name, "HGH");
+});
+test("v37 yeni besin: pirinç unu (tatlandırıcılı)", () => {
+  const f = FOODS.find((x) => x.key === "rice_flour"); assert.equal(f.kcal, 366); assert.equal(f.group, "carb");
+  assert.equal(P.nutrition(`Sabah\n40 g pirinç unu\nSon öğün\n100 g tavuk göğsü`, CAT).data.meals[0].items[0].food, "rice_flour");
 });

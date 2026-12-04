@@ -57,23 +57,25 @@ chk("düzgün metin: kalemler tanınır, önizleme gün sekmeli", /kalem tanınd
 chk("önizlemede yeşillik (roka) yalnız lif olarak görünür", /Lif .* g · makroya eklenmez/.test(o) && /Toplam lif/.test(o), o.slice(0, 600));
 chk("aktar düğmesi açıldı", !(await q.locator('.pl-txt button:has-text("Plana aktar")').isDisabled()), null);
 await q.locator('.pl-txt button:has-text("Plana aktar")').click(); await q.waitForTimeout(700);
-chk("aktarım sonrası panel kapanır, editörde 2 gün sekmesi", await q.locator(".pl-txt-h").getAttribute("aria-expanded") === "false" && await q.locator(".pl-dayed .pl-day").count() === 2, await q.locator(".pl-dayed .pl-day").count());
-chk("editörde birinci gün öğünleri dolu", await q.locator(".pl-ed .pl-card[data-meal] .pl-row").count() === 8, await q.locator(".pl-ed .pl-card[data-meal] .pl-row").count());
+// v37: aktarımdan sonra metin kutuda kalır (kaybolmaz); günler haftanın sırasına dizilir
+const MON = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"], d1 = MON.indexOf(today) < MON.indexOf(other) ? today : other, d2 = d1 === today ? other : today, rows1 = d1 === today ? 8 : 3;
+chk("aktarım sonrası metin kutuda kalır, editörde 2 gün sekmesi", await q.locator(".pl-txt-h").getAttribute("aria-expanded") === "true" && /fıstık ezmesi/.test(await q.locator(".pl-txt textarea").inputValue()) && await q.locator(".pl-dayed .pl-day").count() === 2, await q.locator(".pl-dayed .pl-day").count());
+chk("editörde birinci gün öğünleri dolu", await q.locator(".pl-ed .pl-card[data-meal] .pl-row").count() === rows1, await q.locator(".pl-ed .pl-card[data-meal] .pl-row").count());
 // gün kopyala + kaldır
 await q.locator('.pl-dayed button:has-text("Günü kopyala")').click(); await q.waitForTimeout(300);
-chk("gün kopyalanır (3 gün, kopya seçili, içerik aynı)", await q.locator(".pl-dayed .pl-day").count() === 3 && await q.locator(".pl-ed .pl-card[data-meal] .pl-row").count() === 8, null);
+chk("gün kopyalanır (3 gün, kopya seçili, içerik aynı)", await q.locator(".pl-dayed .pl-day").count() === 3 && await q.locator(".pl-ed .pl-card[data-meal] .pl-row").count() === rows1, null);
 await q.locator('.pl-dayed button:has-text("Günü kaldır")').click(); await q.waitForTimeout(300);
 chk("gün kaldırılır", await q.locator(".pl-dayed .pl-day").count() === 2, null);
 if (SHOT) await q.screenshot({ path: SHOT + "/pui-ed-d.png", fullPage: true });
 await q.locator('.pl-form button[type="submit"]').click(); await q.waitForTimeout(1200);
 const nd = JSON.parse(sql(`SELECT data::text FROM plans WHERE member_id='${M.id}' AND kind='nutrition' ORDER BY created_at DESC LIMIT 1`) || "null");
-chk("kaydedilen plan gün yapısında (2 gün, başlıklar, lif kalemi)", nd && nd.days.length === 2 && nd.days[0].title === today && nd.days[1].title === other && nd.days[0].meals.some((m) => m.items.some((i) => i.food === "broccoli")) && nd.days[1].note === "" , nd);
+chk("kaydedilen plan gün yapısında (2 gün, başlıklar, lif kalemi)", nd && nd.days.length === 2 && nd.days[0].title === d1 && nd.days[1].title === d2 && nd.days.find((x) => x.title === today).meals.some((m) => m.items.some((i) => i.food === "broccoli")) && nd.days.find((x) => x.title === other).note === "" , nd);
 chk("not satırı genel nota eklendi", nd && /Bol su/.test(JSON.stringify(nd)), nd && nd.note);
 
 // ================= 2) antrenman + supplement metinden
 await newPlan(q, "training", "Antrenman");
 await q.locator(".pl-txt-h").click();
-await q.locator(".pl-txt textarea").fill(["Pazartesi — Göğüs + Arka kol", "Bench Press 4x10", "Incline Dumbbell Press 3 x 8-12", "Koşu bandı 20 dk", "", "Çarşamba — Sırt", "Lat Pulldown 4x12"].join("\n"));
+await q.locator(".pl-txt textarea").fill(["Pazartesi — Göğüs + Arka kol", "Bench Press 4x10", "Incline Dumbbell Press 3 x 8-12", "Koşu bandı 20 dk", "", "Çarşamba — Sırt", "Lat Pulldown 4x12", "Barbell Row 4x10", "Pendlay Row 3x8"].join("\n"));
 await q.locator('.pl-txt button:has-text("Çözümle")').click(); await q.waitForTimeout(400);
 o = await txt(q, ".pl-txt-o");
 chk("antrenman metni çözümlenir (hatasız)", /kalem tanındı/.test(o) && !/düzeltilmeli/.test(o), o.slice(0, 300));
@@ -109,7 +111,7 @@ for (const [tag, o2] of [["masaüstü", null], ["mobil", { ...devices["iPhone 13
   chk(`[${tag}] üye: beslenmede bugünün günü seçili ('Bugün' etiketli)`, on.includes(today) && /Bugün/i.test(on), on);
   chk(`[${tag}] üye: sabit not görünür`, /yağ kesinlikle kullanılmamalıdır/.test(await txt(u, ".pl-view .pl-fixed")), null);
   chk(`[${tag}] üye: brokoli lif olarak gösterilir`, /Brokoli/.test(await txt(u, ".pl-view")) && /Toplam lif/.test(await txt(u, ".pl-view")), null);
-  await u.locator(".pl-view .pl-day").nth(1).click(); await u.waitForTimeout(300);
+  await u.locator(".pl-view .pl-day:not(.on)").first().click(); await u.waitForTimeout(300);
   chk(`[${tag}] üye: diğer gün sekmesi açılır`, /Somon/.test(await txt(u, ".pl-view")) && !/Fıstık Ezmesi/.test(await txt(u, ".pl-view")), (await txt(u, ".pl-view")).slice(0, 300));
   const ov = await u.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   chk(`[${tag}] üye: yatay taşma yok`, ov <= 1, ov);

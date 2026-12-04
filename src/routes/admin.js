@@ -146,7 +146,7 @@ adminRouter.post("/plans", async (req, res) => {
   // v29: yeni planın başlangıcı geçmişte olamaz (saat dilimi farkı için 1 gün tolerans)
   if (v.out.starts_on && v.out.starts_on < new Date(Date.now() - 864e5).toISOString().slice(0, 10)) return bad(res, "Başlangıç tarihi bugünden önce olamaz.");
   if (v.out.ends_on && !v.out.starts_on) return bad(res, "Önce başlangıç tarihini seçin.");
-  const pd = validatePlanData(kind, req.body.data);
+  const pd = validatePlanData(kind, req.body.data, await planOpts(memberId, kind));
   if (pd.error) return bad(res, pd.error);
   const { rows } = await pool.query(
     `INSERT INTO plans (member_id, kind, title, body, starts_on, ends_on, author_id, author_name, data)
@@ -163,6 +163,12 @@ adminRouter.post("/plans", async (req, res) => {
   res.status(201).json({ id: rows[0].id, status: live ? "published" : "draft" });
 });
 
+/** v37: plan doğrulamasında üyeye bağlı kurallar — oruç tutan üyeye en fazla 2 öğün (Sahur, İftar). */
+async function planOpts(memberId, kind) {
+  if (kind !== "nutrition") return {};
+  const r = await pool.query(`SELECT fasting FROM member_profiles WHERE user_id = $1`, [memberId]);
+  return { fasting: !!(r.rows[0] && r.rows[0].fasting) };
+}
 /** Düzenlenecek/işlem yapılacak plan: kapsam (üye + tür) denetlenir; yetkisizse "bulunamadı". */
 async function loadPlan(req, res) {
   if (!ID_RE.test(req.params.id)) { res.status(404).json({ error: "Plan bulunamadı." }); return null; }
@@ -179,7 +185,7 @@ adminRouter.patch("/plans/:id", async (req, res) => {
   const v = validatePlanFields(req.body || {}, { partial: true });
   if (v.error) return bad(res, v.error);
   if (req.body && req.body.data !== undefined) {
-    const pd = validatePlanData(plan.kind, req.body.data);
+    const pd = validatePlanData(plan.kind, req.body.data, await planOpts(plan.member_id, plan.kind));
     if (pd.error) return bad(res, pd.error);
     v.out.data = pd.data ? JSON.stringify(pd.data) : null;
   }

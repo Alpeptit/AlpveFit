@@ -1,6 +1,7 @@
 // Plan yapılandırılmış verisi (plans.data, JSONB) — türe göre doğrulama ve temizleme.
 // Kural: yalnız katalogdaki (utils/planCatalog.js) kalemler, sınırlı sayılar ve kısa düz metin notlar kabul edilir; bilinmeyen alanlar atılır.
-import { FOOD_BY_KEY, MEALS_MAX, MEALS_MIN, FIRST_MEAL, LAST_MEAL, NUTRITION_DAYS_MAX, GROUP_BY_KEY, DAYS_MAX, EXERCISES_PER_DAY_MAX, SETS_MAX, REPS_MIN, REPS_MAX,
+import { FOOD_BY_KEY, MEALS_MAX, MEALS_MIN, FIRST_MEAL, LAST_MEAL, FAST_MEALS, NUTRITION_DAYS_MAX, GROUP_BY_KEY, DAYS_MAX, EXERCISES_PER_DAY_MAX, EXERCISES_PER_DAY_MIN, SETS_MAX, REPS_MIN, REPS_MAX,
+  PHARMA_RENAMED, PHARMA_LEGACY,
   SUPP_GROUPS, SUPP_UNITS, SUPP_UNIT_MAP, SUPP_STATE, SUPP_WHEN, ITEMS_MAX,
   PHARMA_GROUPS, PHARMA_FREQ, DOSE_UNITS, NOTE_FIELDS, NOTE_LEGACY, NOTE_MAX } from "./planCatalog.js";
 
@@ -12,14 +13,18 @@ class PlanDataError extends Error {}
 const fail = (m) => { throw new PlanDataError(m); };
 
 // v25: beslenme günlere bölünebilir: { days: [{ title, meals, note }], note }. Tek günlük (eski) biçim { meals, note } aynen geçerlidir.
-function nutrition(d) {
+// v37: oruç tutan üye (opts.fasting) — en fazla 2 öğün (Sahur, İftar); veri "fast: true" ile işaretlenir, görünümler öğün adlarını buna göre yazar.
+function nutrition(d, opts = {}) {
+  const fast = !!opts.fasting;
+  let out;
   if (Array.isArray(d.days)) {
     const days = d.days;
     if (!days.length) fail("En az bir gün olmalıdır.");
     if (days.length > NUTRITION_DAYS_MAX) fail(`En fazla ${NUTRITION_DAYS_MAX} beslenme günü eklenebilir.`);
-    return withTarget({ days: days.map((dy, i) => { const title = text(dy && dy.title, 60) || `${i + 1}. Gün`; return { title, meals: mealsOf(dy && dy.meals, title + ": "), note: text(dy && dy.note) }; }), note: text(d.note) }, d.target);
-  }
-  return withTarget({ meals: mealsOf(d.meals, ""), note: text(d.note) }, d.target);
+    out = withTarget({ days: days.map((dy, i) => { const title = text(dy && dy.title, 60) || `${i + 1}. Gün`; return { title, meals: mealsOf(dy && dy.meals, title + ": ", fast), note: text(dy && dy.note) }; }), note: text(d.note) }, d.target);
+  } else out = withTarget({ meals: mealsOf(d.meals, "", fast), note: text(d.note) }, d.target);
+  if (fast) out.fast = true;
+  return out;
 }
 // v31: koçun belirlediği günlük hedef (isteğe bağlı) — üyeye "günlük hedef" olarak gösterilir, toplamla karşılaştırılır.
 function withTarget(out, t) {
@@ -34,8 +39,9 @@ function withTarget(out, t) {
   return out;
 }
 const mealLabel = (i, n) => (i === 0 ? FIRST_MEAL : i === n - 1 ? LAST_MEAL : `${i + 1}. Öğün`);
-function mealsOf(raw, pre) {
+function mealsOf(raw, pre, fast) {
   const meals = arr(raw);
+  if (fast && meals.length > FAST_MEALS.length) fail(`${pre}Üye şu anda oruç tutuyor: en fazla ${FAST_MEALS.length} öğün yazılabilir (${FAST_MEALS.join(" ve ")}).`);
   if (meals.length > MEALS_MAX) fail(`En fazla ${MEALS_MAX} öğün eklenebilir.`);
   // v29: en az 2 öğün (Sabah Kahvaltısı ve Son Öğün sabittir, kaldırılamaz)
   if (meals.length < MEALS_MIN) fail(`${pre}En az ${MEALS_MIN} öğün olmalıdır (${FIRST_MEAL} ve ${LAST_MEAL}).`);
@@ -76,10 +82,12 @@ function training(d) {
       const ex = arr(dy && dy.exercises);
       if (ex.length > EXERCISES_PER_DAY_MAX) fail(`Bir güne en fazla ${EXERCISES_PER_DAY_MAX} hareket eklenebilir.`);
       const title = text(dy && dy.title, 60) || `${i + 1}. Gün`, seen = new Set();
+      // v37: her antrenman gününde en az 3 hareket (boş gün ayrıca "trainingFilled" ile reddedilir)
+      if (ex.length && ex.length < EXERCISES_PER_DAY_MIN) fail(`${title}: her antrenman gününe en az ${EXERCISES_PER_DAY_MIN} hareket ekleyin (şu an ${ex.length}).`);
       return {
         title,
         groups,
-        exercises: ex.map((e) => {
+        exercises: superset(ex.map((e) => {
           const g = GROUP_BY_KEY[e && e.group]; if (!g) fail("Geçersiz kas grubu.");
           const name = text(e.name, 60);
           if (!name) fail("Hareket adı gerekli.");
@@ -89,20 +97,36 @@ function training(d) {
           seen.add(nk);
           if (g.key === "cardio") {
             const minutes = int(e.minutes, 1, 300); if (minutes === null) fail(`${name}: süre 1–300 dakika olmalıdır.`);
-            return { group: g.key, name, custom: !!e.custom, minutes, note: text(e.note, 200) };
+            return { group: g.key, name, custom: !!e.custom, minutes, note: text(e.note, 200), ss: e.ss };
           }
           const sets = int(e.sets, 1, SETS_MAX); if (sets === null) fail(`${name}: set sayısı 1–${SETS_MAX} olmalıdır.`);
           const reps = String(e.reps ?? "").trim(), rm = /^(\d{1,2})(?:-(\d{1,2}))?$/.exec(reps);
           const okR = (x) => x >= REPS_MIN && x <= REPS_MAX;
           if (!rm || !okR(+rm[1]) || (rm[2] && (!okR(+rm[2]) || +rm[2] < +rm[1]))) fail(`${name}: tekrar ${REPS_MIN}–${REPS_MAX} arasında olmalıdır (ör. 10 veya 8-12).`);
           // Antrenman planında ağırlık (kg) tutulmaz; üye ağırlıklarını "Ağırlık takibi"nden kendisi girer.
-          return { group: g.key, name, custom: !!e.custom, sets, reps: reps.toUpperCase(), note: text(e.note, 200) };
-        }),
+          return { group: g.key, name, custom: !!e.custom, sets, reps: reps.toUpperCase(), note: text(e.note, 200), ss: e.ss };
+        }), title),
         note: text(dy && dy.note),
       };
     }),
     note: text(d.note),
   };
+}
+/** v37: SÜPER SET — art arda gelen 2–3 hareket aynı harfle (A–H) işaretlenir; her hareketin kendi set × tekrarı vardır.
+ *  Tek kalan ya da ardışık olmayan işaretler atılır; harfler gün içinde sırayla yeniden verilir. */
+function superset(list, title) {
+  const out = list.map((e) => { const x = { ...e }; delete x.ss; return x; });
+  let i = 0, n = 0;
+  while (i < list.length) {
+    const tag = typeof list[i].ss === "string" && /^[A-H]$/.test(list[i].ss) ? list[i].ss : null;
+    let j = i + 1; if (tag) while (j < list.length && list[j].ss === tag) j++;
+    if (tag && j - i >= 2) {
+      if (j - i > 3) fail(`${title}: bir süper sette en fazla 3 hareket olabilir.`);
+      const L = "ABCDEFGH".charAt(n++); for (let k = i; k < j; k++) out[k].ss = L;
+    }
+    i = tag ? j : i + 1;
+  }
+  return out;
 }
 /** v29: planda hareket varsa her antrenman gününe en az bir hareket girilmiş olmalıdır. */
 function trainingFilled(t) {
@@ -155,7 +179,9 @@ function pharmacology(d) {
   const freqs = PHARMA_FREQ.map((x) => x[0]);
   return {
     items: items.map((it) => {
-      const g = PH_BY[it && it.group]; if (!g || !g.items.includes(it.name)) fail("Listede olmayan bir madde seçildi.");
+      const g = PH_BY[it && it.group], nm = it && (PHARMA_RENAMED[it.name] || it.name);   // v37: adı değişen madde yeni adıyla
+      if (!g || !(g.items.includes(nm) || (PHARMA_LEGACY[g.key] || []).includes(nm))) fail("Listede olmayan bir madde seçildi.");
+      it = { ...it, name: nm };
       const dose = it.dose === "" || it.dose == null ? null : num(it.dose, 0.0001, 100000, 4);
       if (it.dose !== "" && it.dose != null && dose === null) fail(`${it.name}: doz geçersiz.`);
       const unit = DOSE_UNITS.includes(it.unit) ? it.unit : "mg";
@@ -188,11 +214,11 @@ function notes(d) {
 
 const BY_KIND = { nutrition, training: (d) => trainingFilled(training(d)), supplement: (d) => suppNoDup(supplement(d)), pharmacology, notes };
 /** @returns {{ data } | { error }} — data null ise yapılandırılmış veri yok (yalnız metin plan). */
-export function validatePlanData(kind, raw) {
+export function validatePlanData(kind, raw, opts = {}) {
   if (raw === undefined || raw === null) return { data: null };
   if (typeof raw !== "object" || Array.isArray(raw)) return { error: "Plan verisi geçersiz." };
   if (JSON.stringify(raw).length > 200000) return { error: "Plan verisi çok büyük." };
-  try { return { data: BY_KIND[kind](raw) }; } catch (e) { if (e instanceof PlanDataError) return { error: e.message }; throw e; }
+  try { return { data: BY_KIND[kind](raw, opts) }; } catch (e) { if (e instanceof PlanDataError) return { error: e.message }; throw e; }
 }
 
 /** Kaydedilmiş veride üyeye gösterilecek en az bir kalem/değer/not var mı? (boş plan yayınlanmaz) */

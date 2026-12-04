@@ -27,6 +27,29 @@
     ["monday", "Pazartesi"], ["tuesday", "Salı"], ["wednesday", "Çarşamba"], ["thursday", "Perşembe"], ["friday", "Cuma"], ["saturday", "Cumartesi"], ["sunday", "Pazar"]];
   function weekdayOf(fl) { var f = " " + fl + " "; for (var i = 0; i < WD_F.length; i++) if (f.indexOf(" " + WD_F[i][0] + " ") === 0 || new RegExp("^" + WD_F[i][0] + "\\b").test(fl)) return WD_F[i][1]; return null; }
   function dayTitle(t) { var w = weekdayOf(fold(t)); return w || cleanTitle(t); }
+  // v37: GÜN GRUPLARI — "Pazartesi - Cuma", "Hafta içi", "Hafta sonu", "Pazartesi, Çarşamba ve Cuma" ya da art arda yazılan gün başlıkları
+  // aynı içeriği paylaşır. dayList(t) → { days: ["Pazartesi", …], tail: "— Göğüs" } (tek gün de döner) ya da null.
+  var WD_ORDER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+  function wdExact(w) { var f = fold(w).replace(/[^a-z]/g, ""); for (var i = 0; i < WD_F.length; i++) if (f === WD_F[i][0]) return WD_F[i][1]; return null; }
+  function dayList(t) {
+    var fl = fold(t);
+    if (/^hafta ici\b/.test(fl)) return { days: WD_ORDER.slice(0, 5), tail: t.replace(/^\s*\S+\s+\S+/, "") };
+    if (/^hafta sonu\b/.test(fl)) return { days: WD_ORDER.slice(5), tail: t.replace(/^\s*\S+\s+\S+/, "") };
+    var m = /^\s*([^\s,\-–—:]+)\s*(?:[-–—]|\.\.\.?)\s*([^\s,\-–—:]+)\s*(?:arası|arasi)?(.*)$/i.exec(t), a = m && wdExact(m[1]), b = m && wdExact(m[2]);
+    if (a && b) {
+      var i0 = WD_ORDER.indexOf(a), i1 = WD_ORDER.indexOf(b), out = [];
+      for (var k = 0; k < 7; k++) { var x = (i0 + k) % 7; out.push(WD_ORDER[x]); if (x === i1) break; }
+      return { days: out, tail: m[3] };
+    }
+    var toks = t.trim().split(/(\s*,\s*|\s+)/), days = [], used = 0;
+    for (var j = 0; j < toks.length; j++) {
+      var tk = toks[j]; if (!tk.trim() || /^\s*,\s*$/.test(tk)) { used += tk.length; continue; }
+      if (fold(tk) === "ve" || fold(tk) === "and") { used += tk.length; continue; }
+      var w = wdExact(tk.replace(/[:.]+$/, "")); if (!w) break;
+      if (days.indexOf(w) < 0) days.push(w); used += tk.length;
+    }
+    return days.length ? { days: days, tail: t.slice(used) } : null;
+  }
   // v29: başka türün kalemi yazıldıysa (ör. antrenmana besin) açıkça reddedilir
   function suppNameIn(fl, cat) { var hit = null; (cat.supps || []).forEach(function (g) { g.items.forEach(function (x) { var k = fold(x.replace(/\(.*?\)/g, "")); if (k.length > 2 && has(fl, k)) hit = x; }); }); Object.keys(SUPP_ALIAS).forEach(function (a) { if (has(fl, a)) hit = hit || SUPP_ALIAS[a]; }); return hit; }
   function exNameIn(fl, cat) { var hit = null; (cat.groups || []).forEach(function (g) { g.exercises.forEach(function (x) { var k = fold(x.replace(/\(.*?\)/g, "")); if (k.length > 3 && has(fl, k)) hit = x; }); }); return hit; }
@@ -72,6 +95,7 @@
     turkey_breast: ["hindi gogus", "hindi gogsu", "hindi gogus eti", "hindi", "turkey breast", "turkey"], sea_bass: ["levrek", "levrek baligi", "sea bass"], shrimp: ["karides", "shrimp"],
     tuna_can: ["konserve ton", "konserve ton baligi", "ton baligi konserve", "ton konserve", "canned tuna"],
     rice_brown: ["esmer pirinc", "kahverengi pirinc", "brown rice"], rice_black: ["siyah pirinc", "black rice"], rice_cake: ["pirinc patlagi", "pirinc patlak", "rice cake", "rice cakes"],
+    rice_flour: ["pirinc unu", "tatlandiricili pirinc unu", "rice flour"],
     corn_flakes: ["misir gevregi", "sekersiz misir gevregi", "sade misir gevregi", "corn flakes", "cornflakes"], pasta: ["makarna", "pasta", "spagetti", "penne"],
     pasta_ww: ["tam bugday makarna", "tam bugday makarnasi", "tam tahilli makarna", "whole wheat pasta"], bulgur: ["bulgur", "pilavlik bulgur"], quinoa: ["kinoa", "quinoa"],
     chickpeas: ["nohut", "kuru nohut", "chickpeas"], lentils: ["yesil mercimek", "mercimek", "lentils"],
@@ -87,11 +111,11 @@
   FOOD_ALIAS.cucumber = FOOD_ALIAS.cucumber.concat(["silor", "silor salatalik"]);
   // tür belirtilmeden yazılınca varsayılan + uyarı
   var FOOD_DEFAULT = [["pirinc", "rice_basmati", "Pirinç türü yazılmadı; Basmati seçildi."], ["ekmek", "ww_bread", "Ekmek türü yazılmadı; Tam Buğday seçildi."], ["elma", "apple_green", "Elma türü yazılmadı; Yeşil Elma seçildi."]];
-  var MEAL_RX = /^(sabah kahvaltisi|kahvalti|sabah|ogle yemegi|ogle|aksam yemegi|aksam|ara ogun|son ogun|yatmadan once|gece|antrenman oncesi|antrenman sonrasi|pre ?workout|post ?workout|\d{1,2}\s*\.?\s*ogun|ogun\s*\d{1,2}|meal\s*\d{1,2}|breakfast|lunch|dinner|snack)\b/;
-  var STD_MEAL = /^(sabah kahvaltisi|kahvalti|\d{1,2}\s*\.?\s*ogun|ogun\s*\d{1,2}|ara ogun|son ogun|meal\s*\d{1,2}|breakfast)$/;
+  var MEAL_RX = /^(sahur|iftar|sabah kahvaltisi|kahvalti|sabah|ogle yemegi|ogle|aksam yemegi|aksam|ara ogun|son ogun|yatmadan once|gece|antrenman oncesi|antrenman sonrasi|pre ?workout|post ?workout|\d{1,2}\s*\.?\s*ogun|ogun\s*\d{1,2}|meal\s*\d{1,2}|breakfast|lunch|dinner|snack)\b/;
+  var STD_MEAL = /^(sahur|iftar|sabah kahvaltisi|kahvalti|\d{1,2}\s*\.?\s*ogun|ogun\s*\d{1,2}|ara ogun|son ogun|meal\s*\d{1,2}|breakfast)$/;
 
   function matchFood(name, foods) {
-    var n = fold(name), best = null, bestLen = 0;
+    var n = fold(name).replace(/[.,;:!?]+/g, " ").replace(/\s+/g, " ").trim(), best = null, bestLen = 0;   // v37: "fıstık ezmesi." sondaki nokta adı bölmesin
     if (/\byumurta\b|\begg\b/.test(n)) {
       var white = /\bbeyaz/.test(n) || /\bwhite\b/.test(n);
       var size = /(^| )(l|large|buyuk)( |$)/.test(n) ? "l" : /(^| )(m|medium|orta)( |$)/.test(n) ? "m" : null;
@@ -120,12 +144,26 @@
     return { qty: qty, unit: unit, name: name.trim() };
   }
 
+  function expandDays(days, clone, errors) {
+    var out = [], seen = {};
+    days.forEach(function (d) { (d.titles && d.titles.length > 1 ? d.titles : [d.title]).forEach(function (t) {
+      if (t && WD_ORDER.indexOf(t) >= 0) { if (seen[t]) { errors.push({ line: 0, text: t, msg: t + " birden fazla kez yazıldı; her gün yalnız bir kez yazılabilir." }); return; } seen[t] = 1; }
+      out.push(d.titles && d.titles.length > 1 ? clone(d, t) : d);
+    }); });
+    if (out.length > 1 && out.every(function (d) { return WD_ORDER.indexOf(d.title) >= 0; })) out.sort(function (a, b) { return WD_ORDER.indexOf(a.title) - WD_ORDER.indexOf(b.title); });   // haftanın sırasıyla
+    return out;
+  }
   function nutrition(text, cat) {
     var foods = {}; (cat.foods || []).forEach(function (f) { foods[f.key] = f; });
     var mealsMax = cat.mealsMax || 8, daysMax = cat.nutritionDaysMax || 7;
     var days = [], day = null, meal = null, general = [], errors = [], warnings = [], count = 0, trace = [];
     function err(ln, t, msg) { errors.push({ line: ln, text: t, msg: msg }); trace.push({ line: ln, kind: "error", msg: msg }); }
-    function newDay(title, ln) { day = { title: title, meals: [], note: "" }; days.push(day); meal = null; trace.push({ line: ln, kind: "day", name: title }); }
+    function newDay(title, ln, raw) {
+      var dl = raw ? dayList(raw) : null, titles = dl && dl.days.length > 1 ? dl.days : [title];
+      // art arda yazılan gün başlıkları (araya öğün / besin yazılmadan) aynı beslenmeyi paylaşır
+      if (day && day.head && !day.meals.length && !day.note) { titles.forEach(function (x) { if (day.titles.indexOf(x) < 0) day.titles.push(x); }); day.title = day.titles[0]; trace.push({ line: ln, kind: "day", name: titles.join(", "), joined: true }); return; }
+      day = { title: titles[0], titles: titles.slice(), meals: [], note: "", head: !!raw }; days.push(day); meal = null; trace.push({ line: ln, kind: "day", name: titles.join(", ") });
+    }
     function newMeal(header, ln) { if (!day) newDay(null, 0); meal = { items: [], note: header && !STD_MEAL.test(fold(header)) ? cleanTitle(header) : "" }; day.meals.push(meal); trace.push({ line: ln, kind: "meal", name: header ? cleanTitle(header) : "", n: day.meals.length }); }
     lines(text).forEach(function (line, i) {
       var ln = i + 1, t = line.trim(); if (!t) return;
@@ -139,7 +177,7 @@
         if ((m0 && (!m1 || m0.key !== m1.key)) || /^(haslanmis|haslama|pismis|cooked|boiled|cig|raw)( agirlik)?$/.test(fold(pn.note))) pn.note = ""; else { t = pn.text; fl = fold(t); }
       } else pn.note = "";
       var maybe = itemOf(t), food = maybe && matchFood(maybe.name, foods);
-      if (isDay(fl) && !food) { newDay(dayTitle(t), ln); return; }
+      if (isDay(fl) && !food) { newDay(dayTitle(t), ln, t); return; }
       if (!/\d/.test(t)) {
         if (!MEAL_RX.test(fl) && !/:\s*$/.test(t) && matchFood(t, foods)) { err(ln, t, "Miktar yazılmadı (ör. “100 g " + t.toLowerCase() + "”)."); return; }
         if (!MEAL_RX.test(fl) && !/:\s*$/.test(t) && (suppNameIn(fl, cat) || exNameIn(fl, cat))) { err(ln, t, suppNameIn(fl, cat) ? "Bu bir supplement; beslenme planına yazılamaz (Supplement Planlaması bölümüne girin)." : "Bu bir hareket; beslenme planına yazılamaz."); return; }
@@ -180,7 +218,6 @@
       trace.push({ line: ln, kind: "item", key: f.key, name: f.name, qty: qty, unit: f.unit, basis: basis, note: pn.note });
     });
     days.forEach(function (d, i) { if (d.meals.length > mealsMax) errors.push({ line: 0, text: d.title || "", msg: (d.title ? d.title + ": " : "") + "En fazla " + mealsMax + " öğün yazılabilir." }); if (!d.title) d.title = days.length > 1 ? (i + 1) + ". Gün" : ""; });
-    if (days.length > daysMax) errors.push({ line: 0, text: "", msg: "En fazla " + daysMax + " gün yazılabilir." });
     days = days.filter(function (d) { return d.meals.some(function (m) { return m.items.length; }) || d.note; });
     days.forEach(function (d) {
       var empty = d.meals.filter(function (m) { return !m.items.length; }).length;
@@ -189,6 +226,9 @@
       // v29: en az 2 öğün (Sabah Kahvaltısı + Son Öğün)
       if (d.meals.length && d.meals.length < 2) errors.push({ line: 0, text: d.title || "", msg: (d.title ? d.title + ": " : "") + "En az 2 öğün yazın (Sabah Kahvaltısı ve Son Öğün). Öğün başlığı yazarak ayırın." });
     });
+    // v37: gün grupları her güne ayrı kopyalanır (üye her gün için kendi sekmesini görür); aynı gün iki kez yazıldıysa hata
+    days = expandDays(days, function (d, t) { return { title: t, meals: JSON.parse(JSON.stringify(d.meals)), note: d.note }; }, errors);
+    if (days.length > daysMax) errors.push({ line: 0, text: "", msg: "En fazla " + daysMax + " gün yazılabilir." });
     var data = days.length > 1 || (days[0] && days[0].title && isDay(fold(days[0].title)))
       ? { days: days.map(function (d) { return { title: d.title, meals: d.meals, note: d.note }; }), note: general.join(" · ") }
       : { meals: days[0] ? days[0].meals : [], note: [general.join(" · "), days[0] ? days[0].note : ""].filter(Boolean).join(" · ") };
@@ -221,11 +261,30 @@
     var foods = {}; (cat.foods || []).forEach(function (f) { foods[f.key] = f; });
     var days = [], day = null, general = [], errors = [], warnings = [], count = 0, trace = [];
     var errors0 = errors; errors = { push: function (e) { errors0.push(e); trace.push({ line: e.line, kind: "error", msg: e.msg }); } };
-    function newDay(title, ln) { var w = weekdayOf(fold(title)); day = { title: w || title, groups: groupsIn(fold(title)), exercises: [], note: "", hint: groupsIn(fold(title)) }; days.push(day); trace.push({ line: ln || 0, kind: "day", name: day.title }); }
+    function newDay(title, ln, raw) {
+      var dl = raw ? dayList(raw) : null, w = weekdayOf(fold(title)), titles = dl && dl.days.length > 1 ? dl.days : [w || title], g = groupsIn(fold(dl ? dl.tail : title));
+      // v37: art arda yazılan gün başlıkları (ör. "Pazartesi" ve altına "Çarşamba — Bacak") aynı antrenmanı paylaşır
+      if (day && day.head && !day.exercises.length && !day.note) { titles.forEach(function (x) { if (day.titles.indexOf(x) < 0) day.titles.push(x); }); g.forEach(function (x) { if (day.hint.indexOf(x) < 0) { day.hint.push(x); day.groups.push(x); } }); trace.push({ line: ln || 0, kind: "day", name: titles.join(", "), joined: true }); return; }
+      day = { title: titles[0], titles: titles.slice(), groups: g.slice(), exercises: [], note: "", hint: g.slice(), head: !!raw }; days.push(day); trace.push({ line: ln || 0, kind: "day", name: titles.join(", ") });
+    }
     // v29: besin veya supplement yazılırsa açıkça reddedilir
     function foreign(t) { var fl = fold(t), it = itemOf(t), fm = it && matchFood(it.name, foods); if (fm || (!/\d/.test(t) && matchFood(t, foods) && !isDay(fl))) return "Bu bir besin; antrenman planına yazılamaz (Beslenme Programı bölümüne girin)."; var sp = suppNameIn(fl, cat); if (sp && !exNameIn(fl, cat)) return "“" + sp + "” bir supplement; antrenman planına yazılamaz."; return null; }
+    // v37: SÜPER SET — aynı satırda "+" ile bağlanan hareketler: "Bench Press 4x10 + Dumbbell Fly 4x12" (her birinin kendi set × tekrarı)
+    var SRX = /(\d{1,2})\s*(?:set)?\s*[x×*]\s*(\d{1,3}(?:\s*-\s*\d{1,3})?|max|tukenis|tükeniş)\b|(\d{1,2})\s*set\b/i, ssN = 0;
     lines(text).forEach(function (line, i) {
-      var ln = i + 1, t = line.trim().replace(/^[\s•\-*–]+/, ""); if (!t) return;
+      var ln = i + 1, t0 = line.trim().replace(/^[\s•\-*–]+/, ""); if (!t0) return;
+      var parts = t0.split(/\s+[+&]\s+/);
+      if (parts.length > 1 && parts.every(function (x) { return SRX.test(x); })) {
+        if (parts.length > 3) { errors.push({ line: ln, text: t0, msg: "Süper sette en fazla 3 hareket olabilir." }); return; }
+        var tag = "ABCDEFGH".charAt(ssN++ % 8), n0 = day ? day.exercises.length : 0;
+        parts.forEach(function (x) { one(ln, x.trim(), tag); });
+        if (!day || day.exercises.length - n0 !== parts.length) { if (day) day.exercises.slice(n0).forEach(function (e) { delete e.ss; }); }   // biri hatalıysa süper set kurulmaz
+        else trace.push({ line: ln, kind: "superset", n: parts.length });
+        return;
+      }
+      one(ln, t0, null);
+    });
+    function one(ln, t, ss) {
       var fl = fold(t), nm = /^(not|note)\s*[:\-]\s*(.+)$/i.exec(t);
       if (nm) { if (day && day.exercises.length) day.exercises[day.exercises.length - 1].note = nm[2].trim().slice(0, 200); else if (day) day.note = nm[2].trim().slice(0, 500); else general.push(nm[2].trim()); trace.push({ line: ln, kind: "note" }); return; }
       var pn = noteOf(t, cat); if (pn.note && /\d/.test(pn.text)) { t = pn.text; fl = fold(t); } else pn.note = "";
@@ -236,7 +295,7 @@
       if (!sr && !cm) {
         var exact = idx.some(function (e) { return e.keys.indexOf(fl) >= 0; });
         if (exact && !isDay(fl)) { errors.push({ line: ln, text: t, msg: "Set × tekrar yazın (ör. “" + t + " 4x10”)." }); return; }
-        if (isDay(fl) || !/\d/.test(t) || /:\s*$/.test(t)) { newDay(cleanTitle(t), ln); return; }
+        if (isDay(fl) || !/\d/.test(t) || /:\s*$/.test(t)) { newDay(cleanTitle(t), ln, isDay(fl) ? t : null); return; }
         errors.push({ line: ln, text: t, msg: "Set × tekrar (ör. “Bench Press 4x10”) ya da süre (ör. “Eliptik 20 dk”) yazın." }); return;
       }
       if (!day) newDay("1. Gün", 0);
@@ -256,22 +315,26 @@
       if (group === "cardio") {
         var min = cm ? Number(cm[1]) : null;
         if (!(min >= 1 && min <= 300)) { errors.push({ line: ln, text: t, msg: "Kardiyo için süre yazın (ör. “20 dk”)." }); return; }
-        day.exercises.push({ group: group, name: name, custom: custom, minutes: min, note: pn.note });
+        day.exercises.push({ group: group, name: name, custom: custom, minutes: min, note: pn.note }); if (ss) day.exercises[day.exercises.length - 1].ss = ss;
       } else {
         if (!sr) { errors.push({ line: ln, text: t, msg: "Set × tekrar yazın (ör. 4x10 ya da 3 set 8-12)." }); return; }
         var sets = Number(sr[1]), reps = fold(sr[2]).replace(/\s+/g, "");
         if (!(sets >= 1 && sets <= SMAX)) { errors.push({ line: ln, text: t, msg: "Set sayısı 1–" + SMAX + " olmalıdır." }); return; }
         var rm = /^(\d{1,3})(?:-(\d{1,3}))?$/.exec(reps), ok = function (x) { return x >= RMIN && x <= RMAX; };
         if (!rm || !ok(+rm[1]) || (rm[2] && (!ok(+rm[2]) || +rm[2] < +rm[1]))) { errors.push({ line: ln, text: t, msg: "Tekrar " + RMIN + "–" + RMAX + " arasında olmalıdır (ör. 10 veya 8-12)." }); return; }
-        day.exercises.push({ group: group, name: name, custom: custom, sets: sets, reps: reps, note: pn.note });
+        day.exercises.push({ group: group, name: name, custom: custom, sets: sets, reps: reps, note: pn.note }); if (ss) day.exercises[day.exercises.length - 1].ss = ss;
       }
       if (day.groups.indexOf(group) < 0) day.groups.push(group);
       trace.push({ line: ln, kind: "ex", name: name, group: group, custom: custom, sets: sr ? Number(sr[1]) : null, reps: sr ? fold(sr[2]).replace(/\s+/g, "") : null, minutes: cm ? Number(cm[1]) : null, note: pn.note });
       count++;
-    });
-    if (days.length > daysMax) errors.push({ line: 0, text: "", msg: "En fazla " + daysMax + " antrenman günü yazılabilir." });
-    var out = days.filter(function (d) { return d.exercises.length || d.note; }).map(function (d, i) { return { title: d.title || (i + 1) + ". Gün", groups: d.groups, exercises: d.exercises, note: d.note }; });
-    days.forEach(function (d) { if (!d.exercises.length && !d.note) warnings.push({ line: 0, text: d.title || "", msg: (d.title || "Gün") + ": hareket yazılmadı; gün atlandı." }); });
+    }
+    days.forEach(function (d) { if (!d.exercises.length && !d.note) warnings.push({ line: 0, text: d.title || "", msg: (d.titles || [d.title]).join(", ") + ": hareket yazılmadı; gün atlandı." }); });
+    var kept = expandDays(days.filter(function (d) { return d.exercises.length || d.note; }), function (d, t) { return { title: t, groups: d.groups.slice(), exercises: JSON.parse(JSON.stringify(d.exercises)), note: d.note }; }, errors0);
+    if (kept.length > daysMax) errors.push({ line: 0, text: "", msg: "En fazla " + daysMax + " antrenman günü yazılabilir." });
+    // v37: her antrenman gününde en az MIN hareket (kardiyo dâhil)
+    var EXMIN = cat.exercisesMin || 3;
+    kept.forEach(function (d) { if (d.exercises.length && d.exercises.length < EXMIN) errors.push({ line: 0, text: d.title || "", msg: (d.title || "Gün") + ": her antrenman gününe en az " + EXMIN + " hareket yazın (şu an " + d.exercises.length + ")." }); });
+    var out = kept.map(function (d, i) { return { title: d.title || (i + 1) + ". Gün", groups: d.groups, exercises: d.exercises, note: d.note }; });
     return { data: { days: out, note: general.join(" · ") }, errors: errors0, warnings: warnings, count: count, trace: trace };
   }
 
@@ -295,12 +358,12 @@
     ["night", /\b(yatmadan once|yatarken|gece|night|bedtime)\b/], ["evening", /\b(aksam|evening)\b/], ["noon", /\b(ogle|ogleyin|noon|lunch)\b/], ["meal", /\b(ogunle|yemekle|yemekten sonra|with meal)\b/]];
   // v36: öğün yuvaları — Sabah (1. öğün) ve Son Öğün sabit, aradakiler 2.–7. öğün
   var ORD = { ikinci: 2, ucuncu: 3, dorduncu: 4, besinci: 5, altinci: 6, yedinci: 7 };
-  var MEAL_SLOT_RX = /\b(son ogun(?:le|de|da)?|last meal|sabah kahvaltisi|kahvalti|breakfast|sabah|morning|ilk ogun(?:le|de|da)?|birinci ogun(?:le|de|da)?|1\s*\.?\s*ogun(?:le|de|da)?|ogun\s*1|meal\s*1|(\d{1,2})\s*\.?\s*ogun(?:le|de|da)?|ogun\s*(\d{1,2})|meal\s*(\d{1,2})|(ikinci|ucuncu|dorduncu|besinci|altinci|yedinci)\s+ogun(?:le|de|da)?)\b/g;
+  var MEAL_SLOT_RX = /\b(iftar(?:da|ta)?|sahur(?:da|ta)?|son ogun(?:le|de|da)?|last meal|sabah kahvaltisi|kahvalti|breakfast|sabah|morning|ilk ogun(?:le|de|da)?|birinci ogun(?:le|de|da)?|1\s*\.?\s*ogun(?:le|de|da)?|ogun\s*1|meal\s*1|(\d{1,2})\s*\.?\s*ogun(?:le|de|da)?|ogun\s*(\d{1,2})|meal\s*(\d{1,2})|(ikinci|ucuncu|dorduncu|besinci|altinci|yedinci)\s+ogun(?:le|de|da)?)\b/g;
   function mealSlots(fl) {
     var out = [], bad = null, m; MEAL_SLOT_RX.lastIndex = 0;
     while ((m = MEAL_SLOT_RX.exec(fl))) {
       var w = m[1], n = m[2] || m[3] || m[4] || (m[5] && ORD[m[5]]);
-      var k = /^(son ogun(le|de|da)?|last meal)$/.test(w) ? "last" : n ? (+n >= 2 && +n <= 7 ? "m" + n : (bad = +n, null)) : "morning";
+      var k = /^(son ogun(le|de|da)?|last meal|iftar(da|ta)?)$/.test(w) ? "last" : n ? (+n >= 2 && +n <= 7 ? "m" + n : (bad = +n, null)) : "morning";
       if (k && out.indexOf(k) < 0) out.push(k);
     }
     return { keys: out, bad: bad };
@@ -334,7 +397,9 @@
     var idx = suppIndex(cat), byName = {}; idx.forEach(function (e) { byName[e.name] = e; });
     var foods = {}; (cat.foods || []).forEach(function (f) { foods[f.key] = f; });
     var UM = cat.suppUnitMap || {}, trace = [];
-    var items = [], errors0 = [], warnings = [], general = [], count = 0, max = cat.itemsMax || 40, ctx = null;
+    var items = [], errors0 = [], warnings = [], general = [], count = 0, max = cat.itemsMax || 40, ctx = null, dctx = [], lastDay = false;   // v37: dctx = gün dizinleri (boş = her gün)
+    function sameDays(a, b) { return a.length === b.length && a.every(function (x, i) { return x === b[i]; }); }
+    function daysMeet(a, b) { return !a.length || !b.length || a.some(function (x) { return b.indexOf(x) >= 0; }); }
     var errors = { push: function (e) { errors0.push(e); trace.push({ line: e.line, kind: "error", msg: e.msg }); } };
     function setHeader(hd, ln, t) {
       if (hd.bad) { errors.push({ line: ln, text: t, msg: hd.bad + ". öğün yok: Sabah, 2.–7. öğün ve Son Öğün yazılabilir." }); ctx = null; return; }
@@ -367,10 +432,10 @@
       var times = tmx ? Number(tmx[1]) : null;
       if (times !== null && !(times >= 1 && times <= 6)) { errors.push({ line: ln, text: full, msg: "Günde kullanım 1–6 olmalıdır." }); return; }
       var same = items.filter(function (x) { return x.name === e.name; });
-      var clash = same.filter(function (x) { return x.when.some(function (w) { return when.indexOf(w) >= 0; }); })[0];
+      var clash = same.filter(function (x) { return daysMeet(x.days, dctx) && x.when.some(function (w) { return when.indexOf(w) >= 0; }); })[0];
       if (clash) { errors.push({ line: ln, text: full, msg: e.name + " aynı zamana iki kez yazılamaz." }); return; }
       // aynı supplement aynı miktar ve aynı açlık/tokluk durumuyla başka zamana yazıldıysa tek kalemde birleştirilir (ör. Sabah + 3. Öğün)
-      var prev = same.filter(function (x) { return x.amount === amount && x.unit === unit && x.state === state && x.note === pn.note; })[0];
+      var prev = same.filter(function (x) { return x.amount === amount && x.unit === unit && x.state === state && x.note === pn.note && sameDays(x.days, dctx); })[0];
       if (prev && !tmx) {
         when.forEach(function (w) { if (prev.when.indexOf(w) < 0) prev.when.push(w); });
         prev.times = Math.min(6, Math.max(prev.times + 1, prev.when.length));
@@ -378,7 +443,7 @@
         return;
       }
       if (items.length >= max) { errors.push({ line: ln, text: full, msg: "En fazla " + max + " kalem eklenebilir." }); return; }
-      items.push({ group: e.group, name: e.name, amount: amount, unit: unit, times: Math.min(6, Math.max(times || 1, when.length)), state: state, when: when, days: [], note: pn.note });
+      items.push({ group: e.group, name: e.name, amount: amount, unit: unit, times: Math.min(6, Math.max(times || 1, when.length)), state: state, when: when, days: dctx.slice(), note: pn.note });
       trace.push({ line: ln, kind: "supp", name: e.name, amount: amount, unit: unit, note: pn.note });
       count++;
     }
@@ -386,6 +451,20 @@
       var ln = i + 1, t = line.trim().replace(/^[\s•\-*–]+/, ""); if (!t) return;
       var nm = /^(not|note)\s*[:\-]\s*(.+)$/i.exec(t);
       if (nm) { if (items.length) items[items.length - 1].note = nm[2].trim().slice(0, 200); else general.push(nm[2].trim()); trace.push({ line: ln, kind: "note" }); return; }
+      // v37: gün başlığı — "Pazartesi - Cuma", "Hafta sonu", "Pazartesi, Çarşamba" (altındaki supplementler yalnız o günlere); "Her gün" tümü
+      var tf = fold(t);
+      if (/^her gun\b/.test(tf) && !/\d/.test(t)) { dctx = []; ctx = null; trace.push({ line: ln, kind: "day", name: "Her gün" }); var rest0 = t.replace(/^\s*her\s+g[üu]n\s*[:\-–—]?\s*/i, ""); if (rest0) { var h0 = headerOf(rest0.replace(/:\s*$/, "")); if (h0) setHeader(h0, ln, rest0); } return; }
+      var dl0 = isDay(tf) ? dayList(t.replace(/:\s*$/, "")) : null;
+      if (dl0) {
+        var tail = dl0.tail.replace(/^[\s:–—\-]+/, "").replace(/:\s*$/, "").trim(), hdT = tail ? headerOf(tail) : null;
+        if (!tail || hdT) {
+          var nd = dl0.days.map(function (x) { return WD_ORDER.indexOf(x); });
+          if (lastDay && dctx.length) nd = dctx.concat(nd.filter(function (x) { return dctx.indexOf(x) < 0; }));   // art arda gün başlıkları birleşir
+          nd.sort(); dctx = nd.length === 7 ? [] : nd; ctx = null; lastDay = !hdT;
+          trace.push({ line: ln, kind: "day", name: dl0.days.join(", ") }); if (hdT) setHeader(hdT, ln, tail); return;
+        }
+      }
+      lastDay = false;
       var hd = headerOf(t.replace(/:\s*$/, ""));
       if (hd) { setHeader(hd, ln, t); return; }
       // "Sabah tok karna: Vitamin D3 2000 IU, Omega-3 2 kapsül" — başlık ve kalemler aynı satırda

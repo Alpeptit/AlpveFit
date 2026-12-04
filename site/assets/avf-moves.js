@@ -29,13 +29,13 @@
     squat: { a: P({ a1: 160, a2: -55, eq: "barbell" }), b: P({ s: -58, th: -158, t: -58, a1: 175, a2: -40, eq: "barbell" }), m: [["quads", "glutes"], ["hamstrings", "lowerBack", "abs"]], cue: "Göğüs dik, dizler ayak uçlarıyla aynı yönde; kalçayı geriye ve aşağı indir." },
     goblet: { a: P({ a1: 115, a2: -70, eq: "dumbbell" }), b: P({ s: -55, th: -160, t: -66, a1: 120, a2: -60, eq: "dumbbell" }), m: [["quads", "glutes"], ["abs", "hamstrings"]], cue: "Ağırlığı göğsünde tut; gövdeyi dik tutarak çömel." },
     legpress: { a: { root: "hip", hip: [92, 142], t: -150, l1: -62, l2: 8, a1: 90, a2: 0, eq: "sled", bench: { x: 46, y: 146, w: 56, h: 8, tilt: -30 } }, b: { root: "hip", hip: [92, 142], t: -150, l1: -34, l2: -34, a1: 90, a2: 0, eq: "sled", bench: { x: 46, y: 146, w: 56, h: 8, tilt: -30 } }, m: [["quads", "glutes"], ["hamstrings", "calves"]], cue: "Bel minderden kalkmadan it; dizleri tam kilitleme." },
-    hinge: { a: P({ eq: "barbell" }), b: P({ s: -82, th: -112, t: -12, a1: 88, a2: 90, eq: "barbell" }), m: [["hamstrings", "glutes", "lowerBack"], ["traps", "forearms", "quads"]], cue: "Sırt düz; hareketi kalçadan başlat, bar bacaklara yakın kalsın." },
+    hinge: { a: P({ eq: "barbell" }), b: P({ s: -78, th: -136, t: -22, a1: 88, a2: 90, eq: "barbell" }), m: [["hamstrings", "glutes", "lowerBack"], ["traps", "forearms", "quads"]], cue: "Sırt düz; hareketi kalçadan başlat, bar bacaklara yakın kalsın." },
     goodmorning: { a: P({ a1: 160, a2: -55, eq: "barbell" }), b: P({ s: -84, th: -112, t: -14, a1: 175, a2: -40, eq: "barbell" }), m: [["hamstrings", "lowerBack"], ["glutes"]], cue: "Dizler hafif bükük, sırt düz; kalçayı geriye it." },
     lunge: { a: P({ at: [126, 182], far: { l1: 108, l2: 112 }, eq: "dumbbell" }), b: P({ at: [126, 182], s: -62, th: -150, far: { l1: 100, l2: 165 }, eq: "dumbbell" }), m: [["quads", "glutes"], ["hamstrings", "adductors", "calves"]], cue: "Ön diz ayak bileği hizasında; arka diz yere yaklaşsın." },
     legext: { a: { root: "hip", hip: [84, 128], t: -96, l1: -4, l2: 96, a1: 95, a2: 20, seat: true, eq: "pad" }, b: { root: "hip", hip: [84, 128], t: -96, l1: -4, l2: -8, a1: 95, a2: 20, seat: true, eq: "pad" }, m: [["quads"], []], cue: "Bacağı kontrollü uzat, tepe noktada bir an sık." },
     legcurl: { a: { root: "hip", hip: [108, 122], t: -2, l1: 180, l2: 178, a1: 80, a2: 10, bench: { x: 40, y: 128, w: 128, h: 8 }, eq: "pad" }, b: { root: "hip", hip: [108, 122], t: -2, l1: 180, l2: -62, a1: 80, a2: 10, bench: { x: 40, y: 128, w: 128, h: 8 }, eq: "pad" }, m: [["hamstrings"], ["calves"]], cue: "Kalçayı minderden kaldırmadan topuğu kalçaya doğru çek." },
     calf: { a: P({ eq: "none" }), b: P({ at: [104, 172], foot: 30, eq: "none" }), m: [["calves"], []], cue: "Parmak ucunda yüksel, tepe noktada bekle, kontrollü in." },
-    hipthrust: { a: { root: "ankle", at: [150, 182], s: -96, th: 148, t: 196, a1: 120, a2: 40, bench: { x: 38, y: 132, w: 34, h: 50 }, eq: "barbell" }, b: { root: "ankle", at: [150, 182], s: -96, th: 182, t: 178, a1: 100, a2: 60, bench: { x: 38, y: 132, w: 34, h: 50 }, eq: "barbell" }, m: [["glutes"], ["hamstrings", "quads"]], cue: "Çeneyi göğse yakın tut; kalçayı sıkarak yukarı it." },
+    hipthrust: { a: { root: "ankle", at: [150, 182], s: -96, th: 148, t: 196, a1: 34, a2: 8, bench: { x: 38, y: 132, w: 34, h: 50 }, eq: "barbell" }, b: { root: "ankle", at: [150, 182], s: -96, th: 182, t: 178, a1: 14, a2: -6, bench: { x: 38, y: 132, w: 34, h: 50 }, eq: "barbell" }, m: [["glutes"], ["hamstrings", "quads"]], cue: "Çeneyi göğse yakın tut; kalçayı sıkarak yukarı it." },
     bridge: { a: { root: "ankle", at: [150, 182], s: -60, th: 160, t: 178, a1: 10, a2: 0, eq: "none", floor: true }, b: { root: "ankle", at: [150, 182], s: -60, th: 186, t: 166, a1: 10, a2: 0, eq: "none", floor: true }, m: [["glutes"], ["hamstrings"]], cue: "Topuklardan it, kalçayı sık; beli aşırı kavislendirme." },
     kick: { a: P({ far: { l1: 92, l2: 92 }, eq: "none" }), b: P({ far: { l1: 140, l2: 128 }, eq: "none" }), m: [["glutes"], ["hamstrings"]], cue: "Gövdeyi sabit tut; bacağı kalçayı sıkarak geriye götür." },
     bench: { a: { root: "hip", hip: [120, 120], t: 180, l1: 10, l2: 92, a1: 112, a2: -84, bench: BENCH, eq: "barbell" }, b: { root: "hip", hip: [120, 120], t: 180, l1: 10, l2: 92, a1: -88, a2: -88, bench: BENCH, eq: "barbell" }, m: [["chest"], ["frontDelt", "triceps"]], cue: "Kürek kemiklerini sıkıştır; barı göğüs hizasına kontrollü indir." },
@@ -51,12 +51,12 @@
     upright: { view: "front", a: { a1: 80, a2: 98, eq: "barbell" }, b: { a1: -12, a2: 120, eq: "barbell" }, m: [["sideDelt", "traps"], ["biceps"]], cue: "Dirsekleri yukarı ve dışa götür; barı vücuda yakın çek." },
     shrug: { view: "front", a: { a1: 88, a2: 90, eq: "dumbbell", sh: 0 }, b: { a1: 88, a2: 90, eq: "dumbbell", sh: -7 }, m: [["traps"], ["forearms"]], cue: "Omuzları kulaklara doğru kaldır, bir an bekle, kontrollü bırak." },
     frontraise: { a: P({ eq: "dumbbell" }), b: P({ a1: -6, a2: -6, eq: "dumbbell" }), m: [["frontDelt"], ["chest"]], cue: "Kolları omuz hizasına kadar öne kaldır; gövdeyi sallama." },
-    reardelt: { a: P({ s: -84, th: -112, t: -22, a1: 86, a2: 92, eq: "dumbbell" }), b: P({ s: -84, th: -112, t: -22, a1: 164, a2: 168, eq: "dumbbell" }), m: [["rearDelt"], ["traps"]], cue: "Öne eğil, kolları yana ve geriye aç; kürek kemiklerini sık." },
+    reardelt: { a: P({ s: -80, th: -130, t: -24, a1: 86, a2: 92, eq: "dumbbell" }), b: P({ s: -80, th: -130, t: -24, a1: 164, a2: 168, eq: "dumbbell" }), m: [["rearDelt"], ["traps"]], cue: "Öne eğil, kolları yana ve geriye aç; kürek kemiklerini sık." },
     facepull: { a: P({ a1: 0, a2: 0, eq: "cable", anchor: [196, 54] }), b: P({ a1: -168, a2: -50, eq: "cable", anchor: [196, 54] }), m: [["rearDelt"], ["traps"]], cue: "İpi yüz hizasına çek, dirsekleri yukarıda ve dışarıda tut." },
     pullup: { a: { root: "hip", hip: [100, 118], t: -90, l1: 100, l2: 150, ik: [104, 10], bend: -1, eq: "pullbar", barY: 10, nofloor: true }, b: { root: "hip", hip: [100, 88], t: -84, l1: 100, l2: 150, ik: [104, 10], bend: -1, eq: "pullbar", barY: 10, nofloor: true }, m: [["lats"], ["biceps", "rearDelt", "forearms"]], cue: "Göğsü bara doğru çek, dirsekleri aşağı ve geriye götür." },
     pulldown: { a: { root: "hip", hip: [92, 130], t: -96, l1: 0, l2: 92, a1: -84, a2: -84, seat: true, eq: "cable", anchor: [106, 4] }, b: { root: "hip", hip: [92, 130], t: -104, l1: 0, l2: 92, a1: 122, a2: -72, seat: true, eq: "cable", anchor: [106, 4] }, m: [["lats"], ["biceps", "rearDelt"]], cue: "Barı üst göğse çek; gövdeyi geriye savurma." },
     straightarm: { a: P({ s: -84, th: -96, t: -70, a1: -50, a2: -50, eq: "cable", anchor: [150, 10] }), b: P({ s: -84, th: -96, t: -70, a1: 96, a2: 96, eq: "cable", anchor: [150, 10] }), m: [["lats"], ["triceps", "abs"]], cue: "Kollar düz; barı kalçaya doğru yay çizerek indir." },
-    row: { a: P({ s: -82, th: -114, t: -22, a1: 88, a2: 90, eq: "barbell" }), b: P({ s: -82, th: -114, t: -22, a1: 168, a2: 74, eq: "barbell" }), m: [["lats", "rearDelt"], ["biceps", "traps", "lowerBack"]], cue: "Sırt düz, öne eğik; ağırlığı göbeğe doğru çek." },
+    row: { a: P({ s: -80, th: -132, t: -26, a1: 88, a2: 90, eq: "barbell" }), b: P({ s: -80, th: -132, t: -26, a1: 168, a2: 74, eq: "barbell" }), m: [["lats", "rearDelt"], ["biceps", "traps", "lowerBack"]], cue: "Sırt düz, öne eğik; ağırlığı göbeğe doğru çek." },
     seatedrow: { a: { root: "hip", hip: [70, 150], t: -86, l1: -12, l2: 8, a1: 2, a2: 2, eq: "cable", anchor: [196, 150] }, b: { root: "hip", hip: [70, 150], t: -96, l1: -12, l2: 8, a1: 168, a2: 14, eq: "cable", anchor: [196, 150] }, m: [["lats", "rearDelt"], ["biceps", "traps"]], cue: "Göğüs dik; tutacağı karına çek, kürek kemiklerini sık." },
     hyper: { a: { root: "hip", hip: [108, 104], t: 58, l1: 154, l2: 154, a1: 120, a2: 120, eq: "pad", bench: { x: 70, y: 110, w: 58, h: 8, tilt: 26 }, nofloor: false }, b: { root: "hip", hip: [108, 104], t: -16, l1: 154, l2: 154, a1: 170, a2: 170, eq: "pad", bench: { x: 70, y: 110, w: 58, h: 8, tilt: 26 } }, m: [["lowerBack", "glutes"], ["hamstrings"]], cue: "Gövdeyi kalçadan bükerek in; vücut düz çizgi olana kadar kalk." },
     curl: { a: P({ a1: 94, a2: 92, eq: "dumbbell" }), b: P({ a1: 96, a2: -68, eq: "dumbbell" }), m: [["biceps"], ["forearms"]], cue: "Dirsekleri gövdenin yanında sabit tut; sallanmadan bük." },
@@ -65,11 +65,11 @@
     pushdown: { a: P({ a1: 96, a2: -42, eq: "cable", anchor: [126, 8] }), b: P({ a1: 96, a2: 88, eq: "cable", anchor: [126, 8] }), m: [["triceps"], []], cue: "Dirsekleri gövdeye kilitle; yalnız önkolları aşağı it." },
     overhead: { a: P({ a1: -100, a2: 100, eq: "dumbbell" }), b: P({ a1: -100, a2: -96, eq: "dumbbell" }), m: [["triceps"], []], cue: "Dirsekler başın yanında sabit; ağırlığı yukarı it." },
     skull: { a: { root: "hip", hip: [120, 120], t: 180, l1: 10, l2: 92, a1: -102, a2: 168, bench: BENCH, eq: "barbell" }, b: { root: "hip", hip: [120, 120], t: 180, l1: 10, l2: 92, a1: -102, a2: -96, bench: BENCH, eq: "barbell" }, m: [["triceps"], []], cue: "Üst kol sabit; barı alnına doğru kontrollü indir, it." },
-    kickback: { a: P({ s: -84, th: -112, t: -20, a1: 168, a2: 92, eq: "dumbbell" }), b: P({ s: -84, th: -112, t: -20, a1: 168, a2: 170, eq: "dumbbell" }), m: [["triceps"], ["rearDelt"]], cue: "Üst kol gövdeye paralel; önkolu geriye uzat." },
+    kickback: { a: P({ s: -80, th: -130, t: -22, a1: 168, a2: 92, eq: "dumbbell" }), b: P({ s: -80, th: -130, t: -22, a1: 168, a2: 170, eq: "dumbbell" }), m: [["triceps"], ["rearDelt"]], cue: "Üst kol gövdeye paralel; önkolu geriye uzat." },
     crunch: { a: { root: "hip", hip: [124, 172], t: 180, l1: -60, l2: 60, a1: 34, a2: -40, eq: "none", floor: true, armRel: true }, b: { root: "hip", hip: [124, 172], t: 214, l1: -60, l2: 60, a1: 34, a2: -40, eq: "none", floor: true, armRel: true }, m: [["abs"], ["obliques"]], cue: "Beli yerden kaldırmadan omuzları kaldır; karnı sık." },
     legraise: { a: { root: "hip", hip: [100, 114], t: -90, l1: 92, l2: 92, ik: [102, 6], bend: -1, eq: "pullbar", barY: 6, nofloor: true }, b: { root: "hip", hip: [98, 114], t: -96, l1: 4, l2: 6, ik: [102, 6], bend: -1, eq: "pullbar", barY: 6, nofloor: true }, m: [["abs"], ["obliques"]], cue: "Sallanmadan bacakları yukarı kaldır; kontrollü indir." },
     lyingraise: { a: { root: "hip", hip: [110, 172], t: 180, l1: -4, l2: -2, a1: 4, a2: 4, eq: "none", floor: true }, b: { root: "hip", hip: [110, 172], t: 180, l1: -86, l2: -86, a1: 4, a2: 4, eq: "none", floor: true }, m: [["abs"], []], cue: "Bel yere yapışık; bacakları kontrollü kaldır ve indir." },
-    plank: { a: { root: "ankle", at: [36, 178], s: -11, th: -11, t: -11, ik: [170, 183], bend: -1, foot: -70, eq: "none", floor: true }, b: { root: "ankle", at: [36, 178], s: -13, th: -13, t: -13, ik: [170, 183], bend: -1, foot: -70, eq: "none", floor: true }, m: [["abs"], ["obliques", "frontDelt", "glutes"]], cue: "Baş, kalça ve topuk tek çizgide; karnı sık, nefesi tutma." },
+    plank: { a: { root: "ankle", at: [34, 178], s: -12.4, th: -12.4, t: -12.4, a1: 90, a2: 0, hand: 0, foot: -70, eq: "none", floor: true }, b: { root: "ankle", at: [34, 178], s: -13.2, th: -13.2, t: -13.2, a1: 92, a2: 2, hand: 0, foot: -70, eq: "none", floor: true }, m: [["abs"], ["obliques", "frontDelt", "glutes"]], cue: "Baş, kalça ve topuk tek çizgide; karnı sık, nefesi tutma." },
     rollout: { a: { root: "hip", hip: [96, 140], t: -48, l1: 92, l2: 180, a1: 74, a2: 80, eq: "wheel" }, b: { root: "hip", hip: [112, 152], t: -10, l1: 120, l2: 180, a1: -6, a2: -6, eq: "wheel" }, m: [["abs"], ["lats", "frontDelt"]], cue: "Karın sıkı; beli çökertmeden ileri uzan, geri gel." },
     twist: { a: { root: "hip", hip: [96, 166], t: -122, l1: -32, l2: 32, a1: 30, a2: 20, eq: "dumbbell", floor: true }, b: { root: "hip", hip: [96, 166], t: -116, l1: -32, l2: 32, a1: -12, a2: -20, eq: "dumbbell", floor: true }, m: [["obliques", "abs"], []], cue: "Gövdeyi geriye eğ; kontrollü şekilde iki yana dön." },
     climber: { a: { root: "ankle", at: [36, 178], s: -24, th: -24, t: -24, ik: [152, 183], bend: -1, foot: -70, eq: "none", floor: true, far: { l1: 156, l2: 156 } }, b: { root: "ankle", at: [36, 178], s: -24, th: -24, t: -24, ik: [152, 183], bend: -1, foot: -70, eq: "none", floor: true, far: { l1: 70, l2: 160 } }, m: [["abs"], ["quads", "frontDelt"]], cue: "Kalçayı sabit tut; dizleri sırayla göğse çek." },
@@ -127,79 +127,176 @@
     J.felbow = dir(fa1, L.ua, J.sh); J.fwrist = dir(fa2, L.fa, J.felbow);
     return J;
   }
-  function seg(g, a, b, w, cls) { g.appendChild(el("line", { x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1), "stroke-width": w, class: cls, "stroke-linecap": "round" })); }
-  function muscle(g, a, b, spec, cls) {
-    var t = spec[1], side = spec[2], ux = b[0] - a[0], uy = b[1] - a[1], ln = Math.hypot(ux, uy) || 1; ux /= ln; uy /= ln;
-    var nx = uy, ny = -ux;   // ön yüz normali (proksimal→distal yönünde)
-    var off = side * 4.2, cx = a[0] + (b[0] - a[0]) * t + nx * off, cy = a[1] + (b[1] - a[1]) * t + ny * off, ang = Math.atan2(uy, ux) / RAD;
-    g.appendChild(el("ellipse", { cx: cx.toFixed(1), cy: cy.toFixed(1), rx: spec[3] / 2 + 2, ry: spec[4] / 1.6, transform: "rotate(" + ang.toFixed(1) + " " + cx.toFixed(1) + " " + cy.toFixed(1) + ")", class: cls }));
+  // ---- v37: hacimli (3B görünümlü) çizim — gölgeli kapsül uzuvlar, uzak taraf derinlikte (kaydırılmış ve koyu), zemin gölgesi,
+  // derinlikli ekipman (sehpa, plaka, dambıl). Yalnız çalışan kaslar renklenir (birincil koyu turuncu, ikincil açık). Tümü yerel SVG.
+  var UID = 0, D = [5, -3.5];   // derinlik yönü (izleyiciden uzaklaşan taraf: sağ-yukarı)
+  var SK = { dark: "#a47a5b", base: "#d6b291", hi: "#f2dbc3" }, SKF = { dark: "#7f5c44", base: "#b28e70", hi: "#cfb093" };
+  var LIGHT = [-0.42, -0.91];
+  function f2(p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); }
+  function add(p, q, k) { k = k === undefined ? 1 : k; return [p[0] + q[0] * k, p[1] + q[1] * k]; }
+  function defs(svg) {
+    var id = "mv" + (++UID) + "-", d = el("defs", {});
+    function grad(tag, name, stops, at) { var g = el(tag, at); g.setAttribute("id", id + name); stops.forEach(function (s) { g.appendChild(el("stop", { offset: s[0], "stop-color": s[1], "stop-opacity": s[2] === undefined ? 1 : s[2] })); }); d.appendChild(g); }
+    var RG = { cx: "36%", cy: "32%", r: "72%" };
+    grad("radialGradient", "head", [[0, "#f7e5d2"], [0.55, "#d9b897"], [1, "#9c7357"]], RG);
+    grad("radialGradient", "mp", [[0, "#ff9a6b"], [0.55, "#e4572e"], [1, "#a2301a"]], RG);
+    grad("radialGradient", "ms", [[0, "#ffd9a8"], [0.55, "#f0a35e"], [1, "#b96d2e"]], RG);
+    grad("radialGradient", "plate", [[0, "#6b727c"], [0.6, "#30353c"], [1, "#16191d"]], RG);
+    grad("radialGradient", "shadow", [[0, "#000", 0.30], [0.6, "#000", 0.12], [1, "#000", 0]], { cx: "50%", cy: "50%", r: "50%" });
+    grad("linearGradient", "floor", [[0, "#8a8f96", 0.16], [1, "#8a8f96", 0]], { x1: 0, y1: 0, x2: 0, y2: 1 });
+    grad("linearGradient", "metal", [[0, "#b4bac2"], [0.45, "#6a7079"], [1, "#373c43"]], { x1: 0, y1: 0, x2: 0, y2: 1 });
+    grad("linearGradient", "padtop", [[0, "#7c838d"], [1, "#5d636c"]], { x1: 0, y1: 0, x2: 0, y2: 1 });
+    grad("linearGradient", "pad", [[0, "#4a5058"], [1, "#2a2e33"]], { x1: 0, y1: 0, x2: 0, y2: 1 });
+    grad("linearGradient", "torsoF", [[0, "#a47a5b"], [0.18, "#d6b291"], [0.42, "#f0d8bf"], [0.75, "#d6b291"], [1, "#9c7357"]], { x1: 0, y1: 0, x2: 1, y2: 0 });
+    svg.appendChild(d); return id;
   }
-  function drawSide(svg, p, pat) {
-    var J = joints(p), prim = pat.m[0], sec = pat.m[1];
-    function mc(k) { return prim.indexOf(k) >= 0 ? "mv-m p" : sec.indexOf(k) >= 0 ? "mv-m s" : "mv-m"; }
-    var g = el("g", {});
-    // zemin ve ekipman (arka)
-    if (!p.nofloor) g.appendChild(el("line", { x1: 8, y1: 184, x2: 192, y2: 184, class: "mv-floor" }));
-    if (p.bench) { var b = p.bench; g.appendChild(el("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 3, class: "mv-eq", transform: b.tilt ? "rotate(" + b.tilt + " " + (b.x + b.w / 2) + " " + (b.y + b.h / 2) + ")" : "" })); if (b.h < 20) g.appendChild(el("line", { x1: b.x + 10, y1: b.y + b.h, x2: b.x + 10, y2: 184, class: "mv-leg" })), g.appendChild(el("line", { x1: b.x + b.w - 10, y1: b.y + b.h, x2: b.x + b.w - 10, y2: 184, class: "mv-leg" })); }
-    if (p.seat) { g.appendChild(el("rect", { x: J.hip[0] - 20, y: J.hip[1] + 4, width: 34, height: 7, rx: 3, class: "mv-eq" })); g.appendChild(el("line", { x1: J.hip[0] - 3, y1: J.hip[1] + 11, x2: J.hip[0] - 3, y2: 184, class: "mv-leg" })); g.appendChild(el("rect", { x: J.hip[0] - 22, y: J.hip[1] - 52, width: 7, height: 56, rx: 3, class: "mv-eq" })); }
-    if (p.pad) g.appendChild(el("rect", { x: J.sh[0] + 4, y: J.sh[1] + 10, width: 28, height: 7, rx: 3, class: "mv-eq", transform: "rotate(45 " + (J.sh[0] + 18) + " " + (J.sh[1] + 13) + ")" }));
-    if (p.eq === "pullbar") g.appendChild(el("line", { x1: 40, y1: p.barY || 14, x2: 170, y2: p.barY || 14, class: "mv-bar" }));
-    if (p.eq === "bars") g.appendChild(el("line", { x1: 70, y1: p.barY || 126, x2: 150, y2: p.barY || 126, class: "mv-bar" })), g.appendChild(el("line", { x1: 140, y1: p.barY || 126, x2: 140, y2: 184, class: "mv-leg" }));
-    if (p.eq === "cable" && p.anchor) { g.appendChild(el("circle", { cx: p.anchor[0], cy: p.anchor[1], r: 4, class: "mv-eq" })); g.appendChild(el("line", { x1: p.anchor[0], y1: p.anchor[1], x2: J.wrist[0].toFixed(1), y2: J.wrist[1].toFixed(1), class: "mv-cable" })); }
-    if (p.eq === "bike") { g.appendChild(el("circle", { cx: J.hip[0] + 30, cy: 160, r: 9, class: "mv-eq" })); g.appendChild(el("line", { x1: J.hip[0], y1: J.hip[1] + 6, x2: J.hip[0] + 30, y2: 160, class: "mv-leg" })); }
-    // uzak taraf (soluk)
-    var far = el("g", { class: "mv-far" });
-    seg(far, J.hip, J.fknee, 11, "mv-b"); seg(far, J.fknee, J.fankle, 9, "mv-b"); seg(far, J.fankle, J.ftoe, 6, "mv-b");
-    seg(far, J.sh, J.felbow, 9, "mv-b"); seg(far, J.felbow, J.fwrist, 7.5, "mv-b");
-    g.appendChild(far);
-    // gövde, baş
-    seg(g, J.hip, J.neck, 21, "mv-b"); seg(g, J.neck, J.head, 7, "mv-b");
-    g.appendChild(el("circle", { cx: J.head[0].toFixed(1), cy: J.head[1].toFixed(1), r: L.head, class: "mv-h" }));
-    // gövde kasları
-    ["traps", "lats", "lowerBack", "chest", "abs", "obliques"].forEach(function (k) { muscle(g, J.neck, J.hip, MSIDE[k], mc(k)); });
-    // yakın bacak
-    seg(g, J.hip, J.knee, 13, "mv-b"); seg(g, J.knee, J.ankle, 10, "mv-b"); seg(g, J.ankle, J.toe, 6, "mv-b");
-    ["glutes", "hamstrings", "quads", "adductors"].forEach(function (k) { muscle(g, J.hip, J.knee, MSIDE[k], mc(k)); });
-    muscle(g, J.knee, J.ankle, MSIDE.calves, mc("calves"));
-    // yakın kol
-    seg(g, J.sh, J.elbow, 10, "mv-b"); seg(g, J.elbow, J.wrist, 8, "mv-b"); seg(g, J.wrist, J.handEnd, 6, "mv-b");
-    ["triceps", "biceps", "rearDelt", "frontDelt", "sideDelt"].forEach(function (k) { muscle(g, J.sh, J.elbow, MSIDE[k], mc(k)); });
-    muscle(g, J.elbow, J.wrist, MSIDE.forearms, mc("forearms"));
-    // ekipman (ön)
-    if (p.eq === "barbell") { g.appendChild(el("circle", { cx: J.wrist[0].toFixed(1), cy: J.wrist[1].toFixed(1), r: 12, class: "mv-plate" })); g.appendChild(el("circle", { cx: J.wrist[0].toFixed(1), cy: J.wrist[1].toFixed(1), r: 3, class: "mv-hub" })); }
-    if (p.eq === "dumbbell" || p.eq === "handle") { var w = J.handEnd; g.appendChild(el("rect", { x: (w[0] - 7).toFixed(1), y: (w[1] - 4).toFixed(1), width: 14, height: 8, rx: 2.5, class: "mv-db", transform: "rotate(" + (J.a2 + 90).toFixed(1) + " " + w[0].toFixed(1) + " " + w[1].toFixed(1) + ")" })); }
-    if (p.eq === "sled") g.appendChild(el("rect", { x: (J.ankle[0] - 3).toFixed(1), y: (J.ankle[1] - 18).toFixed(1), width: 7, height: 34, rx: 2, class: "mv-eq", transform: "rotate(-35 " + J.ankle[0].toFixed(1) + " " + J.ankle[1].toFixed(1) + ")" }));
-    if (p.eq === "pad") g.appendChild(el("circle", { cx: J.ankle[0].toFixed(1), cy: J.ankle[1].toFixed(1), r: 5, class: "mv-eq" }));
-    if (p.eq === "wheel") g.appendChild(el("circle", { cx: J.wrist[0].toFixed(1), cy: (J.wrist[1] + 4).toFixed(1), r: 8, class: "mv-plate" }));
-    svg.appendChild(g);
+  function capPath(a, b, r1, r2) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], ln = Math.hypot(dx, dy) || 0.001, nx = -dy / ln, ny = dx / ln;
+    var p1 = [a[0] + nx * r1, a[1] + ny * r1], p2 = [b[0] + nx * r2, b[1] + ny * r2], p3 = [b[0] - nx * r2, b[1] - ny * r2], p4 = [a[0] - nx * r1, a[1] - ny * r1];
+    return "M" + f2(p1) + "L" + f2(p2) + "A" + r2.toFixed(2) + " " + r2.toFixed(2) + " 0 0 0 " + f2(p3) + "L" + f2(p4) + "A" + r1.toFixed(2) + " " + r1.toFixed(2) + " 0 0 0 " + f2(p1) + "Z";
   }
-  function drawFront(svg, p, pat) {
-    var prim = pat.m[0], sec = pat.m[1];
-    function mc(k) { return prim.indexOf(k) >= 0 ? "mv-m p" : sec.indexOf(k) >= 0 ? "mv-m s" : "mv-m"; }
-    var g = el("g", {}), cx = 100, sh = p.sh || 0, neck = [cx, 58 + sh], hipY = 108;
-    g.appendChild(el("line", { x1: 8, y1: 184, x2: 192, y2: 184, class: "mv-floor" }));
-    // bacaklar
-    [-1, 1].forEach(function (s) { var hp = [cx + s * 9, hipY], kn = [cx + s * 11, hipY + 38], an = [cx + s * 12, hipY + 74]; seg(g, hp, kn, 13, "mv-b"); seg(g, kn, an, 10, "mv-b"); seg(g, an, [an[0] + s * 6, an[1] + 2], 6, "mv-b");
-      g.appendChild(el("ellipse", { cx: cx + s * 10, cy: hipY + 18, rx: 6, ry: 15, class: mc("quads") })); g.appendChild(el("ellipse", { cx: cx + s * 11.5, cy: hipY + 50, rx: 4.5, ry: 10, class: mc("calves") })); });
-    // gövde
-    g.appendChild(el("path", { d: "M" + (cx - 19) + " " + (62 + sh) + " L" + (cx + 19) + " " + (62 + sh) + " L" + (cx + 12) + " " + (hipY + 4) + " L" + (cx - 12) + " " + (hipY + 4) + " Z", class: "mv-torso" }));
-    g.appendChild(el("rect", { x: cx - 3.5, y: 44 + sh, width: 7, height: 16, rx: 3, class: "mv-b0" }));
-    g.appendChild(el("circle", { cx: cx, cy: 36 + sh, r: L.head, class: "mv-h" }));
-    g.appendChild(el("path", { d: "M" + (cx - 12) + " " + (58 + sh) + " Q" + cx + " " + (50 + sh) + " " + (cx + 12) + " " + (58 + sh), class: mc("traps"), "stroke-width": 6, fill: "none" }));
-    [-1, 1].forEach(function (s) { g.appendChild(el("ellipse", { cx: cx + s * 8.5, cy: 70 + sh, rx: 8, ry: 5.5, class: mc("chest") })); });
-    g.appendChild(el("rect", { x: cx - 7, y: 80 + sh * 0.3, width: 14, height: 22, rx: 5, class: mc("abs") }));
-    [-1, 1].forEach(function (s) { g.appendChild(el("ellipse", { cx: cx + s * 12, cy: 92, rx: 3.5, ry: 8, class: mc("obliques") })); });
-    // kollar (a1 / a2: sağ kol için açı; sol kol aynalanır)
-    [-1, 1].forEach(function (s) {
-      var shp = [cx + s * 20, 62 + sh], a1 = s > 0 ? p.a1 : 180 - p.a1, a2 = s > 0 ? p.a2 : 180 - p.a2, el1 = dir(a1, L.ua, shp), wr = dir(a2, L.fa, el1);
-      seg(g, shp, el1, 10, "mv-b"); seg(g, el1, wr, 8, "mv-b");
-      var ang = a1, mx = (shp[0] + el1[0]) / 2, my = (shp[1] + el1[1]) / 2;
-      g.appendChild(el("ellipse", { cx: mx.toFixed(1), cy: my.toFixed(1), rx: 9, ry: 4.2, class: mc("biceps"), transform: "rotate(" + ang.toFixed(1) + " " + mx.toFixed(1) + " " + my.toFixed(1) + ")" }));
-      g.appendChild(el("circle", { cx: shp[0], cy: shp[1], r: 7, class: mc("sideDelt") }));
-      if (p.eq === "dumbbell") g.appendChild(el("rect", { x: (wr[0] - 4).toFixed(1), y: (wr[1] - 7).toFixed(1), width: 8, height: 14, rx: 2.5, class: "mv-db" }));
-      if (p.eq === "barbell" && s > 0) { var wl = dir(180 - p.a2, L.fa, dir(180 - p.a1, L.ua, [cx - 20, 62 + sh])); g.appendChild(el("line", { x1: (wl[0] - 18).toFixed(1), y1: wl[1].toFixed(1), x2: (wr[0] + 18).toFixed(1), y2: wr[1].toFixed(1), class: "mv-bar" })); }
+  /** Uzuv zinciri: önce tüm koyu kenarlar, sonra ana ton, en son parlak şerit — eklem yerlerinde dikiş görünmez. */
+  function chain(g, pts, rs, C) {
+    var L3 = [[C.dark, 1, 0, 1], [C.base, 0.8, 0.2, 1], [C.hi, 0.3, 0.5, 0.75]];
+    L3.forEach(function (ly) {
+      for (var i = 0; i < pts.length - 1; i++) {
+        var a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], ln = Math.hypot(dx, dy) || 0.001, nx = -dy / ln, ny = dx / ln, dot = nx * LIGHT[0] + ny * LIGHT[1];
+        var o1 = rs[i] * ly[2] * dot, o2 = rs[i + 1] * ly[2] * dot;
+        g.appendChild(el("path", { d: capPath([a[0] + nx * o1, a[1] + ny * o1], [b[0] + nx * o2, b[1] + ny * o2], rs[i] * ly[1], rs[i + 1] * ly[1]), fill: ly[0], opacity: ly[3] }));
+      }
     });
-    svg.appendChild(g);
+  }
+  function blob(g, c, rx, ry, ang, fill, op) { g.appendChild(el("ellipse", { cx: c[0].toFixed(1), cy: c[1].toFixed(1), rx: rx, ry: ry, transform: "rotate(" + ang.toFixed(1) + " " + c[0].toFixed(1) + " " + c[1].toFixed(1) + ")", fill: fill, opacity: op === undefined ? 1 : op })); }
+  function muscle(g, a, b, spec, fill) {
+    var t = spec[1], side = spec[2], ux = b[0] - a[0], uy = b[1] - a[1], ln = Math.hypot(ux, uy) || 1; ux /= ln; uy /= ln;
+    var nx = uy, ny = -ux, off = side * 4, c = [a[0] + (b[0] - a[0]) * t + nx * off, a[1] + (b[1] - a[1]) * t + ny * off];
+    blob(g, c, spec[3] / 2 + 1.5, spec[4] / 1.7, Math.atan2(uy, ux) / RAD, fill, 0.95);
+  }
+  function head(g, c, dirUp, front, id) {
+    g.appendChild(el("circle", { cx: c[0].toFixed(1), cy: c[1].toFixed(1), r: L.head, fill: "url(#" + id + "head)" }));
+    // saç: başın arka-üst yarısı (yüzün baktığı yönü gösterir)
+    var bx = -front[0] * 0.75 + dirUp[0] * 0.65, by = -front[1] * 0.75 + dirUp[1] * 0.65, th = Math.atan2(by, bx), r = L.head + 0.3, s = 1.75;
+    var p1 = [c[0] + Math.cos(th - s) * r, c[1] + Math.sin(th - s) * r], p2 = [c[0] + Math.cos(th + s) * r, c[1] + Math.sin(th + s) * r];
+    g.appendChild(el("path", { d: "M" + f2(p1) + "A" + r + " " + r + " 0 0 1 " + f2(p2) + "Q" + f2([c[0] + Math.cos(th) * 2, c[1] + Math.sin(th) * 2]) + " " + f2(p1) + "Z", fill: "#3a2d26" }));
+  }
+  function floorAndShadow(g, p, J, id) {
+    if (p.nofloor) return;
+    g.appendChild(el("rect", { x: 0, y: 184, width: 200, height: 16, fill: "url(#" + id + "floor)" }));
+    g.appendChild(el("line", { x1: 6, y1: 184, x2: 194, y2: 184, class: "mv-floor" }));
+    if (!J) return;
+    var xs = [J.ankle[0], J.toe[0], J.hip[0], J.fankle[0], J.knee[0]]; if (p.floor) xs.push(J.head[0], J.neck[0], J.wrist[0]);
+    var lo = Math.min.apply(null, xs), hi = Math.max.apply(null, xs);
+    g.appendChild(el("ellipse", { cx: ((lo + hi) / 2 + 3).toFixed(1), cy: 185.5, rx: ((hi - lo) / 2 + 16).toFixed(1), ry: 5, fill: "url(#" + id + "shadow)" }));
+  }
+  /** Derinlikli sehpa / oturak: üst yüz, ön yüz, ayaklar (uzak ayaklar soluk). */
+  function box3(g, x, y, w, hh, tilt, id, legs) {
+    var gg = el("g", tilt ? { transform: "rotate(" + tilt + " " + (x + w / 2) + " " + (y + hh / 2) + ")" } : {}), dp = [D[0] * 1.6, D[1] * 1.6];
+    if (legs) [x + 10, x + w - 10].forEach(function (lx) { gg.appendChild(el("line", { x1: lx + dp[0], y1: y + hh + dp[1], x2: lx + dp[0], y2: 184 + dp[1] * 0.6, stroke: "#8d939b", "stroke-width": 2.6 })); });
+    gg.appendChild(el("path", { d: "M" + x + " " + y + "L" + (x + w) + " " + y + "L" + (x + w + dp[0]) + " " + (y + dp[1]) + "L" + (x + dp[0]) + " " + (y + dp[1]) + "Z", fill: "url(#" + id + "padtop)" }));
+    gg.appendChild(el("path", { d: "M" + (x + w) + " " + y + "L" + (x + w + dp[0]) + " " + (y + dp[1]) + "L" + (x + w + dp[0]) + " " + (y + hh + dp[1]) + "L" + (x + w) + " " + (y + hh) + "Z", fill: "#3b4047" }));
+    gg.appendChild(el("rect", { x: x, y: y, width: w, height: hh, rx: 2, fill: "url(#" + id + "pad)" }));
+    if (legs) [x + 10, x + w - 10].forEach(function (lx) { gg.appendChild(el("line", { x1: lx, y1: y + hh, x2: lx, y2: 184, stroke: "#5d636c", "stroke-width": 3.2, "stroke-linecap": "round" })); });
+    g.appendChild(gg);
+  }
+  function plate(g, c, id, far) {
+    var r = 13, rx = 6;
+    blob(g, [c[0] - 2.6, c[1]], rx, r, 0, far ? "#24282d" : "#1b1e22");
+    blob(g, c, rx, r, 0, "url(#" + id + "plate)", far ? 0.85 : 1);
+    blob(g, c, 1.8, 3.2, 0, "#a5abb3", far ? 0.6 : 1);
+  }
+  function dumbbell(g, w, ang, id, far) {
+    var u = [Math.cos(ang * RAD), Math.sin(ang * RAD)], a = add(w, u, -7), b = add(w, u, 7);
+    g.appendChild(el("line", { x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1), stroke: "#7a8089", "stroke-width": 2.4 }));
+    [a, b].forEach(function (c) { g.appendChild(el("rect", { x: (c[0] - 3.4).toFixed(1), y: (c[1] - 5).toFixed(1), width: 6.8, height: 10, rx: 1.8, fill: far ? "#30353b" : "url(#" + id + "metal)", transform: "rotate(" + ang.toFixed(1) + " " + c[0].toFixed(1) + " " + c[1].toFixed(1) + ")" })); });
+  }
+  function bar(g, a, b, w) { g.appendChild(el("line", { x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1), stroke: "#4b5058", "stroke-width": w || 3, "stroke-linecap": "round" })); }
+
+  var R = { thigh: [7.6, 5.4], shin: [5.2, 3.6], foot: [3, 2.2], ua: [5.3, 4.1], fa: [4.1, 3.1], hand: [3, 2.5] };
+  function drawSide(g, p, pat, id) {
+    var J = joints(p), prim = pat.m[0], sec = pat.m[1];
+    function mf(k) { return prim.indexOf(k) >= 0 ? "url(#" + id + "mp)" : sec.indexOf(k) >= 0 ? "url(#" + id + "ms)" : null; }
+    var FJ = {}; ["fknee", "fankle", "ftoe", "felbow", "fwrist"].forEach(function (k) { FJ[k] = add(J[k], D); }); FJ.hip = add(J.hip, D); FJ.sh = add(J.sh, D);
+    floorAndShadow(g, p, J, id);
+    // arka plan ekipmanı
+    if (p.bench) { var bn = p.bench; box3(g, bn.x, bn.y, bn.w, bn.h, bn.tilt, id, bn.h < 20); }
+    if (p.seat) { box3(g, J.hip[0] - 20, J.hip[1] + 4, 34, 7, 0, id, false); bar(g, [J.hip[0] - 3, J.hip[1] + 11], [J.hip[0] - 3, 184], 3.4); box3(g, J.hip[0] - 24, J.hip[1] - 52, 7, 56, 0, id, false); }
+    if (p.pad) box3(g, J.sh[0] + 4, J.sh[1] + 10, 28, 7, 45, id, false);
+    if (p.eq === "pullbar") { bar(g, [40 + D[0] * 2, (p.barY || 14) + D[1] * 2], [170 + D[0] * 2, (p.barY || 14) + D[1] * 2], 2.5); bar(g, [40, p.barY || 14], [170, p.barY || 14], 4); }
+    if (p.eq === "bars") { bar(g, [70 + D[0] * 2, (p.barY || 126) + D[1] * 2], [150 + D[0] * 2, (p.barY || 126) + D[1] * 2], 3); bar(g, [140 + D[0] * 2, (p.barY || 126) + D[1] * 2], [140 + D[0] * 2, 184 + D[1]], 2.5); }
+    if (p.eq === "cable" && p.anchor) { g.appendChild(el("circle", { cx: p.anchor[0], cy: p.anchor[1], r: 4.5, fill: "url(#" + id + "metal)" })); g.appendChild(el("line", { x1: p.anchor[0], y1: p.anchor[1], x2: J.wrist[0].toFixed(1), y2: J.wrist[1].toFixed(1), class: "mv-cable" })); }
+    if (p.eq === "bike") {   // sabit bisiklet: ayak, sele, ön volan, gidon; pedal kolu ayağı izler
+      var CR = [116, 166], FW = [152, 160]; bar(g, [66, 184], [176, 184], 4.5); bar(g, CR, [92, 184], 3.4); bar(g, FW, [164, 184], 3.4);
+      g.appendChild(el("circle", { cx: FW[0], cy: FW[1], r: 17, fill: "url(#" + id + "metal)", stroke: "#2f343a", "stroke-width": 2 })); g.appendChild(el("circle", { cx: FW[0], cy: FW[1], r: 3, fill: "#2f343a" }));
+      bar(g, [J.hip[0] + 1, J.hip[1] + 8], CR, 3.8); bar(g, CR, FW, 3.6); bar(g, [FW[0] - 4, FW[1] - 14], J.wrist, 3.4); bar(g, CR, add(J.fankle, D), 2.4);
+      box3(g, J.hip[0] - 12, J.hip[1] + 3, 22, 5, 0, id, false);
+    }
+    if (p.eq === "barbell") { var fw = add(J.wrist, D, 2.2); bar(g, fw, J.wrist, 3); plate(g, fw, id, true); }
+    if (p.eq === "dumbbell" || p.eq === "handle") dumbbell(g, add(J.fwrist, D), J.a2 + 90, id, true);
+    // uzak taraf uzuvları (derinlikte, koyu ton)
+    chain(g, [FJ.hip, FJ.fknee, FJ.fankle, FJ.ftoe], [R.thigh[0], R.thigh[1], R.shin[1], R.foot[1]], SKF);
+    chain(g, [FJ.sh, FJ.felbow, FJ.fwrist], [R.ua[0], R.ua[1], R.fa[1]], SKF);
+    // gövde (kalça ve göğüs hacmiyle), boyun, baş
+    var tu = [J.neck[0] - J.hip[0], J.neck[1] - J.hip[1]], tl = Math.hypot(tu[0], tu[1]) || 1; tu = [tu[0] / tl, tu[1] / tl];
+    var front = [-tu[1], tu[0]];   // gövdenin ön yüzü (ayakta: sağ)
+    var tang = Math.atan2(tu[1], tu[0]) / RAD;
+    blob(g, add(add(J.hip, tu, 4), front, -3.2), 9.5, 8.2, tang, SK.dark);
+    blob(g, add(add(J.hip, tu, tl * 0.74), front, 2.6), 9, 7.2, tang, SK.dark);
+    chain(g, [J.hip, add(J.hip, tu, tl * 0.55), J.neck], [9.4, 9.8, 11.2], SK);
+    chain(g, [add(J.neck, tu, -2), J.head], [3.8, 3.6], SK);
+    head(g, J.head, tu, front, id);
+    ["traps", "lats", "lowerBack", "chest", "abs", "obliques"].forEach(function (k) { var f = mf(k); if (f) muscle(g, J.neck, J.hip, MSIDE[k], f); });
+    // yakın bacak
+    chain(g, [J.hip, J.knee, J.ankle, J.toe], [R.thigh[0], R.thigh[1], R.shin[1], R.foot[1]], SK);
+    ["glutes", "hamstrings", "quads", "adductors"].forEach(function (k) { var f = mf(k); if (f) muscle(g, J.hip, J.knee, MSIDE[k], f); });
+    if (mf("calves")) muscle(g, J.knee, J.ankle, MSIDE.calves, mf("calves"));
+    // yakın kol
+    chain(g, [J.sh, J.elbow, J.wrist, J.handEnd], [R.ua[0], R.ua[1], R.fa[1], R.hand[1]], SK);
+    ["triceps", "biceps", "rearDelt", "frontDelt", "sideDelt"].forEach(function (k) { var f = mf(k); if (f) muscle(g, J.sh, J.elbow, MSIDE[k], f); });
+    if (mf("forearms")) muscle(g, J.elbow, J.wrist, MSIDE.forearms, mf("forearms"));
+    // ön plan ekipmanı
+    if (p.eq === "barbell") plate(g, J.wrist, id, false);
+    if (p.eq === "dumbbell" || p.eq === "handle") dumbbell(g, J.handEnd, J.a2 + 90, id, false);
+    if (p.eq === "sled") { var sg = el("g", { transform: "rotate(-35 " + J.ankle[0].toFixed(1) + " " + J.ankle[1].toFixed(1) + ")" }); box3(sg, J.ankle[0] - 3, J.ankle[1] - 18, 7, 34, 0, id, false); g.appendChild(sg); }
+    if (p.eq === "bike") { bar(g, [116, 166], J.ankle, 2.8); g.appendChild(el("circle", { cx: 116, cy: 166, r: 4, fill: "#2f343a" })); }
+    if (p.eq === "pad") g.appendChild(el("circle", { cx: J.ankle[0].toFixed(1), cy: J.ankle[1].toFixed(1), r: 5.2, fill: "url(#" + id + "pad)" }));
+    if (p.eq === "wheel") { var wc = [J.wrist[0], J.wrist[1] + 4]; blob(g, add(wc, D, 1.2), 4.5, 8.5, 0, "#24282d"); blob(g, wc, 4.5, 8.5, 0, "url(#" + id + "plate)"); }
+  }
+  function drawFront(g, p, pat, id) {
+    var prim = pat.m[0], sec = pat.m[1];
+    function mf(k) { return prim.indexOf(k) >= 0 ? "url(#" + id + "mp)" : sec.indexOf(k) >= 0 ? "url(#" + id + "ms)" : null; }
+    var cx = 100, sh = p.sh || 0, hipY = 108;
+    floorAndShadow(g, p, null, id);
+    g.appendChild(el("ellipse", { cx: cx, cy: 185.5, rx: 34, ry: 5, fill: "url(#" + id + "shadow)" }));
+    // bacaklar
+    [-1, 1].forEach(function (s) { var hp = [cx + s * 9, hipY], kn = [cx + s * 11, hipY + 38], an = [cx + s * 12, hipY + 74]; chain(g, [hp, kn, an, [an[0] + s * 6, an[1] + 2]], [7.6, 5.6, 3.8, 2.2], s < 0 ? SKF : SK);
+      var q = mf("quads"); if (q) blob(g, [cx + s * 10, hipY + 18], 5.6, 14, s * -3, q, 0.95); var c = mf("calves"); if (c) blob(g, [cx + s * 11.5, hipY + 50], 4, 9.5, 0, c, 0.95); });
+    // kollar (a1 / a2: sağ kol için açı; sol kol aynalanır) — gövdenin arkasında kalan kısım için önce çizilir
+    var arms = [-1, 1].map(function (s) { var shp = [cx + s * 20, 62 + sh], a1 = s > 0 ? p.a1 : 180 - p.a1, a2 = s > 0 ? p.a2 : 180 - p.a2, e1 = dir(a1, L.ua, shp), wr = dir(a2, L.fa, e1); return { s: s, shp: shp, e1: e1, wr: wr, a1: a1 }; });
+    // gövde
+    var tp = "M" + (cx - 20) + " " + (60 + sh) + "Q" + cx + " " + (54 + sh) + " " + (cx + 20) + " " + (60 + sh) + "L" + (cx + 13) + " " + (hipY + 6) + "Q" + cx + " " + (hipY + 10) + " " + (cx - 13) + " " + (hipY + 6) + "Z";
+    g.appendChild(el("path", { d: tp, fill: "url(#" + id + "torsoF)" }));
+    chain(g, [[cx, 50 + sh], [cx, 60 + sh]], [3.8, 4.2], SK);
+    head(g, [cx, 36 + sh], [0, -1], [0, 0.0001], id);
+    g.appendChild(el("circle", { cx: cx, cy: 36 + sh, r: L.head, fill: "url(#" + id + "head)" }));
+    g.appendChild(el("path", { d: "M" + (cx - 10) + " " + (32 + sh) + "Q" + cx + " " + (20 + sh) + " " + (cx + 10) + " " + (32 + sh) + "Q" + cx + " " + (27 + sh) + " " + (cx - 10) + " " + (32 + sh) + "Z", fill: "#3a2d26" }));
+    // anatomik hatlar (silik)
+    g.appendChild(el("path", { d: "M" + (cx - 15) + " " + (76 + sh) + "Q" + cx + " " + (82 + sh) + " " + (cx + 15) + " " + (76 + sh) + "M" + cx + " " + (66 + sh) + "L" + cx + " " + (hipY + 2), stroke: SK.dark, "stroke-width": 1, fill: "none", opacity: 0.45 }));
+    var t = mf("traps"); if (t) g.appendChild(el("path", { d: "M" + (cx - 13) + " " + (59 + sh) + "Q" + cx + " " + (49 + sh) + " " + (cx + 13) + " " + (59 + sh), stroke: t, "stroke-width": 6, fill: "none", "stroke-linecap": "round" }));
+    var ch = mf("chest"); if (ch) [-1, 1].forEach(function (s) { blob(g, [cx + s * 8.5, 70 + sh], 8, 5.6, 0, ch, 0.95); });
+    var ab = mf("abs"); if (ab) g.appendChild(el("rect", { x: cx - 7, y: 80 + sh * 0.3, width: 14, height: 22, rx: 5, fill: ab, opacity: 0.95 }));
+    var ob = mf("obliques"); if (ob) [-1, 1].forEach(function (s) { blob(g, [cx + s * 12, 92], 3.5, 8, 0, ob, 0.95); });
+    arms.forEach(function (A) {
+      chain(g, [A.shp, A.e1, A.wr], [5.4, 4.2, 3.1], A.s < 0 ? SKF : SK);
+      var bi = mf("biceps"); if (bi) blob(g, [(A.shp[0] + A.e1[0]) / 2, (A.shp[1] + A.e1[1]) / 2], 8.5, 3.8, A.a1, bi, 0.95);
+      var dl = mf("sideDelt") || mf("frontDelt"); g.appendChild(el("circle", { cx: A.shp[0], cy: A.shp[1], r: 6.6, fill: dl || (A.s < 0 ? SKF.base : SK.base) }));
+      if (p.eq === "dumbbell") { var w = A.wr; g.appendChild(el("rect", { x: (w[0] - 4.2).toFixed(1), y: (w[1] - 7.5).toFixed(1), width: 8.4, height: 15, rx: 2.4, fill: "url(#" + id + "metal)" })); }
+    });
+    if (p.eq === "barbell") { var wl = arms[0].wr, wr = arms[1].wr; bar(g, [wl[0] - 22, wl[1]], [wr[0] + 22, wr[1]], 3.4); [[wl[0] - 22, wl[1]], [wr[0] + 22, wr[1]]].forEach(function (c) { blob(g, c, 3.4, 12, 0, "url(#" + id + "plate)"); }); }
+  }
+  function render(svg, p, pat) {
+    if (!svg._mvid) { svg._mvid = defs(svg); svg._lay = el("g", {}); svg.appendChild(svg._lay); }
+    var lay = svg._lay; while (lay.firstChild) lay.removeChild(lay.firstChild);
+    if (pat.view === "front") drawFront(lay, p, pat, svg._mvid); else drawSide(lay, p, pat, svg._mvid);
   }
   var RM = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   // v36: hareket "set" hâlinde oynar — 2 tekrar, her tekrar simetrik tempoda (iniş = kalkış süresi, uçlarda kısa duraklama),
@@ -216,7 +313,7 @@
   function animated(pk, size, o) {
     o = o || {};
     var pat = PAT[pk] || PAT.squat, svg = el("svg", { viewBox: "0 0 200 200", width: size, height: size, role: "img", class: "mv-svg" }), raf = 0, t0 = 0, vis = true, dead = false, off = 0, paused = RM && !o.force, pausedAt = 0, lastRep = -1;
-    function draw(p) { while (svg.firstChild) svg.removeChild(svg.firstChild); if (pat.view === "front") drawFront(svg, p, pat); else drawSide(svg, p, pat); }
+    function draw(p) { render(svg, p, pat); }
     function frame(ts) {
       if (dead) return;
       if (!svg.isConnected) { dead = true; return; }
@@ -235,7 +332,7 @@
     }
     return { el: svg, stop: function () { dead = true; cancelAnimationFrame(raf); },
       pause: function () { if (paused) return; paused = true; cancelAnimationFrame(raf); off = t0 ? performance.now() - t0 : 0; t0 = 0; },
-      play: function () { if (!paused || dead) return; paused = false; t0 = 0; raf = requestAnimationFrame(frame); },
+      play: function () { if (!paused || dead) return; paused = false; t0 = 0; lastRep = -2; raf = requestAnimationFrame(frame); },
       playing: function () { return !paused; } };
   }
   function legend(pat) {
@@ -266,7 +363,7 @@
   };
   AVF.movePattern = patternOf;
   /** Durağan poz (yazdırma / önizleme): which = "a" | "b". */
-  AVF.moveStatic = function (pk, which, size) { var pat = PAT[pk] || PAT.squat, svg = el("svg", { viewBox: "0 0 200 200", width: size || 120, height: size || 120, class: "mv-svg" }); if (pat.view === "front") drawFront(svg, pat[which || "b"], pat); else drawSide(svg, pat[which || "b"], pat); return svg; };
+  AVF.moveStatic = function (pk, which, size) { var pat = PAT[pk] || PAT.squat, svg = el("svg", { viewBox: "0 0 200 200", width: size || 120, height: size || 120, class: "mv-svg" }); var pose = typeof which === "number" ? mix(pat.a, pat.b, which) : which === "mid" ? mix(pat.a, pat.b, 0.5) : pat[which || "b"]; render(svg, pose, pat); return svg; };
   AVF.movePatterns = function () { return Object.keys(PAT); };
   AVF.moveMuscles = function (name, group) { var p = PAT[patternOf(name, group)]; return p ? p.m : [[], []]; };
   /** Büyük görünüm (pencere): figür, kas açıklaması ve kısa teknik notu. */

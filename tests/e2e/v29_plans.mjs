@@ -116,9 +116,13 @@ if (SHOT) await q.locator(".mv-dlg").screenshot({ path: SHOT + "/v29-izle.png" }
 await q.keyboard.press("Escape"); await q.waitForTimeout(200);
 await q.locator('.pl-form button[type="submit"]').click(); await q.waitForTimeout(700);
 const terr = await q.locator(".pl-errs").innerText().catch(() => "");
-chk("antrenman: boş günler ve geçersiz tekrar kayda engel", /Perşembe: en az bir hareket/.test(terr) && /tekrar 3–20/.test(terr), terr);
+chk("antrenman: boş günler ve geçersiz tekrar kayda engel", /Perşembe: en az 3 hareket ekleyin \(şu an 0\)/.test(terr) && /Pazartesi: en az 3 hareket ekleyin \(şu an 1\)/.test(terr) && /tekrar 3–20/.test(terr), terr);
 await q.locator('.pl-dcount select').selectOption("1"); await q.waitForTimeout(300);
-await q.locator('.pl-card[data-day="0"] .pl-row input[aria-label="Tekrar"]').fill("8-12");
+await q.locator('.pl-card[data-day="0"] .pl-row input[aria-label="Tekrar"]').first().fill("8-12");
+// v37: günde en az 3 hareket
+await q.locator('.pl-card[data-day="0"] .pk-btn').click(); await q.locator('.pl-card[data-day="0"] .pk-i:has-text("Dumbbell Fly")').first().click(); await q.waitForTimeout(250);
+await q.locator('.pl-card[data-day="0"] .pk-i:has-text("Incline Dumbbell Press")').first().click(); await q.waitForTimeout(250);
+await q.keyboard.press("Escape"); await q.waitForTimeout(150);
 chk("antrenman: gün sayısı değişince üyenin beyanından farklı olduğu belirtilir", /Üye 4 gün belirtti/.test(await q.locator(".pl-dcount").innerText()), null);
 await q.locator('.pl-form button[type="submit"]').click(); await q.waitForTimeout(1300);
 const td = JSON.parse(sql(`SELECT data::text FROM plans WHERE member_id='${M.id}' AND kind='training' ORDER BY created_at DESC LIMIT 1`) || "null");

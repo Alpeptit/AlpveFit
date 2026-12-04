@@ -106,7 +106,7 @@ await u.goto(BASE + "/panel/farmakoloji"); await u.waitForTimeout(1600);
 const ph = await u.locator(".ph-item").first().innerText();
 const pl = ph.toLocaleLowerCase("tr-TR");   // başlıklar büyük harfle yazılır (CSS)
 chk("farmakoloji: Her uygulamada / Ne sıklıkla / Haftalık toplam / Kullanım süresi etiketleri", /her uygulamada\n1 mg/.test(pl) && /ne sıklıkla\nhaftada 1 kez/.test(pl) && /haftalık toplam\n1 mg/.test(pl) && /kullanım süresi\n12 hafta/.test(pl), ph);
-chk("farmakoloji: tek cümlelik açıklama ve toplam uygulama sayısı", /Her uygulamada 1 mg, haftada 1 kez kullanılır; haftada toplam 1 mg eder\. Kullanım süresi 12 haftadır\./.test(ph) && /toplam 12 uygulama/.test(ph), ph);
+chk("farmakoloji: tek cümlelik açıklama ve toplam uygulama sayısı", /Her uygulamada 1 mg, haftada 1 kez kullanılır; haftada toplam 1 mg \(günlük ortalama 0,143 mg\) eder\. Kullanım süresi 12 haftadır\./.test(ph) && /toplam 12 uygulama/.test(ph), ph);
 chk("haftalık toplam kutusu belirgin (koyu zemin)", await u.locator(".ph-t.hl").first().evaluate((e) => { const m = getComputedStyle(e).backgroundColor.match(/\d+/g).map(Number); return m[0] < 60 && m[1] < 60; }), null);
 if (SHOT) await u.locator(".ph-item").first().screenshot({ path: SHOT + "/v36-farma.png" });
 
