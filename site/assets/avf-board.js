@@ -501,7 +501,7 @@
         h("div", { class: "fo-tags" }, S.tags.filter(function (g) { return g.n > 0; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 14).map(tagChip))) : null,
       h("section", { class: "card fo-rul" }, h("h3", null, AVF.icon("shield"), h("span", { text: "Kısaca kurallar" })), S.rules ? ruleList(S.rules.slice(1, 5), (S.ruleIcons || []).slice(1, 5), "mini") : h("ul", { class: "fo-rlist mini" }),
         h("button", { class: "fo-lnk", type: "button", onclick: showRules }, "Tüm kurallar")));
-    var guestBar = S.guest ? h("div", { class: "fo-cbar fo-gbar", role: "note" }, AVF.icon("eye"), h("span", { text: S.guestWhy === "verify" ? "Şu an yalnız ekip rehberlerini görüyorsun. Üye konularını görmek için e-posta adresini onayla." : "Şu an yalnız ekip rehberlerini görüyorsun. Üye konularını görmek, soru sormak ve yazmak için üye ol." }),
+    var guestBar = S.guest ? h("div", { class: "fo-cbar fo-gbar", role: "note" }, AVF.icon("eye"), h("span", { text: S.guestWhy === "verify" ? "Şu an yalnız AlpveFit rehberlerini görüyorsun. Üye konularını görmek için e-posta adresini onayla." : "Şu an yalnız AlpveFit rehberlerini görüyorsun. Üye konularını görmek, soru sormak ve yazmak için üye ol." }),
       S.guestWhy === "verify" ? null : h("button", { class: "btn sm", type: "button", onclick: function () { joinNow("register"); } }, "Üye ol")) : null;
     var consentBar = me && !me.consent ? h("div", { class: "fo-cbar", role: "note" }, AVF.icon("shield"), h("span", { text: "Forumu okuyabilirsin. Konu açmak ve yazmak için sağlık verisi açık rızası gerekir." }), h("button", { class: "btn sm", type: "button", onclick: function () { consentDialog(function () { consentBar.remove(); }); } }, "İncele ve onayla")) : null;
     AVF.mount(VIEW, band, h("div", { class: "wrap fo-wrap", "data-norv": "" }, guestBar, consentBar, h("div", { class: "fo-grid" }, h("div", { class: "fo-main" }, mainKids), side)));
@@ -514,14 +514,14 @@
     return h("section", { class: "card fo-join" }, h("span", { class: "tile" }, AVF.icon(verify ? "mail" : "users")),
       h("h3", { text: verify ? "E-posta adresini onayla" : "Topluluğa katıl" }),
       h("p", { text: verify ? "Üye konularını okumak ve yazmak için e-posta adresinin onaylanması gerekiyor. Onay kodunu Hesabım sayfasından yeniden isteyebilirsin."
-        : "Ekip rehberlerini herkes okuyabilir. Üyelerin konularını görmek, soru sormak, beğenmek ve yazmak için ücretsiz üye ol ve e-posta adresini onayla." }),
+        : "AlpveFit rehberlerini herkes okuyabilir. Üyelerin konularını görmek, soru sormak, beğenmek ve yazmak için ücretsiz üye ol ve e-posta adresini onayla." }),
       verify ? lk("/panel", [AVF.icon("user", "bico"), h("span", { text: "Hesabıma git" })], { class: "btn" })
         : h("div", { class: "row" }, h("button", { class: "btn", type: "button", onclick: function () { joinNow("register"); } }, "Üye ol"), h("button", { class: "btn ghost", type: "button", onclick: function () { joinNow("login"); } }, "Giriş yap")));
   }
   function membersOnly() {
     title("Üyelere özel");
-    shell({ h1: "Üyelere özel", crumbs: [["Üyelere özel"]], noNew: true }, AVF.state("lock", "Bu bölüm üyelere özel", S.guestWhy === "verify" ? "E-posta adresini onayladıktan sonra burayı görebilirsin." : "Üye konularını görmek ve yazmak için üye ol ve e-posta adresini onayla. Ekip rehberleri herkese açık.",
-      h("div", { class: "row", style: "justify-content:center;margin-top:8px" }, S.guestWhy === "verify" ? lk("/panel", "Hesabıma git", { class: "btn" }) : h("button", { class: "btn", type: "button", onclick: function () { joinNow("register"); } }, "Üye ol"), lk("/forum", "Ekip rehberlerine dön", { class: "btn ghost" }))));
+    shell({ h1: "Üyelere özel", crumbs: [["Üyelere özel"]], noNew: true }, AVF.state("lock", "Bu bölüm üyelere özel", S.guestWhy === "verify" ? "E-posta adresini onayladıktan sonra burayı görebilirsin." : "Üye konularını görmek ve yazmak için üye ol ve e-posta adresini onayla. AlpveFit rehberleri herkese açık.",
+      h("div", { class: "row", style: "justify-content:center;margin-top:8px" }, S.guestWhy === "verify" ? lk("/panel", "Hesabıma git", { class: "btn" }) : h("button", { class: "btn", type: "button", onclick: function () { joinNow("register"); } }, "Üye ol"), lk("/forum", "AlpveFit rehberlerine dön", { class: "btn ghost" }))));
   }
   function showRules() {
     dialog({ icon: "shield", title: "Forum kuralları", body: ruleList(S.rules || [], S.ruleIcons), confirm: "Anladım", cancel: "Kapat" });
@@ -544,12 +544,12 @@
     return h("li", { class: "fo-t" + (t.unread ? " unread" : "") + (t.pinned ? " pinned" : "") + (t.icon ? " has-ic" : "") },
       t.icon ? catTile({ icon: t.icon, color: t.category && t.category.color }, "sm") : avatar(t.author, "sm"),
       h("div", { class: "fo-tm" },
-        h("div", { class: "fo-tt" }, t.unread ? h("i", { class: "fo-dot", title: "Okunmamış" }) : null, lk(href, t.title, { class: "fo-tl", "data-notr": "" }), t.official ? chip("star", "Ekip içeriği", "off") : null, badges),
+        h("div", { class: "fo-tt" }, t.unread ? h("i", { class: "fo-dot", title: "Okunmamış" }) : null, lk(href, t.title, { class: "fo-tl", "data-notr": "" }), t.official ? chip("star", "AlpveFit içeriği", "off") : null, badges),
         t.excerpt ? h("p", { class: "fo-ex", "data-notr": "", text: t.excerpt.replace(/\s+/g, " ").replace(/\*\*|~~|`|==/g, "") }) : null,
         h("div", { class: "fo-meta" }, showCat ? lk("/forum/k/" + t.category.slug, [catTile(t.category, "xs"), h("span", { text: t.category.name })], { class: "fo-cat" }) : null,
           t.author ? uname(t.author) : h("span", { class: "fo-un del", text: "silinmiş üye" }), t.author ? lvl(t.author.level) : null, timeEl(t.createdAt)),
         t.tags && t.tags.length ? h("div", { class: "fo-tags sm" }, t.tags.slice(0, 4).map(tagChip)) : null),
-      h("div", { class: "fo-ts" }, h("span", { title: "Yanıt" }, AVF.icon("chat"), h("b", { text: num(t.replies) })), h("span", { title: "Görüntülenme" }, AVF.icon("eye"), h("b", { text: num(t.views) })), t.infinite ? h("span", { class: "fo-inf", title: "Ekip konusu: sınırsız beğeni" }, AVF.icon("like"), h("b", { text: "∞" })) : t.likes ? h("span", { title: "Beğeni" }, AVF.icon("like"), h("b", { text: num(t.likes) })) : null),
+      h("div", { class: "fo-ts" }, h("span", { title: "Yanıt" }, AVF.icon("chat"), h("b", { text: num(t.replies) })), h("span", { title: "Görüntülenme" }, AVF.icon("eye"), h("b", { text: num(t.views) })), t.infinite ? h("span", { class: "fo-inf", title: "AlpveFit konusu: sınırsız beğeni" }, AVF.icon("like"), h("b", { text: "∞" })) : t.likes ? h("span", { title: "Beğeni" }, AVF.icon("like"), h("b", { text: num(t.likes) })) : null),
       h("div", { class: "fo-tlst" }, h("small", { text: t.replies ? "Son yanıt" : "Açıldı" }), lk("/forum/konu/" + t.id + "?page=last", [t.lastUser ? h("span", { "data-notr": "", text: "@" + t.lastUser }) : null, timeEl(t.lastAt)], { class: "fo-last" })));
   }
   function topicList(rows, showCat, empty) {
@@ -574,7 +574,7 @@
           h("div", { class: "fo-cl" }, c.last ? [lk("/forum/konu/" + c.last.id + "?page=last", c.last.title, { class: "fo-cll", "data-notr": "" }), h("small", null, c.last.user ? h("span", { "data-notr": "", text: "@" + c.last.user + " · " }) : null, timeEl(c.last.at))]
             : h("small", { class: "hint", text: "Henüz konu yok" })));
       })),
-      S.guest ? h("section", { class: "fo-sec" }, h("div", { class: "fo-sh" }, h("h2", { class: "fo-gh" }, AVF.icon("star"), h("span", { text: "Ekip rehberleri" }))), listBox) :
+      S.guest ? h("section", { class: "fo-sec" }, h("div", { class: "fo-sh" }, h("h2", { class: "fo-gh" }, AVF.icon("star"), h("span", { text: "AlpveFit rehberleri" }))), listBox) :
       h("section", { class: "fo-sec" }, h("div", { class: "fo-sh" }, h("div", { class: "fo-tabs2", role: "tablist" }, tabs.map(function (x) {
         return h("button", { type: "button", role: "tab", class: x[0] === cur ? "on" : "", "aria-selected": String(x[0] === cur), onclick: function () { history.replaceState(history.state, "", "/forum" + (x[0] ? "?l=" + x[0] : "")); home(); } }, x[1]);
       })), h("button", { class: "fo-lnk", type: "button", onclick: function () { api("POST", "/read-all", {}).then(function () { AVF.toast("Tüm konular okundu olarak işaretlendi."); load(); }); } }, AVF.icon("checks"), h("span", { text: "Tümünü okundu say" }))), listBox)]);
@@ -609,7 +609,7 @@
       var subTabs = fam && fam.kids.length ? h("nav", { class: "fo-subt", "aria-label": "Alt başlıklar" }, lk("/forum/k/" + fam.p.slug, [AVF.icon("layers"), h("span", { text: "Tümü" })], { "aria-current": c.slug === fam.p.slug ? "page" : null }),
         fam.kids.map(function (k) { return lk("/forum/k/" + k.slug, [AVF.icon(k.icon), h("span", { text: k.name })], { "aria-current": c.slug === k.slug ? "page" : null }); })) : null;
       AVF.mount(top, subTabs, c && c.notice ? h("p", { class: "note warn fo-notice" }, AVF.icon("alert", "bico"), h("span", { text: c.notice })) : null,
-        c && c.kind === "announce" && !(S.me && S.me.mod) ? h("p", { class: "note fo-notice" }, AVF.icon("info", "bico"), h("span", { text: "Bu bölümde yalnız AlpveFit ekibi konu açar; duyurular okunmak içindir." })) : null,
+        c && c.kind === "announce" && !(S.me && S.me.mod) ? h("p", { class: "note fo-notice" }, AVF.icon("info", "bico"), h("span", { text: "Bu bölümde yalnız AlpveFit konu açar; duyurular okunmak içindir." })) : null,
         h("div", { class: "fo-tbar" }, flt, h("div", { class: "fo-tbr" }, h("span", { class: "hint", text: num(r.total) + " konu" }), srt)));
       if (!r.canTopic) { var nb = VIEW.querySelector(".fo-new"); if (nb && c) nb.remove(); }
       AVF.mount(listBox, topicList(r.topics, !o.cat || (c && c.children && c.children.length), o.empty), pager(r.page, r.pages, function (p) { return qsOf(p, sort, filter); }));
@@ -762,10 +762,10 @@
       if (p.hidden && !r.me.mod) return AVF.mount(acts, null);
       if (S.guest) return AVF.mount(acts, h("div", { class: "fo-rx" }, h("button", { type: "button", class: "fo-ab rx" + (p.infinite ? " inf" : ""), title: "Beğenmek için üye ol", onclick: function () { joinNow("register"); } }, AVF.icon("like"), h("b", { text: p.infinite ? "∞" : num(p.likes) }))),
         h("div", { class: "fo-ax" }, h("button", { type: "button", class: "fo-ab ic", title: "Bağlantıyı kopyala", "aria-label": "Bağlantıyı kopyala", onclick: function () { copy(location.origin + "/forum/konu/" + t.id + "?m=" + p.id); } }, AVF.icon("link"))));
-      var like = h("button", { type: "button", class: "fo-ab rx" + (p.myReaction === 1 ? " on" : ""), "aria-pressed": String(p.myReaction === 1), title: p.infinite ? "Ekip konusu: sınırsız beğeni" : p.own ? "Kendi mesajın" : "Beğen", disabled: p.own || p.hidden ? "" : null }, AVF.icon("like"), h("b", { text: p.infinite ? "∞" : num(p.likes) }));
+      var like = h("button", { type: "button", class: "fo-ab rx" + (p.myReaction === 1 ? " on" : ""), "aria-pressed": String(p.myReaction === 1), title: p.infinite ? "AlpveFit konusu: sınırsız beğeni" : p.own ? "Kendi mesajın" : "Beğen", disabled: p.own || p.hidden ? "" : null }, AVF.icon("like"), h("b", { text: p.infinite ? "∞" : num(p.likes) }));
       if (p.infinite) like.classList.add("inf");
       var noDis = p.infinite || p.staff;   // ekip paylaşımlarında beğenmeme kapalı
-      var dis = h("button", { type: "button", class: "fo-ab rx neg" + (p.myReaction === -1 ? " on" : ""), "aria-pressed": String(p.myReaction === -1), title: noDis ? "Ekip paylaşımlarında beğenmeme kapalı" : p.own ? "Kendi mesajın" : "Beğenme", disabled: p.own || p.hidden || noDis ? "" : null }, AVF.icon("dislike"), noDis ? null : h("b", { text: num(p.dislikes) }));
+      var dis = h("button", { type: "button", class: "fo-ab rx neg" + (p.myReaction === -1 ? " on" : ""), "aria-pressed": String(p.myReaction === -1), title: noDis ? "AlpveFit paylaşımlarında beğenmeme kapalı" : p.own ? "Kendi mesajın" : "Beğenme", disabled: p.own || p.hidden || noDis ? "" : null }, AVF.icon("dislike"), noDis ? null : h("b", { text: num(p.dislikes) }));
       function react(v) { var nv = p.myReaction === v ? 0 : v; api("POST", "/posts/" + p.id + "/react", { value: nv }).then(function (x) { p.likes = x.likes; p.dislikes = x.dislikes; p.myReaction = x.myReaction; paintActs(); }, function (e) { AVF.toast(AVF.errText(e), "err"); }); }
       like.onclick = function () { react(1); }; dis.onclick = function () { react(-1); };
       var quote = r.canReply && !p.hidden ? h("button", { type: "button", class: "fo-ab", onclick: function () {
@@ -841,7 +841,7 @@
     var sel = h("div", { class: "fo-rr" }, (S.reasons || []).map(function (x, i) { return h("label", { class: "fo-po" }, h("input", { type: "radio", name: "rr", value: x[0], checked: i === 0 ? "" : null }), h("span", { text: x[1] })); }));
     var nt = h("textarea", { class: "inp", rows: "2", maxlength: "300", placeholder: "Ek açıklama (isteğe bağlı)", "aria-label": "Açıklama" });
     dialog({ icon: "flag", title: "Mesajı şikâyet et", text: "Şikâyetin moderatörlere iletilir; kim olduğun mesajın yazarına gösterilmez.", body: h("div", { class: "fo-dfrm" }, sel, nt), confirm: "Şikâyet et",
-      onConfirm: function () { var v = sel.querySelector("input:checked"); return api("POST", "/posts/" + p.id + "/report", { reason: v ? v.value : "", note: nt.value }).then(function (x) { AVF.toast(x.already ? "Bu mesajı zaten şikâyet ettiniz." : "Şikâyetin alındı, teşekkürler! Ekibimiz bakacak."); }); } });
+      onConfirm: function () { var v = sel.querySelector("input:checked"); return api("POST", "/posts/" + p.id + "/report", { reason: v ? v.value : "", note: nt.value }).then(function (x) { AVF.toast(x.already ? "Bu mesajı zaten şikâyet ettiniz." : "Şikâyetin alındı, teşekkürler! En kısa sürede incelenecek."); }); } });
   }
   function modPost(p, action, ctx) {
     if (action === "restore") return api("POST", "/posts/" + p.id + "/mod", { action: "restore" }).then(function () { AVF.toast("Mesaj geri getirildi."); ctx.reload(); }, function (e) { AVF.toast(AVF.errText(e), "err"); });
@@ -1001,7 +1001,7 @@
       } });
     // yönetici: ekip konuları her zaman sabit ve yoruma kapalı açılır.
     var adminBox = !S.me.admin ? null : h("div", { class: "fo-adm" },
-      h("p", { class: "hint" }, AVF.icon("lock", "bico"), h("span", { text: "Ekip konuları sabitlenir; yorum, beğenmeme ve şikâyet kapalıdır." })));
+      h("p", { class: "hint" }, AVF.icon("lock", "bico"), h("span", { text: "AlpveFit konuları sabitlenir; yorum, beğenmeme ve şikâyet kapalıdır." })));
     function insertTemplate(text) {
       var ta = comp.querySelector("textarea"); if (!ta) return;
       ta.value = (ta.value.trim() ? ta.value.trim() + "\n\n" : "") + text; ta.dispatchEvent(new Event("input", { bubbles: true })); ta.focus();

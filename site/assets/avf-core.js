@@ -274,7 +274,7 @@
       if (o && opts.group) opts.group.forEach(function (w) { if (w !== wrap && w.classList.contains("open")) accSet(w, false); });
       accSet(wrap, o);
     } }, AVF.h("span", { class: "tile" + (opts.teal ? " teal" : "") }, AVF.icon(opts.icon || "list")),
-      AVF.h("span", { class: "t" }, AVF.h("b", { text: opts.title }), opts.sub ? AVF.h("small", { text: opts.sub }) : null), AVF.icon("chev", "chev"));
+      AVF.h("span", { class: "t" }, AVF.h("b", { text: opts.title, "data-notr": opts.titleData ? "" : null }), opts.sub ? AVF.h("small", { text: opts.sub, "data-notr": opts.subData ? "" : null }) : null), AVF.icon("chev", "chev"));
     wrap.appendChild(btn); wrap.appendChild(outer);
     if (opts.group) opts.group.push(wrap);
     if (opts.content) AVF.mount(panel, opts.content);
@@ -353,7 +353,7 @@
   /** Yatay kaydırmalı sekme şeridi: seçili sekme şeridin tam ortasına yumuşakça gelir. Şerit her geçişte yeniden çizildiği için
    *  önceki kaydırma konumu anahtarla hatırlanır (sıfırdan zıplamaz). */
   /** Profil fotoğrafı çerçevesi: avatar öğesini seçilen çerçeveyle sarar (çerçeve yoksa öğeyi olduğu gibi döndürür). size: xs | sm | md | lg | xl */
-AVF.FRAME_NAMES = { kum: "Kum", gumus: "Gümüş Halka", komur: "Kömür", pump: "Turuncu Pump", okyanus: "Okyanus", orman: "Orman", demir: "Demir", bronz: "Bronz", ates: "Ateş", neon: "Neon", sahne: "Sahne Işığı", altin: "Altın", efsane: "Efsane", aura: "Gökkuşağı Aura", tanri: "Ayna Tanrısı", mod: "Moderatör Kalkanı", admin: "AlpveFit", ekip: "AlpveFit Ekibi" };
+AVF.FRAME_NAMES = { kum: "Kum", gumus: "Gümüş Halka", komur: "Kömür", pump: "Turuncu Pump", okyanus: "Okyanus", orman: "Orman", demir: "Demir", bronz: "Bronz", ates: "Ateş", neon: "Neon", sahne: "Sahne Işığı", altin: "Altın", efsane: "Efsane", aura: "Gökkuşağı Aura", tanri: "Ayna Tanrısı", mod: "Moderatör Kalkanı", admin: "AlpveFit", ekip: "AlpveFit Rehber" };
 // Hareket yoğunluğu (1–9): seviye arttıkça dönüş hızlanır, parıltı büyür; 7 ve üstünde ışık kıvılcımı dolaşır.
 AVF.FRAME_TIER = { kum: 1, gumus: 2, komur: 2, pump: 3, okyanus: 3, orman: 4, demir: 4, bronz: 5, ates: 5, neon: 6, sahne: 6, altin: 7, efsane: 7, aura: 8, tanri: 8, mod: 7, admin: 9, ekip: 9 };
 AVF.framed = function (el, frame, size) {
@@ -690,7 +690,7 @@ AVF.stripCenter = function (nav, key, sel) {
       [a, b].forEach(function (x) { x.addEventListener("change", function () { paint(); fire(); }); });
       return { key: d[0], name: nm, short: AVF.dayName(d, true), cb: cb, a: a, b: b, el: r, sync: sync };
     });
-    var noteIn = h("textarea", { class: "inp", rows: "3", maxlength: "300", placeholder: "Örn. İki hafta gece, iki hafta gündüz vardiyası; hafta sonları değişken…" });
+    var noteIn = h("textarea", { class: "inp", rows: "3", maxlength: "300", "aria-label": AVF.t("Çalışma düzeni notu"), placeholder: "Örn. İki hafta gece, iki hafta gündüz vardiyası; hafta sonları değişken…" });
     var noteCnt = h("span", { class: "cnt", text: "0/300" });
     noteIn.addEventListener("input", function () { noteCnt.textContent = noteIn.value.length + "/300"; fire(); });
     // Çalışma günleri: kan grubu seçicisi gibi açılır liste (çoklu seçim); kapalıyken seçilen günler özetlenir.

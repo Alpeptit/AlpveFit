@@ -2,7 +2,7 @@
 // kesim ve bulk yönetimi, yarışma hazırlığının riskleri. Sabit ve yoruma kapalı ekip yazıları.
 export const REHBERLER = [
   {
-    key: "rehber-uyku-toparlanma", icon: "moon", rev: 1, category: "antrenman", locked: true, tags: ["uyku", "toparlanma", "kas-kazanimi", "arastirma"],
+    key: "rehber-uyku-toparlanma", icon: "moon", rev: 2, category: "antrenman", locked: true, tags: ["uyku", "toparlanma", "kas-kazanimi", "arastirma"],
     gifs: ["sleeping cat", "alarm clock snooze"],
     title: "Uyku ve Toparlanma — Kas salonda yıkılır, yatakta yapılır",
     body: `## Antrenman uyarandır, gelişim toparlanmada olur
@@ -41,10 +41,10 @@ Amerikan Uyku Tıbbı Akademisi, yetişkinlerin düzenli olarak gecede **en az 7
 "Uyuyunca kas yapılıyorsa ben neden hâlâ zayıfım?" — Çünkü önce salona gitmek gerekiyor. Sıralama önemli. 😴💪
 [/kutu]
 
-— **AlpveFit Ekibi**`,
+— **AlpveFit**`,
   },
   {
-    key: "rehber-agri-sakatlik", icon: "shield", rev: 1, category: "antrenman", locked: true, tags: ["toparlanma", "teknik", "saglik"],
+    key: "rehber-agri-sakatlik", icon: "shield", rev: 2, category: "antrenman", locked: true, tags: ["toparlanma", "teknik", "saglik"],
     gifs: ["ouch pain funny", "stretching warm up"],
     title: "Ağrı mı, Sakatlık mı? Ne zaman dinlenmeli, ne zaman hekime gitmeli",
     body: `## Her ağrı aynı değildir
@@ -88,10 +88,10 @@ Hafif bir zorlanmada tamamen hareketsiz kalmak yerine, ağrı yapmayan hareketle
 "Ağrı yoksa kazanç yok" sözü yarı doğru. Kas ağrısı normal; diz ağrısı ise salondan değil, hekimden yanıt bekler. 🦵🩺
 [/kutu]
 
-— **AlpveFit Ekibi**`,
+— **AlpveFit**`,
   },
   {
-    key: "rehber-kadin-sporcu", icon: "female", rev: 1, category: "antrenman", locked: true, tags: ["kadin", "saglik", "program", "mineral"],
+    key: "rehber-kadin-sporcu", icon: "female", rev: 2, category: "antrenman", locked: true, tags: ["kadin", "saglik", "program", "mineral"],
     gifs: ["woman lifting weights", "strong woman"],
     title: "Kadın Sporcu Rehberi — Adet döngüsü, demir, hamilelik ve ağırlık antrenmanı",
     body: `## Ağırlık kaldırmak kadını "iri" yapmaz, güçlü yapar
@@ -128,10 +128,10 @@ Kanada kılavuzu, **sağlık açısından engeli olmayan** hamilelerin haftada e
 Squat'ta erkek arkadaşını geçtiğin gün, salonun resmî olmayan bayramıdır. Kutla! 🏋️‍♀️🎉
 [/kutu]
 
-— **AlpveFit Ekibi**`,
+— **AlpveFit**`,
   },
   {
-    key: "rehber-alkol-sigara", icon: "alert", rev: 1, category: "beslenme", locked: true, tags: ["saglik", "toparlanma", "kas-kazanimi", "arastirma"],
+    key: "rehber-alkol-sigara", icon: "alert", rev: 2, category: "beslenme", locked: true, tags: ["saglik", "toparlanma", "kas-kazanimi", "arastirma"],
     gifs: ["beer cheers", "no smoking"],
     title: "Alkol, Sigara ve Performans — Bir kadeh neye mal olur?",
     body: `## Alkol: kalorisi var, faydası yok
@@ -173,10 +173,10 @@ Bırakmak için yalnız değilsin: **ALO 171 Sigara Bırakma Danışma Hattı**'
 Cumartesi gecesi 6 bira = yaklaşık 1.300 kcal = 1 haftalık kalori açığının büyük kısmı. Bira göbeği adını boşuna almamış. 🍺😅
 [/kutu]
 
-— **AlpveFit Ekibi**`,
+— **AlpveFit**`,
   },
   {
-    key: "rehber-yeni-baslayan-12-hafta", icon: "steps", rev: 1, category: "antrenman", locked: true, tags: ["baslangic", "program", "teknik", "guc"],
+    key: "rehber-yeni-baslayan-12-hafta", icon: "steps", rev: 2, category: "antrenman", locked: true, tags: ["baslangic", "program", "teknik", "guc"],
     gifs: ["first day gym", "baby steps"],
     title: "Yeni Başlayanlar İçin 12 Hafta — Sıfırdan adım adım ilk program",
     body: `## Hoş geldin! İlk 12 hafta temeli atar
@@ -227,10 +227,10 @@ Bir harekette tüm setlerde aralığın **üst sınırına** ulaştığında (ö
 İlk hafta: "Bu ağırlık çok hafif." İkinci gün: merdivenleri yan yan inmek. Hoş geldin, artık resmen salon üyesisin. 🪜😄
 [/kutu]
 
-— **AlpveFit Ekibi**`,
+— **AlpveFit**`,
   },
   {
-    key: "rehber-kardiyo", icon: "heart", rev: 1, category: "antrenman", locked: true, tags: ["kardiyo", "yag-yakimi", "saglik", "arastirma"],
+    key: "rehber-kardiyo", icon: "heart", rev: 2, category: "antrenman", locked: true, tags: ["kardiyo", "yag-yakimi", "saglik", "arastirma"],
     gifs: ["treadmill running funny", "walking city"],
     title: "Kardiyo Rehberi — LISS mi, HIIT mi, adım mı? Kası korurken yağ yakmak",
     body: `## Kardiyo yağ yakmanın "şartı" değil, güçlü bir yardımcısı
@@ -267,10 +267,10 @@ Kalp hastalığın, yüksek tansiyonun ya da göğüs ağrısı, çarpıntı, ba
 Koşu bandında 30 dakikada yakılan ~300 kcal, 1,5 dilim pizzayla geri gelir. Kardiyo güzel; ama tabak hâlâ patron. 🍕🏃
 [/kutu]
 
-— **AlpveFit Ekibi**`,
+— **AlpveFit**`,
   },
   {
-    key: "rehber-kesim-bulk", icon: "target", rev: 1, category: "beslenme", locked: true, tags: ["yag-yakimi", "kas-kazanimi", "kalori", "makro"],
+    key: "rehber-kesim-bulk", icon: "target", rev: 2, category: "beslenme", locked: true, tags: ["yag-yakimi", "kas-kazanimi", "kalori", "makro"],
     gifs: ["plateau stuck", "scale weighing"],
     title: "Kesim ve Bulk Yönetimi — Hız, plato, diyet arası ve refeed",
     body: `## İki dönem, tek hedef: daha fazla kas, daha az yağ
@@ -313,10 +313,10 @@ Yemekle ilişkin sana sıkıntı veriyorsa (sürekli suçluluk, kontrol kaybı h
 "Kirli bulk" sözlükte şöyle geçer: 12 haftada 4 kilo kas hedefi, 9 kilo yağla birlikte teslim edilir. 🍔📦
 [/kutu]
 
-— **AlpveFit Ekibi**`,
+— **AlpveFit**`,
   },
   {
-    key: "rehber-yarisma-riskleri", icon: "flag", rev: 1, category: "antrenman", locked: true, tags: ["yarisma", "saglik", "yag-yakimi", "arastirma"],
+    key: "rehber-yarisma-riskleri", icon: "flag", rev: 2, category: "antrenman", locked: true, tags: ["yarisma", "saglik", "yag-yakimi", "arastirma"],
     gifs: ["bodybuilding stage pose", "water bottle drinking"],
     title: "Yarışma Hazırlığının Riskleri — Sahneye sağlıklı çıkmak, sağlıklı inmek",
     body: `## Sahne bir gün, sağlık bir ömür
@@ -353,6 +353,6 @@ Sahne öncesi ya da sırasında **çarpıntı, bayılma, şiddetli kramp, kafa k
 Sahnede 10 saniyelik poz için 16 haftalık tavuk-brokoli. Sonrasında ilk baklava, hayatının en güzel 10 saniyesi olacak; ama bir tepsi değil, bir dilim. 🍰🏆
 [/kutu]
 
-— **AlpveFit Ekibi**`,
+— **AlpveFit**`,
   },
 ];

@@ -1,4 +1,4 @@
-// Antrenman sistemleri rehberleri (Antrenman): sabit ve yoruma kapalı ekip yazıları.
+// Antrenman sistemleri rehberleri (Antrenman): sabit ve yoruma kapalı AlpveFit yazıları.
 export const ANTRENMAN = [
   {
     key: "gelisim-antrenman-sistemleri", icon: "calendar", rev: 2, category: "antrenman", locked: true, tags: ["program", "hipertrofi", "guc", "baslangic", "arastirma"],

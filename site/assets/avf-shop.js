@@ -79,7 +79,7 @@
     function paint() {
       // liste fiyatı sabit; indirimli tutar öne çıkar, liste fiyatı üstü çizili gösterilir
       AVF.mount(price, sel.listPrice && sel.listPrice > sel.price ? h("s", { class: "was", text: moneyC(sel.listPrice, cat && cat.currency) }) : null, h("b", {}, moneyC(sel.price, cat && cat.currency)));
-      AVF.mount(listP, weeksText(sel.weeks) + " · tek ödeme", sel.listPrice > sel.price ? h("span", { class: "save", text: moneyC(sel.listPrice - sel.price, cat && cat.currency) + " kazancın var" }) : null);
+      AVF.mount(listP, weeksText(sel.weeks) + " · tek ödeme", sel.listPrice > sel.price ? h("span", { class: "save", "data-notr": "", text: AVF.lang === "en" ? "You save " + moneyC(sel.listPrice - sel.price, cat && cat.currency) : moneyC(sel.listPrice - sel.price, cat && cat.currency) + " kazancın var" }) : null);
       Array.prototype.forEach.call(opts.children, function (b, i) { b.setAttribute("aria-checked", p.options[i] === sel ? "true" : "false"); });
     }
     p.options.forEach(function (o) { opts.appendChild(h("button", { type: "button", role: "radio", onclick: function () { sel = o; paint(); } }, weeksText(o.weeks))); });
@@ -290,7 +290,7 @@
       f.goal = AVF.choice({ label: "Hedefiniz", value: P.goal || "", clearable: true, onChange: changed, items: GOALS.map(function (g) { return { value: g[0], label: g[0], icon: g[1], sub: AVF.GOAL_TERM[g[0]] }; }) });   // v34: Cutting / Bulking
       f.steps = AVF.iconSelect({ label: "Günlük ortalama adım sayısı", icon: "steps", placeholder: "Adım aralığınızı seçin", value: P.steps_range || "", onChange: changed, items: STEPS.map(function (x, i) { return { value: x[0], label: x[1] + " adım", icon: "steps", level: i / (STEPS.length - 1) }; }) });
       f.occupation = AVF.input("text", { value: P.occupation || "", maxlength: "80", autocomplete: "organization-title", placeholder: "Mesleğiniz" });
-      f.notes = h("textarea", { class: "inp", id: "pf-notes", maxlength: "1000", rows: "4", placeholder: "Kronik hastalık, yaralanma, kullandığınız ilaçlar gibi koçunuzun bilmesi gereken bilgiler" }, P.health_notes || "");
+      f.notes = h("textarea", { class: "inp", id: "pf-notes", maxlength: "1000", rows: "4", "aria-label": AVF.t("Sağlık ve sakatlık notları"), placeholder: "Kronik hastalık, yaralanma, kullandığınız ilaçlar gibi koçunuzun bilmesi gereken bilgiler" }, P.health_notes || "");
       var cnt = h("span", { class: "cnt", text: "0/1000" });
       function count() { cnt.textContent = f.notes.value.length + "/1000"; }
       f.occupation.addEventListener("input", changed); f.notes.addEventListener("input", function () { count(); changed(); });

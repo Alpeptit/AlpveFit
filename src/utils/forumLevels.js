@@ -34,7 +34,7 @@ export function levelProgress(score, n) {
 export const HIDE_ONLINE_LEVEL = 3;   // çevrimiçi durumunu gizleme: Pump Avcısı ve üstü
 export function forumLevel(p, role) {
   // marka hesapları (yönetici ve resmî hesap): forumda AlpveFit logosu ve marka imzasıyla görünür
-  if (p && p.is_official) return { n: 11, name: "AlpveFit Ekibi", assigned: true, official: true, brand: true };
+  if (p && p.is_official) return { n: 11, name: "AlpveFit Rehber", assigned: true, official: true, brand: true };
   if (role === "admin") return { n: 10, name: "AlpveFit", assigned: true, brand: true };
   if (p && p.forum_role === "moderator") return { n: 9, name: "Moderatör", assigned: true };
   const score = forumScore(p);

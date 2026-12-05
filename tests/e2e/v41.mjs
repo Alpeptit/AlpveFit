@@ -12,7 +12,9 @@ sql(`UPDATE users SET role='admin' WHERE id='${A.id}'`); await enableTotp(A);
 sql(`UPDATE users SET role='coach', plan_kinds='{training}' WHERE id='${C.id}'`); await enableTotp(C);
 for (const u of [M, Q, X]) for (const k of ["nutrition", "training", "supplement"]) sql(`INSERT INTO member_access (member_id, kind, granted_at) VALUES ('${u.id}', '${k}', now() - interval '40 days') ON CONFLICT DO NOTHING`);
 sql(`INSERT INTO coach_clients (coach_id, member_id, delivery) VALUES ('${C.id}', '${M.id}', 'online'), ('${C.id}', '${Q.id}', 'online')`);
-const day = (k) => new Date(Date.now() + k * 864e5).toISOString().slice(0, 10);
+// tarihler İstanbul gününe göre (sunucu "bugün"ü İstanbul saatiyle hesaplar; UTC ile gece 21.00–24.00 arası bir gün kayardı)
+const trToday = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
+const day = (k) => new Date(Date.parse(trToday + "T12:00:00Z") + k * 864e5).toISOString().slice(0, 10);
 const W = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
 const todayW = W[(new Date(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }) + "T12:00:00Z").getUTCDay() + 6) % 7];
 const otherW = todayW === "Pazartesi" ? "Salı" : "Pazartesi";

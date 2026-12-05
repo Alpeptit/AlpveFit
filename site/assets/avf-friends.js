@@ -167,7 +167,7 @@
         var note = AVF.input("text", { maxlength: "300", placeholder: AVF.t("Açıklama (isteğe bağlı)") });
         var ov = h("div", { class: "modal-o", role: "dialog", "aria-modal": "true" }), eb = h("div");
         function close() { if (ov.parentNode) ov.parentNode.removeChild(ov); }
-        AVF.mount(ov, h("div", { class: "card modal" }, h("h3", null, AVF.icon("flag", "bico"), h("span", { text: "Mesajı şikâyet et" })), h("p", { class: "hint", text: "Şikâyetiniz yalnız yetkili ekip tarafından incelenir; karşı tarafa bildirilmez." }), sel, note, eb,
+        AVF.mount(ov, h("div", { class: "card modal" }, h("h3", null, AVF.icon("flag", "bico"), h("span", { text: "Mesajı şikâyet et" })), h("p", { class: "hint", text: "Şikâyetiniz yalnız yönetici tarafından incelenir; karşı tarafa bildirilmez." }), sel, note, eb,
           h("div", { class: "row" }, h("button", { class: "btn", type: "button", onclick: function () {
             if (!sel.value) return AVF.mount(eb, h("p", { class: "note err", text: AVF.t("Şikâyet nedeni seçin.") }));
             AVF.api("POST", "/messages/m/" + m.id + "/report", { reason: sel.value, note: note.value }).then(function () { close(); AVF.toast(AVF.t("Şikâyetiniz alındı. Teşekkür ederiz.")); }, function (er) { AVF.mount(eb, h("p", { class: "note err", text: AVF.errText(er) })); });

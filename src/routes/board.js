@@ -19,6 +19,7 @@ import { stripImageMetadata } from "../utils/imageClean.js";
 import { giphyEnabled, giphyDownload } from "../utils/giphy.js";
 import { raw, sendAttachment } from "./uploads.js";
 import { emit } from "../utils/live.js";
+import { isIsoDate } from "../utils/date.js";
 import {
   clean, contentError, quotedPostIds, mentions, pollIn, REPORT_REASONS, RULES, RULE_ICONS,
   IMAGES_PER_POST, IMAGE_MAX, IMAGE_PX, PENDING_MAX, PAGE_POSTS, PAGE_TOPICS, TAGS_PER_TOPIC,
@@ -159,7 +160,7 @@ async function isCrown(uid) {
 }
 // Kural (bugün ve gelecekte): ekip konuları yoruma kapalıdır, yalnız ekip ekleme yapabilir; üye konuları her zaman yoruma açıktır.
 function canPostIn(req, t, c) {
-  if (t && t.crown) return req.fm.admin || req.fm.official ? { ok: true } : { ok: false, why: "Bu ekip konusu yorumlara kapalıdır." };
+  if (t && t.crown) return req.fm.admin || req.fm.official ? { ok: true } : { ok: false, why: "Bu AlpveFit konusu yorumlara kapalıdır." };
   // Duyurular: yalnız yönetici ve moderatörler konu açar ve yazar; üyeler yalnız okur (yorum, yanıt, başlık yok).
   if (c && c.kind === "announce") return req.fm.mod || req.fm.admin ? { ok: true } : { ok: false, why: "Duyurular yalnız okunur; bu bölümde yalnız yönetim ve moderatörler yazabilir." };
   if (req.fm.mod) return { ok: true };
@@ -263,7 +264,7 @@ boardRouter.get("/board/public/t/:id", async (req, res) => {
     topic: { id: t.id, title: t.title, icon: t.icon || null, kind: t.kind, pinned: t.is_pinned, locked: true, hidden: false, acceptedPostId: null, replies: t.reply_count, views: t.view_count,
       createdAt: t.created_at, lastAt: t.last_post_at, own: false, crown: true },
     category: catOut(cat), poll: null, page: 1, pages: 1, total: rows.length, firstUnread: null, watching: false,
-    canReply: false, replyBlocked: "Ekip konuları yorumlara kapalıdır. Üye konularını okumak ve yazmak için üye ol ve e-posta adresini onayla.", canAccept: false,
+    canReply: false, replyBlocked: "AlpveFit konuları yorumlara kapalıdır. Üye konularını okumak ve yazmak için üye ol ve e-posta adresini onayla.", canAccept: false,
     posts: rows.map((p) => ({ id: p.id, first: p.is_first, createdAt: p.created_at, editedAt: p.edited_at, editedByMod: false, hidden: false, hiddenBy: null, hiddenReason: null,
       body: p.body, images: imgs.filter((i) => i.forum_post_id === p.id).map((i) => i.id), likes: p.like_count, dislikes: 0, myReaction: 0, infinite: !!p.is_first, bookmarked: false, own: false,
       staff: true, canEdit: false, author: authorOut(p) })),
@@ -655,7 +656,7 @@ boardRouter.post("/board/posts/:id/react", member, async (req, res) => {
   if (![1, -1, 0].includes(v)) return res.status(400).json({ error: "Geçersiz tepki." });
   const p = await postRow(req.params.id); if (!p || p.hidden_at || p.topic_hidden) return res.status(404).json({ error: "Mesaj bulunamadı." });
   if (p.author_id === req.fm.id) return res.status(400).json({ error: "Kendi mesajınıza tepki veremezsiniz." });
-  if (v === -1 && (p.staff_author || (p.is_first && await isCrown(p.topic_author)))) return res.status(400).json({ error: "Ekip paylaşımlarında beğenmeme kapalıdır." });
+  if (v === -1 && (p.staff_author || (p.is_first && await isCrown(p.topic_author)))) return res.status(400).json({ error: "AlpveFit paylaşımlarında beğenmeme kapalıdır." });
   if (await limited(req, res, "react")) return;
   const r = await tx(async (c) => {
     const old = (await c.query(`SELECT value FROM forum_reactions WHERE post_id = $1 AND user_id = $2 FOR UPDATE`, [p.id, req.fm.id])).rows[0];
@@ -775,7 +776,7 @@ boardRouter.post("/board/t/:id/vote", member, async (req, res) => {
 boardRouter.post("/board/posts/:id/report", member, async (req, res) => {
   const p = await postRow(req.params.id); if (!p || p.hidden_at || p.topic_hidden) return res.status(404).json({ error: "Mesaj bulunamadı." });
   if (p.author_id === req.fm.id) return res.status(400).json({ error: "Kendi mesajınızı şikâyet edemezsiniz." });
-  if (p.staff_author) return res.status(400).json({ error: "Ekip paylaşımları şikâyet edilemez." });
+  if (p.staff_author) return res.status(400).json({ error: "AlpveFit paylaşımları şikâyet edilemez." });
   const reason = String((req.body || {}).reason || ""), noteText = clean((req.body || {}).note).slice(0, 300);
   if (!REPORT_REASONS.some((r) => r[0] === reason)) return res.status(400).json({ error: "Şikâyet nedeni seçin." });
   if (!(await checkHourlyActionLimit(`freport:${req.fm.id}`, "forum_report", 20))) return res.status(429).json({ error: "Çok fazla şikâyet gönderildi. Lütfen daha sonra tekrar deneyin." });
@@ -835,7 +836,7 @@ boardRouter.get("/board/challenge", member, async (req, res) => {
 });
 boardRouter.post("/board/challenge/checkin", member, async (req, res) => {
   const b = req.body || {}, today = todayTR(), ws = weekStart(today), ch = challengeFor(ws), day = String(b.day || "");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < ws || day > today) return res.status(400).json({ error: "Yalnız bu haftanın bugüne kadarki günleri işaretlenebilir." });
+  if (!isIsoDate(day) || day < ws || day > today) return res.status(400).json({ error: "Yalnız bu haftanın bugüne kadarki günleri işaretlenebilir." });
   if (req.fm.banned) return res.status(403).json({ error: "Forumdan uzaklaştırılmışken meydan okumaya katılamazsın." });
   if (b.done === false) await pool.query(`DELETE FROM challenge_checkins WHERE user_id = $1 AND day = $2`, [req.fm.id, day]);
   else await pool.query(`INSERT INTO challenge_checkins (user_id, day, week_start, challenge_key) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id, day) DO NOTHING`, [req.fm.id, day, ws, ch.key]);
@@ -926,7 +927,7 @@ boardRouter.post("/board/t/:id/mod", member, async (req, res) => {
   const t = await topicRow(req.params.id, req); if (!t) return res.status(404).json({ error: "Konu bulunamadı." });
   const b = req.body || {}, a = String(b.action || ""), reason = clean(b.reason).slice(0, 200);
   const notifyAuthor = async (text) => { if (t.author_id && t.author_id !== req.fm.id) await note(t.author_id, text, { topicId: t.id, kind: "moderation", reason: reason || null }); };
-  if (a === "lock" || a === "unlock") return res.status(400).json({ error: t.crown ? "Ekip konuları her zaman yoruma kapalıdır." : "Üye konuları her zaman yoruma açıktır; sorunlu mesajı kaldırabilir ya da üyeyi uzaklaştırabilirsiniz." });
+  if (a === "lock" || a === "unlock") return res.status(400).json({ error: t.crown ? "AlpveFit konuları her zaman yoruma kapalıdır." : "Üye konuları her zaman yoruma açıktır; sorunlu mesajı kaldırabilir ya da üyeyi uzaklaştırabilirsiniz." });
   if (a === "pin" || a === "unpin") await pool.query(`UPDATE forum_topics SET is_pinned = $2 WHERE id = $1`, [t.id, a === "pin"]);
   else if (a === "move") {
     const c = await category(String(b.category || "")); if (!c) return res.status(400).json({ error: "Hedef kategori seçin." });

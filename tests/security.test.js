@@ -27,3 +27,10 @@ test("uzman paneli: kullanıcı içeriği canlı sayfaya HTML olarak yazılmaz",
   assert.doesNotMatch(u, /\.innerHTML\s*=/);
   assert.match(u, /new DOMParser\(\)\.parseFromString/);
 });
+
+// v42: tarih doğrulama — biçimi doğru ama takvimde olmayan tarihler (500 yerine 400 için)
+import { isIsoDate } from "../src/utils/date.js";
+test("isIsoDate: yalnız takvimde var olan YYYY-AA-GG", () => {
+  for (const ok of ["2026-12-05", "2024-02-29", "2000-01-01", "2100-12-31"]) assert.equal(isIsoDate(ok), true, ok);
+  for (const bad of ["2026-02-30", "2026-13-45", "2025-02-29", "2026-00-10", "2026-12-00", "2026-1-5", "26-12-05", "", null, 20261205, "2026-12-05T00:00", "1899-12-31", "2101-01-01"]) assert.equal(isIsoDate(bad), false, String(bad));
+});
