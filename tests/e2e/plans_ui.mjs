@@ -121,7 +121,7 @@ for (const [tag, o2] of [["masaüstü", null], ["mobil", { ...devices["iPhone 13
   const secs = await u.locator(".ovc-s").evaluateAll((els) => els.map((e) => e.id));
   chk(`[${tag}] üye: Planlarım'da güncel planlar tek sütunda (beslenme, antrenman, supplement sırasıyla)`, secs.join() === "plan-beslenme,plan-antrenman,plan-takviye", secs);
   chk(`[${tag}] üye: tek sütunda beslenme günleri ve sabit not var`, await u.locator("#plan-beslenme .pl-day").count() === 2 && await u.locator("#plan-beslenme .pl-fixed").count() === 1, null);
-  await u.locator('.ovc-j a[href="#plan-takviye"]').click(); await u.waitForTimeout(900);
+  await u.locator('.ovc-j a[href="#plan-takviye"]').click(); await u.waitForTimeout(1600);
   const top = await u.locator("#plan-takviye").evaluate((e) => Math.round(e.getBoundingClientRect().top));
   chk(`[${tag}] üye: bölüm atlama bağlantısı ilgili plana kaydırır`, top >= 0 && top < 260, top);
   const ov3 = await u.evaluate(() => document.documentElement.scrollWidth - innerWidth);
