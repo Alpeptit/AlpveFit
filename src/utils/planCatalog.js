@@ -1,3 +1,4 @@
+import { FOOD_MICROS, MICRO_KEYS } from "./foodMicros.js";
 // Plan oluşturucu katalogları — beslenme, antrenman, supplement, farmakoloji ve değerli notlar.
 // TEK KAYNAK: sunucu doğrulaması ve arayüz (GET /api/plan-catalog) bu dosyayı kullanır.
 // Sistem plan İÇERİĞİ üretmez veya önermez: yalnız seçilebilecek kalemleri ve hesap (makro, hacim, mL) kurallarını tanımlar.
@@ -28,7 +29,7 @@ export const FOODS = [
   ["lor", "Lor Peyniri", "protein", "g", 0, [72, 12.39, 2.72, 1.02], "USDA SR Legacy: Cheese, cottage, lowfat, 1% milkfat — az yağlı lor için en yakın karşılık"],
   ["sweet_potato", "Tatlı Patates", "carb", "g", 0, [86, 1.57, 20.12, 0.05, 3.0], "USDA SR Legacy: Sweet potato, raw, unprepared"],
   ["potato", "Sarı Patates", "carb", "g", 0, [77, 2.05, 17.49, 0.09, 2.1], "USDA SR Legacy: Potatoes, flesh and skin, raw"],
-  ["oats", "Yulaf Ezmesi", "carb", "g", 0, [379, 13.15, 67.7, 6.52, 10.1], "USDA Foundation: Oats, whole grain, rolled, old fashioned"],
+  ["oats", "Yulaf Ezmesi", "carb", "g", 0, [379, 13.15, 67.7, 6.52, 10.1], "USDA SR Legacy: Cereals, oats, regular and quick, not fortified, dry (FDC 173904)"],
   ["rice_basmati", "Basmati Pirinç", "carb", "g", 0, [365, 7.13, 79.95, 0.66, 1.3], "USDA SR Legacy: Rice, white, long-grain, regular, raw"],
   ["rice_jasmine", "Yasemin Pirinç", "carb", "g", 0, [365, 7.13, 79.95, 0.66, 1.3], "USDA SR Legacy: Rice, white, long-grain, regular, raw"],
   ["rice_baldo", "Baldo Pirinç", "carb", "g", 0, [360, 6.61, 79.34, 0.58, 1.4], "USDA SR Legacy: Rice, white, medium-grain, raw"],
@@ -46,7 +47,7 @@ export const FOODS = [
   ["coconut_oil", "Hindistancevizi Yağı (Soğuk Sıkım)", "fat", "g", 0, [892, 0, 0, 99.06], "USDA SR Legacy: Oil, coconut"],
   ["avocado", "Avokado", "fat", "g", 0, [160, 2.0, 8.53, 14.66, 6.7], "USDA SR Legacy: Avocados, raw, all commercial varieties"],
   // v25: yağ kaynağı ezmeler (100 g için [kcal, protein, karbonhidrat, yağ, lif])
-  ["peanut_butter", "Fıstık Ezmesi (Şekersiz)", "fat", "g", 0, [588, 25.09, 19.56, 50.39, 6.0], "USDA SR Legacy: Peanut butter, smooth style, without salt (FDC 172470)"],
+  ["peanut_butter", "Fıstık Ezmesi (Şekersiz)", "fat", "g", 0, [598, 22.2, 22.3, 51.4, 5.0], "USDA SR Legacy: Peanut butter, smooth style, without salt (FDC 172470)"],   // v38: FDC kaydıyla yeniden doğrulandı (eski değer 588 / 25,09 / 19,56 / 50,39 güncel kayıtla uyuşmuyordu)
   ["almond_butter", "Badem Ezmesi (Şekersiz)", "fat", "g", 0, [614, 20.96, 18.82, 55.5, 10.3], "USDA SR Legacy: Nuts, almond butter, plain, without salt added (FDC 168588)"],
   // v36: protein kaynakları
   ["turkey_breast", "Hindi Göğüs", "protein", "g", 0, [114, 23.3, 0, 2.33, 0], "USDA SR Legacy: Turkey, retail parts, breast, meat only, raw (FDC 174515)"],
@@ -55,7 +56,7 @@ export const FOODS = [
   ["tuna_can", "Ton Balığı (Konserve, Suyu Süzülmüş)", "protein", "g", 0, [90, 19.0, 0.08, 0.94, 0], "USDA Foundation: Fish, tuna, light, canned in water, drained solids (FDC 334194)"],
   // v36: karbonhidrat kaynakları (kuru / pişmemiş ağırlık)
   ["rice_brown", "Esmer Pirinç", "carb", "g", 0, [367, 7.54, 76.25, 3.2, 3.6], "USDA SR Legacy: Rice, brown, long-grain, raw (FDC 169703)"],
-  ["rice_black", "Siyah Pirinç", "carb", "g", 0, [361, 7.57, 77.2, 3.44, 4.18], "USDA Foundation: Rice, black, unenriched, raw (FDC 2710825)"],
+  ["rice_black", "Siyah Pirinç", "carb", "g", 0, [361, 7.57, 77.2, 3.44, 4.18], "USDA Foundation: Rice, black, unenriched, raw (FDC 2710825) — enerji Atwater özel faktörleriyle (361 kcal)"],
   ["rice_cake", "Pirinç Patlağı (Sade)", "carb", "g", 0, [387, 8.2, 81.5, 2.8, 4.2], "USDA SR Legacy: Snacks, rice cakes, brown rice, plain, unsalted (FDC 170250)"],
   ["rice_flour", "Pirinç Unu (Tatlandırıcılı)", "carb", "g", 0, [366, 5.95, 80.13, 1.42, 2.4], "USDA SR Legacy: Rice flour, white, unenriched (FDC 169714) — kalorisiz tatlandırıcı değeri değiştirmez"],
   ["corn_flakes", "Mısır Gevreği (Şekersiz / Sade)", "carb", "g", 0, [365, 6.4, 79.5, 1.6, 3.5], "USDA FNDDS: Cereal, corn flakes, plain (FDC 2708453)"],
@@ -114,7 +115,7 @@ export const FOODS = [
   ["bell_red", "Kırmızı Dolma Biber", "herb", "g", 0, [0, 0, 0, 0, 2.1], "USDA SR Legacy: Peppers, sweet, red, raw (lif)"],
   ["red_pepper", "Kırmızı Biber (Kapya)", "herb", "g", 0, [0, 0, 0, 0, 2.1], "USDA SR Legacy: Peppers, sweet, red, raw (lif)"],
   ["lemon", "Limon (Suyu)", "herb", "g", 0, [0, 0, 0, 0, 0.3], "USDA SR Legacy: Lemon juice, raw (lif)"],
-].map(([key, name, group, unit, pieceG, m, src]) => ({ key, name, group, unit, pieceG, kcal: m[0], protein: m[1], carb: m[2], fat: m[3], fiber: m[4] || 0, fiberOnly: group === "herb", source: src }));
+].map(([key, name, group, unit, pieceG, m, src]) => ({ key, name, group, unit, pieceG, kcal: m[0], protein: m[1], carb: m[2], fat: m[3], fiber: m[4] || 0, fiberOnly: group === "herb", source: src, micro: FOOD_MICROS[key] || null }));
 // v29: HAŞLANMIŞ AĞIRLIK — uzman besini haşlanmış (pişmiş) ağırlıkla da yazabilir. Makrolar her zaman ÇİĞ değerden hesaplanır:
 //   çiğ eşdeğer = haşlanmış ağırlık ÷ pişme verimi. Verim = USDA çiğ / pişmiş enerji yoğunluğu oranı (yaklaşık; su kaybı / su çekme).
 //   Ör. pirinç ≈ 2,8 (100 g çiğ → ≈ 280 g haşlanmış), tavuk göğüs ≈ 0,74 (100 g çiğ → ≈ 74 g pişmiş). Listede olmayan besin haşlanmaz.
@@ -208,16 +209,20 @@ export const SUPP_GLYPH = {
 // Kalori içeren supplementlerin tipik besin değeri (100 g için [kcal, protein, karbonhidrat, yağ]) ve birim başına gram.
 // Ürüne göre değişir; planda "tipik değer" olarak gösterilir. unitG: ölçek / kapsül / mL için gram karşılığı.
 export const SUPP_MACROS = {
-  "Whey Protein": { m: [400, 78, 8, 6], unitG: { "ölçek": 30 } }, "Whey Protein İzolat": { m: [370, 90, 2, 1], unitG: { "ölçek": 30 } }, "Hidrolize Whey": { m: [380, 85, 4, 2], unitG: { "ölçek": 30 } },
+  // v38: whey değerleri Scitec Nutrition 100% Whey Protein Professional etiketinden (scitecnutrition.com: 100 g = 382 kcal, 73 g protein, 8,4 g karbonhidrat, 5,9 g yağ, 1,3 g tuz; 1 servis 30 g)
+  "Whey Protein": { m: [382, 73, 8.4, 5.9], unitG: { "ölçek": 30 }, micro: { na: 520 }, src: "Scitec Nutrition 100% Whey Protein Professional etiketi" }, "Whey Protein İzolat": { m: [370, 90, 2, 1], unitG: { "ölçek": 30 } }, "Hidrolize Whey": { m: [380, 85, 4, 2], unitG: { "ölçek": 30 } },
   "Kazein": { m: [360, 80, 6, 2], unitG: { "ölçek": 33 } }, "Yumurta Proteini": { m: [375, 80, 5, 1], unitG: { "ölçek": 30 } }, "Vegan Protein (Bezelye / Pirinç)": { m: [390, 76, 7, 7], unitG: { "ölçek": 30 } },
   "Sığır Proteini": { m: [380, 90, 1, 1], unitG: { "ölçek": 30 } }, "Kolajen": { m: [360, 90, 0, 0], unitG: { "ölçek": 10 } },
   "Maltodekstrin": { m: [380, 0, 95, 0], unitG: { "ölçek": 50 } }, "Dekstroz": { m: [365, 0, 91, 0], unitG: { "ölçek": 50 } }, "Cyclic Dextrin": { m: [380, 0, 95, 0], unitG: { "ölçek": 50 } },
   "Waxy Maize": { m: [380, 0, 95, 0], unitG: { "ölçek": 50 } }, "Gainer (Kilo alımı)": { m: [380, 20, 75, 2], unitG: { "ölçek": 100 } },
-  "Omega-3 (Balık Yağı)": { m: [900, 0, 0, 100], unitG: { "kapsül": 1, "mL": 0.92 } }, "Krill Yağı": { m: [900, 0, 0, 100], unitG: { "kapsül": 0.5 } }, "CLA": { m: [900, 0, 0, 100], unitG: { "kapsül": 1 } },
+  // v38: Nature's Supreme Omega 3 1000 mg (naturessupreme.com): 1 kapsül = 1.000 mg balık yağı, 360 mg EPA, 260 mg DHA; enerji yağdan hesaplanır (1 g × 9 kcal)
+  "Omega-3 (Balık Yağı)": { m: [900, 0, 0, 100], unitG: { "kapsül": 1, "mL": 0.92 }, micro: { epa: 36000, dha: 26000 }, src: "Nature's Supreme Omega 3 1000 mg etiketi" }, "Krill Yağı": { m: [900, 0, 0, 100], unitG: { "kapsül": 0.5 } }, "CLA": { m: [900, 0, 0, 100], unitG: { "kapsül": 1 } },
   "MCT Yağı": { m: [830, 0, 0, 100], unitG: { "mL": 0.94, "ölçek": 15 } },
 };
 // v38: "Aromasız" ibaresi yalnız sade (aromasız) satılan bu ürünlerde gösterilir; protein tozları aromalıdır, onlarda tipik değer kullanılır.
 export const SUPP_UNFLAVORED = ["Kreatin Monohidrat", "Kreatin HCl", "Kre-Alkalyn", "L-Glutamin", "L-Arjinin", "Taurin", "L-Sitrülin Malat"];
+// SUPP_MACROS[x].micro: 100 g ürün için mikro değer (mg). EPA / DHA besin tablosunda yoktur, supplementten ayrı satır olarak gösterilir.
+export const SUPP_MICRO_KEYS = [["epa", "EPA", "mg"], ["dha", "DHA", "mg"]];
 export const SUPP_UNITS = ["g", "mg", "mcg", "IU", "kapsül", "tablet", "ölçek", "mL", "damla"];
 // v29: her supplementin ölçüldüğü birimler (ilki varsayılan). Toz ürünler gram / ölçek (gram değerinin lbs karşılığı arayüzde gösterilir),
 // vitaminler etikete göre IU / mcg / mg, mineraller mg / mcg, kapsül ve tablet ürünler adetle.
@@ -309,6 +314,6 @@ export function catalog() {
   return { foods: FOODS, foodGroups: FOOD_GROUPS, mealsMax: MEALS_MAX, mealsMin: MEALS_MIN, firstMeal: FIRST_MEAL, lastMeal: LAST_MEAL, fastMeals: FAST_MEALS, nutritionDaysMax: NUTRITION_DAYS_MAX, fixedNote: FIXED_NOTE, fixedNotes: FIXED_NOTES,
     groups: MUSCLE_GROUPS, daysMax: DAYS_MAX, exercisesMax: EXERCISES_PER_DAY_MAX, exercisesMin: EXERCISES_PER_DAY_MIN, setsMax: SETS_MAX, repsMin: REPS_MIN, repsMax: REPS_MAX, weekdays: WEEKDAYS,
     supps: SUPP_GROUPS, suppUnits: SUPP_UNITS, suppUnitMap: SUPP_UNIT_MAP, suppState: SUPP_STATE, suppWhen: SUPP_WHEN, itemsMax: ITEMS_MAX,
-    suppGlyph: SUPP_GLYPH, suppMacros: SUPP_MACROS, suppUnflavored: SUPP_UNFLAVORED, pharmaInfo: PHARMA_INFO,
+    suppGlyph: SUPP_GLYPH, suppMacros: SUPP_MACROS, suppUnflavored: SUPP_UNFLAVORED, microKeys: MICRO_KEYS, suppMicroKeys: SUPP_MICRO_KEYS, pharmaInfo: PHARMA_INFO,
     pharma: PHARMA_GROUPS, pharmaFreq: PHARMA_FREQ, freqPerWeek: FREQ_PER_WEEK, doseUnits: DOSE_UNITS, notes: NOTE_FIELDS, noteMax: NOTE_MAX };
 }

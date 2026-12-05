@@ -3127,3 +3127,5 @@ footer.foot{padding-bottom:env(safe-area-inset-bottom)}
 .ns-mic li{display:flex;align-items:center;gap:8px;font-size:13px;min-width:0}.ns-mic li .ns-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.ns-mic li b{margin-left:auto;white-space:nowrap}
 .ns-mic li>.ico{width:16px;height:16px;color:var(--mint)}.ns-mic li .gly{flex:none}
 @media print{.ns-grid{grid-template-columns:1fr 1fr}.ns-box{break-inside:avoid}}
+.ns-nut li b{font-variant-numeric:tabular-nums}
+.ns-sp{display:flex;flex-direction:column;gap:4px}.ns-st{font-weight:700;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
