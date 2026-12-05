@@ -51,7 +51,8 @@ async function crawl(role, U, lang, vw, starts) {
   while (queue.length && seen.size < MAX) {
     const u = queue.shift(); if (seen.has(u)) continue; seen.add(u); cur = u;
     try { await p.goto(BASE + u, { waitUntil: "domcontentloaded" }); } catch (e) { add("goto", e.message); continue; }
-    await p.waitForTimeout(1300);
+    // geç çizilen kartlar (ör. cihaz bildirimleri) da denetlensin: ağ durulana kadar bekle (en çok 6 sn), sonra kısa bir pay
+    await p.waitForLoadState("networkidle", { timeout: 6000 }).catch(() => {}); await p.waitForTimeout(700);
     const info = await p.evaluate((en) => {
       const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (!e.checkVisibility || e.checkVisibility({ visibilityProperty: true, opacityProperty: true })); };
       const name = (e) => (e.getAttribute("aria-label") || e.getAttribute("title") || e.innerText || "").trim() || (e.getAttribute("aria-labelledby") && document.getElementById(e.getAttribute("aria-labelledby")) ? "x" : "") || (e.querySelector("img[alt]:not([alt=''])") ? "img" : "");
@@ -69,7 +70,7 @@ async function crawl(role, U, lang, vw, starts) {
           if (/[çğıöşüÇĞİÖŞÜ]/.test(t)) tr.push(t.slice(0, 90)); }
       }
       const links = [...document.querySelectorAll("a[href^='/']")].map((a) => a.getAttribute("href").split("#")[0]).filter((h) => h && !h.startsWith("/api") && !/cikis|logout|\.(pdf|png|jpg|webp|svg|xml|txt|json|ics)$/.test(h));
-      return { noname, inputs, imgs, dup, over, tr: [...new Set(tr)].slice(0, 25), links, title: document.title, h: (document.querySelector("main h1, main h2, h1") || {}).innerText };
+      return { noname, inputs, imgs, dup, over, tr: [...new Set(tr)].slice(0, 80), links, title: document.title, h: (document.querySelector("main h1, main h2, h1") || {}).innerText };
     }, lang === "en");
     if (info.over > 1) add("overflow", info.over + "px");
     for (const x of info.noname) add("noname", x);
@@ -116,7 +117,7 @@ async function uzman(role, U, lang, vw) {
       let tr = [];
       if (en) { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
         while ((n = w.nextNode())) { const t = n.nodeValue.trim(), el = n.parentElement; if (t && el && vis(el) && !el.closest("[data-notr],script,style,textarea") && /[çğıöşüÇĞİÖŞÜ]/.test(t)) tr.push(t.slice(0, 90)); } }
-      return { noname, inputs, over: document.documentElement.scrollWidth - window.innerWidth, tr: [...new Set(tr)].slice(0, 25) };
+      return { noname, inputs, over: document.documentElement.scrollWidth - window.innerWidth, tr: [...new Set(tr)].slice(0, 80) };
     }, lang === "en");
     if (info.over > 1) add("overflow", info.over + "px");
     info.noname.forEach((x) => add("noname", x)); info.inputs.forEach((x) => add("nolabel", x)); info.tr.forEach((x) => add("untranslated", x));
