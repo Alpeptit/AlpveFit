@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var AVF = window.AVF, h = AVF.h;
-  var me = null, view, tab = "uyeler", sel = null, hub = null, hubTab = "hesap", navCount = { orders: 0, tickets: 0, checkins: 0 };
+  var me = null, view, tab = "uyeler", sel = null, hub = null, hubTab = "hesap", memberOpenTl = false, navCount = { orders: 0, tickets: 0, checkins: 0 };
   var KINDS = Object.keys(AVF.KIND);
   var PKG = { starter: "Başlangıç Paketi", advanced: "İleri Seviye Program", competitor: "Yarışmacı Paketi" };
   var OSTATUS = { pending: "Ödeme bekleniyor", paid: "Ödendi", expired: "Süresi doldu", cancelled: "İptal edildi" };
@@ -64,7 +64,7 @@
   // ---------- üyeler ----------
   function clientsView(c) {
     var due = duePanel(), body = h("div");
-    AVF.mount(c, due, body); c = body;
+    AVF.mount(c, due, attentionPanel(), body); c = body;
     AVF.mount(c, h("h2", { class: "ptitle", text: "Üyeler" }), AVF.skeleton(3));
     api("GET", "/clients").then(function (rows) {
       if (!rows.length) return AVF.mount(c, h("h2", { class: "ptitle", text: "Üyeler" }), AVF.state("users", me.role === "admin" ? "Henüz üye yok" : "Size atanmış üye yok", me.role === "admin" ? "" : "Yönetici size üye atadığında burada görünür."));
@@ -245,6 +245,12 @@
     // v40: eski "Ağırlık takibi" bölümü kaldırıldı — kayıtlar Antrenman kaydına taşındı (Koçluk sekmesinde, etkileşimli gelişim paneli)
     // Gelişim (kilo / bel): yalnız üye "Ölçülerimi uzmanımla paylaş" seçeneğini açtıysa; açılınca yüklenir (her görüntüleme denetim kaydına yazılır)
     var trBox = h("div", { class: "tr-box" }, AVF.skeleton(2)), trLoaded = false;
+    if (!opt.embedded) {
+      var tlBox = h("div"), tlLoaded = false, tlAcc = AVF.accordion({ icon: "calendar", title: AVF.t("Zaman çizelgesi"), sub: AVF.t(me.role === "admin" ? "Kilo, haftalık kontroller, rekorlar ve plan değişiklikleri tarih sırasıyla" : "Kilo, rekorlar ve plan değişiklikleri tarih sırasıyla"),
+        open: memberOpenTl, onOpen: function () { if (!tlLoaded) { tlLoaded = true; timelinePane(tlBox, m.id); } }, content: [tlBox] });
+      infoBox.parentNode.insertBefore(tlAcc, box);
+      if (memberOpenTl) { memberOpenTl = false; tlLoaded = true; timelinePane(tlBox, m.id); }
+    }
     infoBox.parentNode.insertBefore(AVF.accordion({ icon: "scale", title: AVF.t("Gelişim: kilo ve bel"), sub: AVF.t("Üyenin Gelişim Günlüğü'nde girdiği ölçüler — yalnız üye paylaşmayı seçtiyse"),
       onOpen: function () { if (!trLoaded) { trLoaded = true; trendView(trBox, m); } }, content: [trBox] }), box);
 
@@ -429,12 +435,91 @@
     }, function () {});
     return box;
   }
-  function openMember(id) {
+  // v41: dikkat gereken üyeler — haftalık kontrol aksayan, antrenman kaydı düşen, planı biten / bitmek üzere olan üyeler
+  var ATT = { checkin: ["clipboard", "Kontrol"], training: ["dumb", "Antrenman"], plan: ["notes", "Plan"], period: ["calendar", "Dönem"] }, attOpen = false;
+  function EN() { return AVF.lang === "en"; }
+  function flagText(f) {
+    var n = f.n, e = EN();
+    switch (f.c) {
+      case "ck_never": return e ? "Has never sent a weekly check-in" : "Hiç haftalık kontrol göndermedi";
+      case "ck_weeks": return e ? "Last weekly check-in " + n + " weeks ago" : "Son haftalık kontrol " + n + " hafta önce";
+      case "wl_days": return e ? "No workout logged for " + n + " days" : n + " gündür antrenman kaydı yok";
+      case "wl_drop": return e ? "Fewer workout logs: " + n + " days in the last 14 (previous 14: " + f.m + ")" : "Antrenman kaydı azaldı: son 14 günde " + n + " gün (önceki 14 günde " + f.m + ")";
+      case "plan_over": return e ? "Plans expired " + n + " days ago" : "Planların süresi " + n + " gün önce doldu";
+      case "plan_soon": return n === 0 ? (e ? "Plans expire today" : "Planların süresi bugün doluyor") : e ? "Plans expire in " + n + " days" : "Planların süresi " + n + " gün içinde doluyor";
+      case "period_soon": return n === 0 ? (e ? "Coaching period ends today" : "Koçluk dönemi bugün bitiyor") : e ? "Coaching period ends in " + n + " days" : "Koçluk dönemi " + n + " gün içinde bitiyor";
+    }
+    return "";
+  }
+  function tlNum(v, d) { return Number(v).toLocaleString(EN() ? "en-US" : "tr-TR", { maximumFractionDigits: d == null ? 1 : d }); }
+  // zaman çizelgesi olayının başlığı ve ayrıntısı (sunucu dilden bağımsız veri döner)
+  function tlText(e) {
+    var d = e.d || {}, en = EN(), K = AVF.KIND[d.kind] ? AVF.t(AVF.KIND[d.kind].label) : d.kind;
+    switch (e.k) {
+      case "checkin": return [en ? "Sent a weekly check-in" : "Haftalık kontrol gönderdi", [d.w != null ? tlNum(d.w) + " kg" : null,
+        (en ? "nutrition adherence " : "beslenme uyumu ") + d.an + "/5", (en ? "training adherence " : "antrenman uyumu ") + d.at + "/5", (en ? "energy " : "enerji ") + d.en + "/5", (en ? "sleep " : "uyku ") + tlNum(d.sl) + (en ? " h" : " sa")].filter(Boolean).join(" · ")];
+      case "reply": return [en ? "Weekly check-in answered" : "Haftalık kontrole yanıt verildi", ""];
+      case "body": return [en ? "Measurement" : "Ölçü kaydı", [d.w != null ? tlNum(d.w) + " kg" + (d.diff ? " (" + (d.diff > 0 ? "+" : "−") + tlNum(Math.abs(d.diff)) + ")" : "") : null, d.waist != null ? (en ? "waist " : "bel ") + tlNum(d.waist) + " cm" : null].filter(Boolean).join(" · ")];
+      case "training": return [en ? "First workout log" : "İlk antrenman kaydı", (d.ex || []).join(", ")];
+      case "pr": return [(en ? "Personal record: " : "Kişisel rekor: ") + d.ex, d.m === "reps" ? d.v + (en ? " reps (previous " : " tekrar (önceki ") + d.prev + ")"
+        : (d.m === "e1rm" ? (en ? "estimated 1RM " : "tahmini 1TM ") : "") + tlNum(d.v, d.m === "e1rm" ? 1 : 2) + " kg (" + (en ? "previous " : "önceki ") + tlNum(d.prev, d.m === "e1rm" ? 1 : 2) + ")"];
+      case "plan": return d.act === "upd" ? [en ? K + " plan updated" : K + " planı güncellendi", d.note || ""] : [en ? K + " plan published" : K + " planı yayınlandı", d.title || ""];
+      case "order": return [en ? "Package paid" : "Paket ödendi", (PKG[d.pkg] ? AVF.t(PKG[d.pkg]) : d.pkg) + " · " + d.weeks + (en ? " weeks" : " hafta")];
+    }
+    return ["", ""];
+  }
+  function attentionPanel() {
+    var box = h("section", { class: "card att", hidden: "" });
+    api("GET", "/attention").then(function (rows) {
+      if (!rows.length) return;
+      box.removeAttribute("hidden");
+      var hi = rows.filter(function (r) { return r.flags.some(function (f) { return f.sev >= 3; }); }).length, LIM = 6;
+      function paint() {
+        AVF.mount(box, h("div", { class: "due-h" }, h("span", { class: "tile" }, AVF.icon("alert")), h("div", null, h("h3", { text: "Dikkat gereken üyeler" }),
+          h("p", { class: "hint", "data-notr": "", text: AVF.t("Üye") + ": " + rows.length + (hi ? " · " + AVF.t("acil") + ": " + hi : "") + " · " + AVF.t(me.role === "admin" ? "Haftalık kontrol, antrenman kaydı ve plan süresine göre" : "Antrenman kaydı ve plan süresine göre") }))),
+          h("div", { class: "due-l" }, (attOpen ? rows : rows.slice(0, LIM)).map(function (r) {
+            var top = r.flags.reduce(function (a, f) { return Math.max(a, f.sev); }, 0);
+            return h("button", { type: "button", class: "att-i s" + top, onclick: function () { openMember(r.id, "zaman"); } },
+              h("span", { class: "due-m" }, h("b", { "data-notr": "", text: r.full_name }), h("small", { "data-notr": "", text: r.user_code })),
+              h("span", { class: "att-f" }, r.flags.map(function (f) { return h("span", { class: "att-c s" + f.sev, title: ATT[f.k] ? AVF.t(ATT[f.k][1]) : "" }, AVF.icon(ATT[f.k] ? ATT[f.k][0] : "alert"), h("span", { "data-notr": "", text: flagText(f) })); })));
+          })), rows.length > LIM ? h("button", { class: "btn ghost sm", type: "button", style: "margin-top:10px", onclick: function () { attOpen = !attOpen; paint(); } }, h("span", { text: attOpen ? "Daha az göster" : AVF.t("Tümünü göster") + " (" + rows.length + ")" })) : null);
+      }
+      paint();
+    }, function () {});
+    return box;
+  }
+  // v41: üye zaman çizelgesi — kilo (paylaşıldıysa), haftalık kontroller, rekorlar ve plan değişiklikleri tarih sırasıyla
+  var TL = { checkin: ["clipboard", "Kontrol"], reply: ["msg", "Yanıt"], body: ["scale", "Ölçü"], training: ["dumb", "Antrenman"], pr: ["trophy", "Rekor"], plan: ["notes", "Plan"], order: ["card", "Paket"] };
+  function timelinePane(box, memberId) {
+    var flt = "", data = null;
+    AVF.mount(box, AVF.skeleton(3));
+    api("GET", "/clients/" + memberId + "/timeline").then(function (ev) { data = ev; paint(); }, function (e) { err(box, e); });
+    function paint() {
+      var kinds = Object.keys(TL).filter(function (k) { return data.some(function (e) { return e.k === k; }); });
+      var rows = data.filter(function (e) { return !flt || e.k === flt || (flt === "checkin" && e.k === "reply"); }), groups = [], last = null;
+      rows.forEach(function (e) { var mo = e.at.slice(0, 7); if (mo !== last) { groups.push({ mo: mo, ev: [] }); last = mo; } groups[groups.length - 1].ev.push(e); });
+      AVF.mount(box, h("p", { class: "hint", text: "Son 180 gün. Kilo ve bel kayıtları yalnız üye Gelişim Günlüğü'nü koçuyla paylaştıysa görünür. Her görüntüleme denetim kaydına yazılır." }), me.role === "admin" ? null : h("p", { class: "hint", text: "Haftalık kontrol formları yalnız yönetici panelinde görünür." }),
+        data.length ? h("div", { class: "ftabs", role: "group", "aria-label": AVF.t("Olay türü") }, [["", "list", "Tümü"]].concat(kinds.filter(function (k) { return k !== "reply"; }).map(function (k) { return [k, TL[k][0], TL[k][1]]; })).map(function (t) {
+          return h("button", { type: "button", class: "ftab" + (flt === t[0] ? " on" : ""), "aria-pressed": String(flt === t[0]), onclick: function () { flt = t[0]; paint(); } }, AVF.icon(t[1]), h("span", { text: t[2] }));
+        })) : null,
+        rows.length ? groups.map(function (g) {
+          var d = new Date(g.mo + "-15T12:00:00Z");
+          return h("section", { class: "tl-g" }, h("h4", { "data-notr": "", text: d.toLocaleDateString(AVF.lang === "en" ? "en-GB" : "tr-TR", { month: "long", year: "numeric", timeZone: "UTC" }) }),
+            h("ol", { class: "tl" }, g.ev.map(function (e) {
+              var t = TL[e.k] || ["calendar", ""], tx = tlText(e);
+              return h("li", { class: "tl-i k-" + e.k }, h("span", { class: "tl-d", "aria-hidden": "true" }, AVF.icon(t[0])),
+                h("div", { class: "tl-c" }, h("div", { class: "tl-t" }, h("b", { "data-notr": "", text: tx[0] }), h("time", { datetime: e.at, "data-notr": "", text: AVF.fmtDate(e.at + "T12:00:00Z") })), tx[1] ? h("p", { "data-notr": "", text: tx[1] }) : null));
+            })));
+        }) : AVF.state("calendar", "Kayıt yok", "Bu üye için son 180 günde zaman çizelgesine girecek bir olay yok."));
+    }
+  }
+  function openMember(id, tabName) {
     if (!id) return;
+    if (tabName && me.role === "admin") { tab = "uyeler"; sel = null; hub = id; hubTab = tabName; render(); window.scrollTo(0, 0); return; }
     api("GET", "/clients" + (me.role === "admin" ? "?id=" + encodeURIComponent(id) : "")).then(function (rows) {
       var r = rows.filter(function (x) { return x.id === id; })[0];
       if (!r) return AVF.toast("Üye bulunamadı.", "err");
-      tab = "uyeler"; sel = r; render(); window.scrollTo(0, 0);
+      tab = "uyeler"; sel = r; memberOpenTl = tabName === "zaman"; render(); window.scrollTo(0, 0);
     }, function (e) { AVF.toast(AVF.errText(e), "err"); });
   }
 
@@ -507,7 +592,7 @@
       { key: "totp", type: "select", label: "Google Auth", icon: "key", options: [["", "Tümü"], ["on", "Açık"], ["off", "Kapalı"]] },
       { key: "role", type: "select", label: "Yetki", icon: "cog", options: [["", "Tümü"], ["user", "Üye"], ["coach", "Uzman"], ["admin", "Yönetici"]] },
       { key: "sort", type: "select", label: "Sırala", icon: "list", options: [["new", "En yeni kayıt"], ["old", "En eski kayıt"], ["name", "Ada göre"], ["seen", "Forumda son görülen"], ["posts", "En çok forum içeriği"], ["reports", "En çok şikâyet"]] }], function () { page = 1; load(); });
-    AVF.mount(c, duePanel(), h("div", { class: "row between", style: "margin-bottom:12px" }, h("h2", { class: "ptitle", style: "margin:0" }, AVF.icon("users"), " Üyeler"), count),
+    AVF.mount(c, duePanel(), attentionPanel(), h("div", { class: "row between", style: "margin-bottom:12px" }, h("h2", { class: "ptitle", style: "margin:0" }, AVF.icon("users"), " Üyeler"), count),
       h("p", { class: "hint", style: "margin:-4px 0 12px", text: "Tüm hesaplar tek listede. Bir üyeye tıklayınca hesap ve güvenlik, koçluk (paket, verilen hizmet, planlar) ve forum etkinliği aynı sayfada açılır." }), bar, list, pager);
     if (!forumLevels) api("GET", "/forum/levels").then(function (l) { forumLevels = l; }, function () {});
     function load() {
@@ -560,7 +645,7 @@
   }
 
   // ---------- v29: ÜYE AYRINTISI — hesap ve güvenlik, koçluk, forum tek sayfada ----------
-  var HUB_TABS = [["hesap", "shield", "Hesap ve güvenlik"], ["kocluk", "notes", "Koçluk"], ["forum", "msg", "Forum"]];
+  var HUB_TABS = [["hesap", "shield", "Hesap ve güvenlik"], ["kocluk", "notes", "Koçluk"], ["zaman", "calendar", "Zaman çizelgesi"], ["forum", "msg", "Forum"]];
   function memberHub(c, id) {
     var back = h("button", { class: "btn ghost sm", type: "button", onclick: function () { hub = null; render(); } }, AVF.icon("back", "bico"), "Üyelere dön");
     AVF.mount(c, back, AVF.skeleton(3));
@@ -584,6 +669,7 @@
       function show() {
         if (hubTab === "kocluk") return coachingPane(body, m, d, reload);
         if (hubTab === "forum") return forumPane(body, m, d, reload);
+        if (hubTab === "zaman") return m.role === "user" ? timelinePane(body, m.id) : AVF.mount(body, AVF.state("calendar", "Zaman çizelgesi yalnız üyeler içindir", ""));
         return accountPane(body, m, d, reload);
       }
       AVF.mount(c, back, head, tabsEl, body); paintTabs(); show();

@@ -444,6 +444,7 @@
   function panelHero(title, sub) {
     return h("section", { class: "hero pagehero" }, h("div", { class: "wrap" }, h("div", { class: "eyebrow", text: "Hesabım" }), h("h1", { text: title }), h("p", { text: sub })));
   }
+  var ACC_ITEMS = [["profil", "id", "Kişisel Bilgiler"], ["siparisler", "card", "Siparişlerim"], ["destek", "ticket", "Destek Taleplerim"], ["forum-ayarlari", "msg", "Forum Ayarları"], ["hesap", "cog", "Hesap Ayarları"]];
   function panelPage(sub) {
     var u = AVF.session.user;
     if (!u) {
@@ -493,35 +494,42 @@
     function paintMenu() {
       groups = [];
       var granted = (kinds || []).map(function (k) { return k.kind; });
-      var onKind = Object.keys(AVF.KIND).some(function (k) { return AVF.KIND[k].slug === sub; }) || sub === "agirlik-takibi" || sub === "asistan" || sub === "haftalik-kontrol" || sub === "antrenman-kaydi" || sub === "hatirlatmalar";
+      // v41: menü dört başlıkta — Bugün · Planlarım · Gelişimim · (Arkadaşlar, Bildirimler) · Hesabım
+      var onKind = Object.keys(AVF.KIND).some(function (k) { return AVF.KIND[k].slug === sub; }) || sub === "asistan" || sub === "hatirlatmalar" || sub === "planlarim";
       var planItems = Object.keys(AVF.KIND).map(function (k) { return { href: "/panel/" + AVF.KIND[k].slug, icon: AVF.KIND[k].icon, label: AVF.KIND[k].label, locked: kinds && granted.indexOf(k) < 0, current: sub === AVF.KIND[k].slug }; });
-      planItems.push({ href: "/panel/antrenman-kaydi", icon: "pen", label: "Antrenman Kaydı", locked: kinds && granted.indexOf("training") < 0, current: sub === "antrenman-kaydi" });   // v32
       planItems.push({ href: "/panel/hatirlatmalar", icon: "bell", label: "Saat Hatırlatmaları", locked: kinds && granted.indexOf("nutrition") < 0 && granted.indexOf("supplement") < 0, current: sub === "hatirlatmalar" });   // v33
-      planItems.push({ href: "/panel/haftalik-kontrol", icon: "clipboard", label: "Haftalık Kontrol", locked: kinds && !granted.length, current: sub === "haftalik-kontrol" });   // v31
       if (AVF.overview && AVF.overview.assistant) planItems.push({ href: "/panel/asistan", icon: "spark", label: "Koç Asistanı", current: sub === "asistan" });
-      var P = collapsible("plans", "/panel", "list", "Planlarım", planItems, onKind, sub === "");
+      var P = collapsible("plans", "/panel/planlarim", "list", "Planlarım", planItems, onKind, sub === "planlarim");
+      var onGrow = sub === "gelisimim" || sub === "gelisim" || sub === "antrenman-kaydi" || sub === "haftalik-kontrol";
+      var G = collapsible("grow", "/panel/gelisimim", "chart", "Gelişimim", [
+        { href: "/panel/gelisim", icon: "pulse", label: "Gelişim Günlüğüm", current: sub === "gelisim" },
+        { href: "/panel/antrenman-kaydi", icon: "pen", label: "Antrenman Kaydı", locked: kinds && granted.indexOf("training") < 0, current: sub === "antrenman-kaydi" },   // v32
+        { href: "/panel/haftalik-kontrol", icon: "clipboard", label: "Haftalık Kontrol", locked: kinds && !granted.length, current: sub === "haftalik-kontrol" }], onGrow, sub === "gelisimim");   // v31
       var fsub = sub.indexOf("forum-ayarlari") === 0 ? sub.slice(15) || "profil" : null;
-      var F = collapsible("forum", "/panel/forum-ayarlari", "msg", "Forum Ayarları", AVF.FORUM_TABS.map(function (t) {
-        return { href: "/panel/forum-ayarlari/" + t[0], icon: t[1], label: t[2], current: fsub === t[0] };
-      }), !!fsub, false);
+      var onAcc = sub === "hesabim" || sub === "profil" || sub === "siparisler" || sub.indexOf("siparis/") === 0 || sub === "destek" || sub.indexOf("destek/") === 0 || !!fsub || sub === "hesap";
+      var H = collapsible("acc", "/panel/hesabim", "id", "Hesabım", ACC_ITEMS.map(function (i) {
+        return { href: "/panel/" + i[0], icon: i[1], label: i[2], current: i[0] === sub || sub.indexOf(i[0] + "/") === 0 || (i[0] === "siparisler" && sub.indexOf("siparis/") === 0) || (i[0] === "forum-ayarlari" && !!fsub) };
+      }), onAcc, sub === "hesabim");
+      var F = { wrap: null };
       function item(i) {
-        var a = link("/panel/" + i[0], [AVF.icon(i[1]), h("span", { text: i[2] }), i[0] === "bildirimler" && unread ? h("span", { class: "badge", text: cnt(unread) }) : null, i[0] === "arkadaslar" && AVF.dmUnread ? h("span", { class: "badge", text: cnt(AVF.dmUnread) }) : null]);
-        if (i[0] === sub || sub.indexOf(i[0] + "/") === 0 || (i[0] === "siparisler" && sub.indexOf("siparis/") === 0)) a.setAttribute("aria-current", "page"); return a;
+        var a = link(i[0] ? "/panel/" + i[0] : "/panel", [AVF.icon(i[1]), h("span", { text: i[2] }), i[0] === "bildirimler" && unread ? h("span", { class: "badge", text: cnt(unread) }) : null, i[0] === "arkadaslar" && AVF.dmUnread ? h("span", { class: "badge", text: cnt(AVF.dmUnread) }) : null]);
+        if (i[0] === sub || (i[0] && sub.indexOf(i[0] + "/") === 0)) a.setAttribute("aria-current", "page"); return a;
       }
-      var row = h("div", { class: "pm-row" }, P.head, F.head, [["gelisim", "pulse", "Gelişim Günlüğüm"], ["arkadaslar", "users", "Arkadaşlar ve Mesajlar"], ["siparisler", "card", "Siparişlerim"], ["destek", "ticket", "Destek Taleplerim"], ["profil", "id", "Kişisel Bilgiler"], ["bildirimler", "bell", "Bildirimler"], ["hesap", "cog", "Hesap Ayarları"]].map(item),
+      var row = h("div", { class: "pm-row" }, item(["", "sun", "Bugün"]), P.head, G.head, [["arkadaslar", "users", "Arkadaşlar ve Mesajlar"], ["bildirimler", "bell", "Bildirimler"]].map(item), H.head,
         h("button", { class: "pm-out", type: "button", onclick: logout }, AVF.icon("out"), h("span", { text: "Güvenli Çıkış Yap" })));
+      var GR = [P, G, H];
       function place() {
-        if (mqMob.matches) { menuEl.appendChild(P.wrap); menuEl.appendChild(F.wrap); }
-        else { row.insertBefore(P.wrap, P.head.nextSibling); row.insertBefore(F.wrap, F.head.nextSibling); }
+        if (mqMob.matches) GR.forEach(function (g) { menuEl.appendChild(g.wrap); });
+        else GR.forEach(function (g) { row.insertBefore(g.wrap, g.head.nextSibling); });
       }
       AVF.mount(menuEl, AVF.stripArrows ? AVF.stripArrows(row) : row); place();   // v34: mobilde ‹ › ile de geçilir
-      requestAnimationFrame(function () { requestAnimationFrame(function () { P.wrap.classList.remove("still"); F.wrap.classList.remove("still"); }); });   // ilk çizimde açılma animasyonu oynamaz
+      requestAnimationFrame(function () { requestAnimationFrame(function () { GR.forEach(function (g) { g.wrap.classList.remove("still"); }); }); });   // ilk çizimde açılma animasyonu oynamaz
       if (!menuEl._mq) { menuEl._mq = true; var pl = function () { paintMenu(); }; if (mqMob.addEventListener) mqMob.addEventListener("change", pl); else if (mqMob.addListener) mqMob.addListener(pl); }
       // mobilde etkin sekme görünür alana kaydırılır
       if (mqMob.matches) {
-        var cur = row.querySelector(":scope > a[aria-current]") ? ":scope > a[aria-current]" : onKind || sub === "" ? ".pm-k-plans" : fsub ? ".pm-k-forum" : null;
+        var cur = row.querySelector(":scope > a[aria-current]") ? ":scope > a[aria-current]" : onKind ? ".pm-k-plans" : onGrow ? ".pm-k-grow" : onAcc ? ".pm-k-acc" : null;
         if (cur) AVF.stripCenter(row, "pm-row", cur);
-        AVF.stripCenter(P.group, "pm-plans"); AVF.stripCenter(F.group, "pm-forum");
+        AVF.stripCenter(P.group, "pm-plans"); AVF.stripCenter(G.group, "pm-grow"); AVF.stripCenter(H.group, "pm-acc");
       }
     }
     function draw() {
@@ -532,6 +540,9 @@
       if (sub.indexOf("forum-ayarlari") === 0) return AVF.forumSettingsView(content, sub.slice(15) || "profil");
       if (sub === "arkadaslar" || sub.indexOf("arkadaslar/") === 0) return AVF.friendsView(content, sub.slice(11));
       if (sub === "gelisim") return AVF.journalView(content);
+      if (sub === "gelisimim") return AVF.growthView ? AVF.growthView(content) : null;   // v41
+      if (sub === "planlarim") return overviewView(content, true);
+      if (sub === "hesabim") return accHub(content);
       if (sub === "haftalik-kontrol") return AVF.checkinView ? AVF.checkinView(content) : null;
       if (sub === "antrenman-kaydi") return AVF.workoutView ? AVF.workoutView(content) : null;
       if (sub === "hatirlatmalar") return AVF.reminderView ? AVF.reminderView(content) : null;
@@ -561,9 +572,17 @@
     });
   }
 
-  function overviewView(el) {
+  /** v41: Hesabım — hesapla ilgili bölümlere kartlarla geçiş */
+  function accHub(el) {
+    AVF.mount(el, h("h2", { class: "ptitle", text: "Hesabım" }), h("div", { class: "hub-cards" }, ACC_ITEMS.map(function (i) {
+      return link("/panel/" + i[0], [h("span", { class: "tile" }, AVF.icon(i[1])), h("b", { text: i[2] }), AVF.icon("arrow", "bico")], { class: "card hub-card" });
+    })));
+  }
+  function overviewView(el, plansOnly) {
     var o = AVF.overview || { kinds: [], coaches: [] };
-    AVF.mount(el, h("h2", { class: "ptitle", text: "Planlarım" }), AVF.packageStatusCard());
+    var todayBox = h("div", { class: "td-wrap" });
+    AVF.mount(el, plansOnly ? null : todayBox, h("h2", { class: "ptitle", text: "Planlarım" }), AVF.packageStatusCard());
+    if (!plansOnly) todayBlock(todayBox, o);
     if (o.coaches.length) el.appendChild(h("div", { class: "note" }, "Koçunuz: ", h("span", { "data-notr": "", text: o.coaches.map(function (c) { return c.name; }).join(", ") })));
     if (!o.kinds.length) el.appendChild(h("div", { class: "note" }, "Bir paket satın aldığınızda ve ödemeniz onaylandığında plan bölümleriniz açılır. ", link("/paketler", "Paketleri incele", { style: "font-weight:700" })));
     el.appendChild(h("div", { class: "stack" }, Object.keys(AVF.KIND).map(function (key) {
@@ -576,6 +595,23 @@
       h("span", { class: "t", style: "flex:1;min-width:0" }, h("b", { style: "display:block;font-size:16px", text: "Koç Asistanı" }), h("small", { style: "color:var(--muted)", text: "Kalori, antrenman programın ve kilo takibin hakkında hemen soru sor" })), AVF.icon("chev", "chev")],
       { class: "card ovk asst-ov", style: "display:flex;align-items:center;gap:14px;padding:16px 18px;text-decoration:none;margin-top:12px" }));
     allPlansColumn(el, o);
+  }
+  /** v41: "Bugün" — günün beslenmesi, antrenmanı (canlı antrenman modu), supplementleri ve haftalık kontrol durumu */
+  function todayBlock(box, o) {
+    var has = function (k) { return o.kinds.some(function (x) { return x.kind === k && x.count; }); };
+    var granted = o.kinds.map(function (x) { return x.kind; });
+    if (!has("nutrition") && !has("training") && !has("supplement") || !AVF.todayView) return;
+    AVF.mount(box, AVF.skeleton(1));
+    function latest(k) { return has(k) ? fetchPlans(k).then(function (r) { return r[0] && r[0].data || null; }, function () { return null; }) : Promise.resolve(null); }
+    var wkP = granted.indexOf("training") >= 0 ? AVF.api("GET", "/workouts").catch(function () { return null; }) : Promise.resolve(null);
+    var ckP = granted.length ? AVF.api("GET", "/checkins").then(function (c) { return c.editable || c.current ? c : null; }, function () { return null; }) : Promise.resolve(null);
+    Promise.all([latest("nutrition"), latest("training"), latest("supplement"), wkP, ckP, AVF.planCatalog ? AVF.planCatalog(false).catch(function () { return null; }) : null]).then(function (r) {
+      if (!box.isConnected) return;
+      var data = { nut: r[0], tr: r[1], sp: r[2], wk: r[3], ck: r[4], onStart: function (day) { if (AVF.liveWorkout) AVF.liveWorkout(day, { onClose: refresh }); }, onLogged: function () { refresh(); } };
+      function refresh() { AVF.api("GET", "/workouts").then(function (w) { data.wk = w; paint(); }, paint); }
+      function paint() { if (!box.isConnected) return; var v = AVF.todayView(data, paint); AVF.mount(box, v); }
+      paint();
+    });
   }
   /** v25: tüm güncel planlar tek sütunda — beslenme, antrenman, supplement, farmakoloji ve notlar alt alta; üstte bölümlere atlama. */
   function allPlansColumn(el, o) {
