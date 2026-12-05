@@ -78,5 +78,33 @@ class Client {
   }
   release() { try { this.p.stdin.end(); } catch (e) {} }
 }
-export class Pool { constructor() {} on() {} async query(sql, params) { return run(sql, params); } async connect() { return new Client(); } async end() {} }
+// v42: pool.query artık OLAY DÖNGÜSÜNÜ KİLİTLEMEZ (spawnSync yerine eşzamansız psql) ve gerçek sürücü gibi en çok `max` bağlantı
+// kullanır (pool.query ile connect() aynı sınırı paylaşır; Client.release bağlantıyı geri verir). Böylece eşzamanlı istekler,
+// satır kilitleri ve bağlantı havuzunun tükenmesi üretimdeki gibi denenebilir.
+function runAsync(sql, params = []) {
+  try { typecheck(sql, params); } catch (e) { return Promise.reject(e); }
+  const { text, q, json } = prep(sql, params);
+  return new Promise((resolve, reject) => {
+    const ch = spawn(PSQL, [...ARGS, "-f", "-"], { stdio: ["pipe", "pipe", "pipe"] });
+    let out = "", err = "";
+    ch.stdout.setEncoding("utf8"); ch.stderr.setEncoding("utf8");
+    ch.stdout.on("data", (d) => { out += d; }); ch.stderr.on("data", (d) => { err += d; });
+    ch.on("error", reject);
+    ch.on("close", (code) => {
+      if (code !== 0 || /^(ERROR|HATA):/m.test(err)) return reject(new Error((err || "psql hata").trim() + "\nSQL: " + text.slice(0, 400)));
+      const rows = json ? JSON.parse(out.trim() || "[]") : [];
+      resolve({ rows, rowCount: rows.length });
+    });
+    ch.stdin.end(q + ";\n");
+  });
+}
+export class Pool {
+  constructor(o) { this.max = (o && o.max) || 10; this.used = 0; this.wait = []; }
+  on() {}
+  _take() { if (this.used < this.max) { this.used++; return Promise.resolve(); } return new Promise((r) => this.wait.push(r)); }
+  _give() { const n = this.wait.shift(); if (n) n(); else this.used--; }
+  async query(sql, params) { await this._take(); try { return await runAsync(sql, params); } finally { this._give(); } }
+  async connect() { await this._take(); const c = new Client(), rel = c.release.bind(c); let done = false; c.release = () => { if (done) return; done = true; rel(); this._give(); }; return c; }
+  async end() {}
+}
 export default { Pool, types: { setTypeParser() {} } };

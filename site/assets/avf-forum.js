@@ -103,7 +103,7 @@
           key === "yok" ? face : AVF.framed(face, key, "lg"), h("b", { text: name }), sub ? h("small", null, unlocked ? null : AVF.icon("lock"), h("span", { text: sub })) : null);
       }
       var frGrid = h("div", { class: "fs-frames" }, frameTile("yok", "Çerçevesiz", null, true, false),
-        (ST.frames || []).map(function (f) { return frameTile(f.key, f.name, f.staff ? "Ekibe özel" : f.unlocked ? null : (ST.levels[f.min - 1] || {}).name + " seviyesinde", f.unlocked, f.staff); }));
+        (ST.frames || []).map(function (f) { return frameTile(f.key, f.name, f.staff ? "AlpveFit'e özel" : f.unlocked ? null : (ST.levels[f.min - 1] || {}).name + " seviyesinde", f.unlocked, f.staff); }));
       var un = AVF.input("text", { maxlength: "20", value: ST.username, autocomplete: "username", spellcheck: "false", autocapitalize: "off", "aria-label": "Kullanıcı adı" });
       var pw = AVF.input("password", { autocomplete: "current-password", placeholder: "Mevcut şifreniz", "aria-label": "Mevcut şifre" });
       // canlı kural denetimi: yazarken her kuralın sağlanıp sağlanmadığı gösterilir (son karar sunucudadır)
@@ -252,7 +252,7 @@
           function (er) { hc.checked = !hc.checked; msg(box, AVF.errText(er), true); });
       });
       var consentRow = h("label", { class: "fs-tg" }, h("span", null, h("span", { text: "Sağlık verisi için açık rıza (KVKK)" }),
-        h("small", { class: "hint" }, h("span", { text: ST.healthConsentAt ? "Verildi: " + AVF.fmtDateTime(ST.healthConsentAt) + ". Forumda paylaştığın kilo, ölçü, tahlil ve sağlık bilgileri yalnız forum üyelerine gösterilir. " : "Verilmedi: forumu okuyabilirsin; konu açmak, yazmak ve gelişim fotoğrafı paylaşmak için gerekir. " }), h("a", { href: "/yasal/kvkk", text: "Aydınlatma metni" }))),
+        h("small", { class: "hint" }, h("span", { "data-notr": "", text: AVF.lang === "en" ? (ST.healthConsentAt ? "Given: " + AVF.fmtDateTime(ST.healthConsentAt) + ". Weight, measurements, lab results and health details you share in the forum are shown only to forum members. " : "Not given: you can read the forum; it is required to open topics, post and share progress photos. ") : (ST.healthConsentAt ? "Verildi: " + AVF.fmtDateTime(ST.healthConsentAt) + ". Forumda paylaştığın kilo, ölçü, tahlil ve sağlık bilgileri yalnız forum üyelerine gösterilir. " : "Verilmedi: forumu okuyabilirsin; konu açmak, yazmak ve gelişim fotoğrafı paylaşmak için gerekir. ") }), h("a", { href: "/yasal/kvkk", text: "Aydınlatma metni" }))),
         h("span", { class: "sw" }, hc, h("i")));
       return sec("eyeoff", "Gizlilik", "Forumda ne kadar göründüğünü sen belirle.", [h("div", { class: "fs-tgs" }, consentRow,
         h("label", { class: "fs-tg" + (open ? "" : " off") }, h("span", null, h("span", { text: "Çevrimiçi durumumu gizle" }), h("small", { class: "hint", text: "Açıkken profilinde, mesajlarında ve üye listesinde “çevrimiçi” işaretin görünmez." })),
@@ -276,7 +276,7 @@
           h("b", { "data-notr": "", text: "#" + nfm(X.rank) + " / " + nfm(X.ranked) }))) : null;
       var rules = [["file", "Konu açmak", P.topic], ["chat", "Mesaj yazmak", P.post], ["like", "Mesajına gelen beğeni", P.like], ["dislike", "Mesajına gelen beğenmeme", P.dislike], ["flag", "Haklı bulunan şikâyet", P.upheld]];
       return [h("section", { class: "card fs-lvh" }, h("span", { class: "fs-lvi" }, AVF.icon(lv.assigned ? "shield" : LV_ICON[Math.max(0, Math.min(7, lv.n - 1))])), h("div", { class: "fs-lvb" }, h("small", { text: "Şu anki seviyeniz" }),
-          h("div", { class: "fs-lvn" }, h("b", { text: lv.name }), lv.assigned ? h("span", { class: "chip", text: "Ekip unvanı" }) : h("span", { class: "chip", "data-notr": "", text: AVF.t("Seviye") + " " + lv.n + " / " + total })),
+          h("div", { class: "fs-lvn" }, h("b", { text: lv.name }), lv.assigned ? h("span", { class: "chip", text: "Atanmış unvan" }) : h("span", { class: "chip", "data-notr": "", text: AVF.t("Seviye") + " " + lv.n + " / " + total })),
           bar, rank,
           h("p", { class: "hint" }, AVF.icon(ST.messagingUnlocked ? "check" : "lock", "bico"), h("span", { text: ST.messagingUnlocked ? AVF.t("Özel mesajlaşma açık.") : AVF.t("Özel mesajlaşma " + L[R.messagingLevel - 1].name + " seviyesinde açılır.") })))),
         sec("award", "Seviyeler", "Forumdaki etkinliğinle puan toplarsın; puanın eşiği geçince seviyen kendiliğinden yükselir.", [
@@ -290,7 +290,7 @@
           h("ul", { class: "fs-pts" }, rules.map(function (x) {
             return h("li", null, h("span", { class: "tile sm" }, AVF.icon(x[0])), h("span", { text: x[1] }), h("b", { class: x[2] < 0 ? "neg" : "pos", "data-notr": "", text: (x[2] > 0 ? "+" : "") + x[2] }));
           })),
-          h("p", { class: "hint", text: "Toplam puan sıfırın altına düşmez. Moderatör ve ekip unvanları puanla değil, atamayla verilir." })]) : null];
+          h("p", { class: "hint", text: "Toplam puan sıfırın altına düşmez. Moderatör ve AlpveFit unvanları puanla değil, atamayla verilir." })]) : null];
     }
   };
 

@@ -1,8 +1,8 @@
-// Duyurular: sabit ve yoruma kapalı ekip yazıları (sıra: üstten alta).
+// Duyurular: sabit ve yoruma kapalı AlpveFit yazıları (sıra: üstten alta).
 export const DUYURULAR = [
   {
-    key: "duyuru-forum-kurallari", icon: "shield", rev: 3, category: "duyurular", locked: true, tags: ["duyuru", "baslangic"],
-    gifs: ["welcome team high five"],
+    key: "duyuru-forum-kurallari", icon: "shield", rev: 4, category: "duyurular", locked: true, tags: ["duyuru", "baslangic"],
+    gifs: ["welcome high five"],
     title: "Forum Kuralları — önce bunu oku, sonra sahne senin",
     body: `## Hoş geldin, demir kardeşi! 👋
 Burası AlpveFit'in üye forumu: antrenman, beslenme, takviye ve gelişim üzerine konuşan, birbirine destek olan insanların yeri. Kurallarımız az ama nettir; herkesin rahat ettiği bir salon gibi düşün.
@@ -10,8 +10,8 @@ Burası AlpveFit'in üye forumu: antrenman, beslenme, takviye ve gelişim üzeri
 [gif=1]
 
 ## [ikon=shield] Temel kurallar
-- [ikon=shield] Forum **18 yaşından büyükler** içindir. Ekip rehberlerini herkes okuyabilir; üye konularını görmek ve yazmak için **üye olup e-posta adresini onaylaman** gerekir.
-- [ikon=lock] Ekip paylaşımları yoruma kapalıdır; üyelerin açtığı her konu ise herkesin yorumuna ve beğenisine açıktır.
+- [ikon=shield] Forum **18 yaşından büyükler** içindir. AlpveFit rehberlerini herkes okuyabilir; üye konularını görmek ve yazmak için **üye olup e-posta adresini onaylaman** gerekir.
+- [ikon=lock] AlpveFit paylaşımları yoruma kapalıdır; üyelerin açtığı her konu ise herkesin yorumuna ve beğenisine açıktır.
 - [ikon=smile] **Saygılı ol.** Hakaret, taciz, nefret söylemi, kışkırtma yok. Tartış, ama insanı değil fikri eleştir.
 - [ikon=flag] **Siyaset, ideoloji ve din** tartışmaları ile **müstehcen içerik** yasaktır. Burada konu demir ve tabak.
 - [ikon=coin] **Satış, kaynak / tedarik, iletişim bilgisi** (telefon, e-posta, mesajlaşma uygulaması) ve **reklam kesinlikle yasaktır.** "Nereden bulurum?" sorusunun yanıtı bu forumda yok, olmayacak.
@@ -38,10 +38,10 @@ Tek istisnasız kural: bacak gününü atlayan, "bacak gününü atlıyorum" diy
 [/kutu]
 
 İyi antrenmanlar, bol pump! 💪
-— **AlpveFit Ekibi**`,
+— **AlpveFit**`,
   },
   {
-    key: "duyuru-icerik-bilgilendirmesi", icon: "microscope", rev: 2, category: "duyurular", locked: true, tags: ["duyuru", "saglik", "arastirma"],
+    key: "duyuru-icerik-bilgilendirmesi", icon: "microscope", rev: 3, category: "duyurular", locked: true, tags: ["duyuru", "saglik", "arastirma"],
     gifs: ["science reading glasses"],
     title: "Forum İçerik Bilgilendirmesi — okuduğun bilgiye nasıl bakmalısın?",
     body: `## Bu forum bir bilgi kütüphanesi, bir reçete defteri değil
@@ -73,12 +73,12 @@ Bir şeyin **farelerde** işe yaraması, **sende** işe yarayacağı anlamına g
 ## [ikon=flag] Yanlış bir bilgi mi gördün?
 Bilim güncellenir, biz de güncelleriz. Rehber yazılarımızda hatalı ya da eskimiş bir bilgi görürsen **Destek Taleplerim** üzerinden kaynağıyla birlikte bize yaz; kontrol edip düzeltiriz.
 
-— **AlpveFit Ekibi**`,
+— **AlpveFit**`,
   },
   {
-    key: "duyuru-biz-kimiz", icon: "users", rev: 2, category: "duyurular", locked: true, tags: ["duyuru"],
-    gifs: ["gym team celebration"],
-    title: "Biz Kimiz? — AlpveFit'in arkasındaki ekip ve forumun amacı",
+    key: "duyuru-biz-kimiz", icon: "users", rev: 3, category: "duyurular", locked: true, tags: ["duyuru"],
+    gifs: ["gym celebration"],
+    title: "Biz Kimiz? — AlpveFit ve forumun amacı",
     body: `## Merhaba, biz AlpveFit! 🙌
 AlpveFit, kişiye özel **beslenme, antrenman ve takviye programları** hazırlayan bir **uzaktan eğitim ve koçluk** platformudur. Programlarını koçun hazırlar, sen panelinden takip edersin; aklına takılanı da bu forumda toplulukla konuşursun.
 
@@ -102,15 +102,15 @@ Saygı | Yeni başlayan da yarışmacı da aynı saygıyı hak eder.
 Kişiye özel bir program istiyorsan forumda rastgele tavsiye toplamak yerine **Paketler** sayfasına göz at. Forum genel bilgi içindir; senin vücudun, geçmişin ve hedefin için en doğrusu koçunla yapılan plandır.
 [/kutu]
 
-## [ikon=users] Ekibe nasıl ulaşırsın?
+## [ikon=users] Bize nasıl ulaşırsın?
 - Forumla ilgili öneri ve sorunlar: **Destek Taleplerim → Yeni talep**
 - Kurallara aykırı içerik: mesajın altındaki **Şikâyet et**
 
 Aramıza hoş geldin. Şimdi git, bir konu aç ya da bir üyenin konusuna yanıt ver! 💪
-— **AlpveFit Ekibi**`,
+— **AlpveFit**`,
   },
   {
-    key: "duyuru-icerik-olusturma-kurallari", icon: "pen", rev: 2, category: "duyurular", locked: true, tags: ["duyuru", "baslangic"],
+    key: "duyuru-icerik-olusturma-kurallari", icon: "pen", rev: 3, category: "duyurular", locked: true, tags: ["duyuru", "baslangic"],
     gifs: ["typing keyboard fast"],
     title: "İçerik Oluşturma Kuralları — iyi bir konu nasıl açılır?",
     body: `## İyi bir konu = hızlı ve doğru yanıt
@@ -122,7 +122,7 @@ Aramıza hoş geldin. Şimdi git, bir konu aç ya da bir üyenin konusuna yanıt
 1. **Ara.** Üstteki arama kutusuna yazmaya başla; sorun büyük ihtimalle konuşulmuştur.
 2. **Sabitlenmiş rehberlere bak.** Protein, makro, TDEE, kreatin gibi temel konuların hepsinin kaynaklı rehberi var.
 3. **Doğru kategoriyi seç.** Beslenme sorusu **Beslenme**'ye, antrenman sorusu **Antrenman**'a, takviye sorusu **Takviye**'deki ilgili alt kategoriye (Supplement, Vitamin, Mineral), kendi sürecin **Gelişim Günlükleri**'ne. Hiçbirine uymuyorsa **Serbest Kürsü**.
-4. **Ekip rehberleri yoruma kapalıdır.** Sabitlenmiş bir rehberle ilgili sorunu, o rehberin kategorisinde yeni bir konu açarak sor; başlığa rehberin adını yazman yeterli.
+4. **AlpveFit rehberleri yoruma kapalıdır.** Sabitlenmiş bir rehberle ilgili sorunu, o rehberin kategorisinde yeni bir konu açarak sor; başlığa rehberin adını yazman yeterli.
 
 ## [ikon=file] Başlık nasıl yazılır?
 [tablo]
@@ -153,6 +153,6 @@ Gelişim fotoğrafı paylaşacaksan ışık önemli. Yukarıdan gelen spot ış�
 [/kutu]
 
 Hadi bakalım, ilk konunu aç! ✍️
-— **AlpveFit Ekibi**`,
+— **AlpveFit**`,
   },
 ];

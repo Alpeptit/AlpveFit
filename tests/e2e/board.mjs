@@ -210,7 +210,7 @@ r = await U.c.call("GET", "/board/u/" + A.username); chk("yöneticinin katılım
 r = await A.c.call("GET", "/board/u/" + U.username); chk("üyenin katılım tarihi görünür", !!r.body.joinedAt && !!r.body.forumSince, r.body.joinedAt);
 const off = sql(`SELECT u.username FROM users u JOIN forum_profiles f ON f.user_id = u.id WHERE f.is_official`);
 chk("resmî forum hesabı var ve giriş yapamaz", !!off && sql(`SELECT locked_reason FROM users WHERE username='${off}'`) === "system_account", off);
-r = await U.c.call("GET", "/board/u/" + off); chk("resmî hesap 'AlpveFit Ekibi' unvanıyla görünür", r.body.level.official === true && r.body.level.name === "AlpveFit Ekibi" && r.body.joinedAt === null, r.body.level);
+r = await U.c.call("GET", "/board/u/" + off); chk("resmî hesap 'AlpveFit' adı ve 'AlpveFit Rehber' unvanıyla görünür (ekip izlenimi yok)", r.body.level.official === true && r.body.level.name === "AlpveFit Rehber" && r.body.joinedAt === null && sql(`SELECT full_name FROM users WHERE username='${off}'`) === "AlpveFit", r.body.level);
 r = await U.c.call("POST", "/friends/request", { username: off }); chk("resmî hesaba arkadaşlık isteği gönderilemez", r.status === 404, r.body);
 r = await new Client().call("POST", "/auth/login", { identifier: off, password: "x", recaptchaToken: "t" }); chk("resmî hesapla giriş yapılamaz", r.status !== 200, r.status);
 // bildirim grupları

@@ -147,7 +147,7 @@
       } }, AVF.field("Yanıtınız", ta), eb, h("div", { class: "row" }, send))
         : h("div", { class: "ck-reply" }, h("b", null, AVF.icon("msg"), h("span", { text: "Yanıtınız" })), h("p", { "data-notr": "", text: r.coach_reply || "" }), h("small", { class: "hint", "data-notr": "", text: AVF.fmtDateTime(r.reviewed_at) })),
       h("div", { class: "row" }, h("button", { class: "btn ghost sm", type: "button", onclick: function () { tab = "uyeler"; hub = r.member_id; hubTab = "kocluk"; render(); } }, AVF.icon("user", "bico"), h("span", { text: "Üye ayrıntısı" })))];
-    var acc = AVF.accordion({ icon: "clipboard", title: r.full_name + " · " + ckWeek(r.week_start), sub: [r.user_code, r.weight_kg != null ? ckNum(r.weight_kg) + " kg" : null, open ? "İnceleme bekliyor" : "İncelendi " + AVF.fmtDateTime(r.reviewed_at)].filter(Boolean).join(" · "), content: content });
+    var acc = AVF.accordion({ icon: "clipboard", title: r.full_name + " · " + ckWeek(r.week_start), sub: [r.user_code, r.weight_kg != null ? ckNum(r.weight_kg) + " kg" : null, open ? AVF.t("İnceleme bekliyor") : (AVF.lang === "en" ? "Reviewed " : "İncelendi ") + AVF.fmtDateTime(r.reviewed_at)].filter(Boolean).join(" · "), subData: true, titleData: true, content: content });
     if (open) { var hd = acc.querySelector("button"); if (hd) hd.insertBefore(countdown(r.due_at, 24, true), hd.lastChild); }
     return acc;
   }
@@ -188,7 +188,7 @@
             t.status === "open" && t0.reply_due_at ? h("div", { class: "cd-box" }, countdown(t0.reply_due_at, 8), h("p", { class: "hint", text: "Yanıt süresi: 8 saat" })) : null,
             h("div", { class: "kv" },
               kv("id", "Ad Soyad", t.full_name), kv("user", "Kullanıcı adı", "@" + t.username), kv("mail", "E-posta", t.email), kv("list", "Konu", t.subject), t.plan_kind && AVF.KIND[t.plan_kind] ? kv(AVF.KIND[t.plan_kind].icon, "İlgili plan", AVF.t(AVF.KIND[t.plan_kind].label)) : null,
-              kv("clock", "Gönderilme", AVF.fmtFull ? AVF.fmtFull(t.created_at) : AVF.fmtDateTime(t.created_at)), t.status === "closed" ? kv("check", "Çözüldü olarak işaretleyen", t.closed_by === "admin" ? "Destek ekibi" : "Üye") : null),
+              kv("clock", "Gönderilme", AVF.fmtFull ? AVF.fmtFull(t.created_at) : AVF.fmtDateTime(t.created_at)), t.status === "closed" ? kv("check", "Çözüldü olarak işaretleyen", t.closed_by === "admin" ? "AlpveFit Destek" : "Üye") : null),
             thread(t.messages),
             t.status !== "closed" ? [replyForm(function (v, ids) { return api("POST", "/tickets/" + t.id + "/reply", { message: v, attachments: ids }).then(load); }),
               h("button", { class: "btn ghost sm", type: "button", style: "margin-top:10px", onclick: function () {
@@ -600,7 +600,7 @@
       var o = Object.assign({}, v, { paged: "1", page: String(page) });
       var qs = Object.keys(o).filter(function (k) { return o[k]; }).map(function (k) { return k + "=" + encodeURIComponent(o[k]); }).join("&");
       api("GET", "/members?" + qs).then(function (r) {
-        page = r.page; count.textContent = r.total + " üye" + (r.pages > 1 ? " · sayfa " + r.page + " / " + r.pages : "");
+        page = r.page; count.textContent = AVF.lang === "en" ? r.total + (r.total === 1 ? " member" : " members") + (r.pages > 1 ? " · page " + r.page + " / " + r.pages : "") : r.total + " üye" + (r.pages > 1 ? " · sayfa " + r.page + " / " + r.pages : "");
         if (!r.rows.length) return AVF.mount(list, AVF.state("users", "Sonuç yok", "Filtrelere uyan üye bulunamadı."));
         AVF.mount(list, h("div", { class: "card tbl-w" }, h("table", { class: "t stackm mtab mall" },
           h("thead", null, h("tr", null, ["Üye", "Kayıt", "Güvenlik", "Koçluk", "Forum", "Durum", ""].map(function (x) { return h("th", { text: x }); }))),
@@ -822,7 +822,7 @@
           api("PUT", "/members/" + m.id + "/forum", { levelOverride: lv.value || null, forumRole: mod.checked ? "moderator" : "member" }).then(function () { done("Forum ayarı kaydedildi."); }, fail);
         } }, AVF.icon("save", "bico"), "Forum ayarını kaydet")]);
       // durum: engelle / süreli yasak / kaldır
-      var reason = AVF.input("text", { maxlength: "300", placeholder: "Gerekçe (denetim kaydına yazılır)" });
+      var reason = AVF.input("text", { maxlength: "300", "aria-label": AVF.t("Gerekçe"), placeholder: "Gerekçe (denetim kaydına yazılır)" });
       var hours = h("select", { class: "inp", "aria-label": "Süre" }, [1, 2, 3, 6, 12, 24, 36, 48].map(function (x) { return h("option", { value: String(x), text: x + " saat" }); }));
       var isAdm = m.role === "admin";
       var stateSec = msec("shield", "Engelleme ve süreli yasak", "Engel süresizdir; süreli yasak en fazla 48 saattir ve süre dolunca kendiliğinden kalkar. Her ikisinde de üyenin açık oturumları kapanır ve şifre sıfırlamayla kaldırılamaz.", isAdm ? [h("p", { class: "hint", text: "Yönetici hesaplarına uygulanamaz." })] : [reason,
@@ -841,7 +841,7 @@
             api("POST", "/members/" + m.id + "/unblock", {}).then(function () { done("Engel / yasak kaldırıldı."); }, fail);
           } }, AVF.icon("check", "bico"), "Engeli / yasağı kaldır") : null)]);
       // kalıcı yasak
-      var preason = AVF.input("text", { maxlength: "300", placeholder: "Gerekçe (en az 10 karakter)" }), code = AVF.codeInput({ "aria-label": "Google Authenticator kodunuz" });
+      var preason = AVF.input("text", { maxlength: "300", "aria-label": AVF.t("Gerekçe"), placeholder: "Gerekçe (en az 10 karakter)" }), code = AVF.codeInput({ "aria-label": "Google Authenticator kodunuz" });
       var permaSec = msec("trash", "Üye silme (kalıcı yasak)", "Hesap ve tüm verileri kalıcı olarak silinir; bu e-posta adresiyle yeniden kayıt olunamaz. Geri alınamaz — Google Authenticator kodunuz gerekir.", isAdm ? [h("p", { class: "hint", text: "Yönetici hesaplarına uygulanamaz." })] : [preason, AVF.field("Google Authenticator kodunuz", code, { optional: true }),
         h("button", { class: "btn danger sm", type: "button", onclick: function () {
           AVF.confirmDialog({ icon: "trash", danger: true, title: "Üye kalıcı olarak silinsin mi?", text: m.full_name + " (@" + m.username + ") ve tüm verileri silinecek. Bu işlem geri alınamaz.", confirm: "Kalıcı olarak sil", cancel: "Vazgeç" }).then(function (y) {
@@ -915,14 +915,14 @@
       }, function (e) { AVF.mount(list, AVF.state("alert", "Yüklenemedi", AVF.errText(e), h("button", { class: "btn", type: "button", onclick: function () { load(); } }, "Tekrar dene"))); });
     }
     function orderRow(o) {
-      var eb = h("div"), reason = AVF.input("text", { maxlength: "300", placeholder: "Gerekçe (en az 10 karakter)" }), tx = AVF.input("text", { maxlength: "80", placeholder: "Ödeme referansı (isteğe bağlı)" });
+      var eb = h("div"), reason = AVF.input("text", { maxlength: "300", "aria-label": AVF.t("Gerekçe"), placeholder: "Gerekçe (en az 10 karakter)" }), tx = AVF.input("text", { maxlength: "80", "aria-label": AVF.t("Ödeme referansı (isteğe bağlı)"), placeholder: "Ödeme referansı (isteğe bağlı)" });
       var canApprove = o.status !== "paid" && o.status !== "cancelled";
       var defKinds = ["nutrition", "training", "supplement", "notes"].concat(o.pharmacology ? ["pharmacology"] : []);
       var kchk = KINDS.map(function (k) { return h("label", { class: "check", style: "margin:2px 0" }, h("input", { type: "checkbox", checked: defKinds.indexOf(k) >= 0, "data-k": k }), AVF.icon(AVF.KIND[k].icon), AVF.KIND[k].label); });
       var dsel = h("select", { class: "inp", "aria-label": "Teslim durumu", disabled: o.status !== "paid" }, Object.keys(DST).map(function (k) { return h("option", { value: k, text: DST[k][0], selected: o.delivery_status === k }); }));
       var ds = DST[o.delivery_status] || DST.waiting;
       var openDel = o.status === "paid" && o.delivery_status !== "delivered" && o.plans_due_at;
-      var acc = AVF.accordion({ icon: "tag", title: o.order_number + " · " + (OSTATUS[o.status] || o.status) + (o.status === "paid" ? " · " + ds[0] : ""), sub: [o.member_name || o.buyer_name, o.username ? "@" + o.username : "", AVF.fmtDateTime(o.created_at)].filter(Boolean).join(" · "), content: [
+      var acc = AVF.accordion({ icon: "tag", title: o.order_number + " · " + (OSTATUS[o.status] || o.status) + (o.status === "paid" ? " · " + ds[0] : ""), sub: [o.member_name || o.buyer_name, o.username ? "@" + o.username : "", AVF.fmtDateTime(o.created_at)].filter(Boolean).join(" · "), subData: true, content: [
         openDel ? h("div", { class: "cd-box" }, countdown(o.plans_due_at, 24), h("p", { class: "hint", text: "Ödeme onayından itibaren 24 saat içinde planlar teslim edilmelidir. Teslim zamanı: " + (AVF.fmtFull ? AVF.fmtFull(o.plans_due_at) : AVF.fmtDateTime(o.plans_due_at)) })) : null,
         h("div", { class: "kv" }, kv("id", "Ad Soyad", o.member_name || o.buyer_name), kv("user", "Kullanıcı adı", o.username ? "@" + o.username : "—"), kv("mail", "E-posta", o.buyer_email),
           kv("clock", "Sipariş zamanı", AVF.fmtFull ? AVF.fmtFull(o.created_at) : AVF.fmtDateTime(o.created_at)), kv("list", "Paket", pkgText(o)), o.paid_at ? kv("card", "Ödeme zamanı", AVF.fmtFull ? AVF.fmtFull(o.paid_at) : AVF.fmtDateTime(o.paid_at)) : null,
@@ -1316,7 +1316,7 @@
     function auditRow(r) {
       var d = r.details || {}, keys = Object.keys(d);
       return AVF.accordion({ icon: /member_|user_role/.test(r.action) ? "shield" : /ticket/.test(r.action) ? "headset" : /order/.test(r.action) ? "tag" : /plan/.test(r.action) ? "list" : "bolt",
-        title: (ACTION_TR[r.action] || r.action), sub: AVF.fmtDateTime(r.created_at) + " · " + (r.actor_name ? r.actor_name + (r.actor_username ? " (@" + r.actor_username + ")" : "") : "Sistem") + (r.target_name ? " → " + r.target_name : ""),
+        title: (ACTION_TR[r.action] || r.action), sub: AVF.fmtDateTime(r.created_at) + " · " + (r.actor_name ? r.actor_name + (r.actor_username ? " (@" + r.actor_username + ")" : "") : AVF.t("Sistem")) + (r.target_name ? " → " + r.target_name : ""), subData: true,
         content: [h("div", { class: "kv" }, kv("clock", "Zaman", AVF.fmtFull ? AVF.fmtFull(r.created_at) : AVF.fmtDateTime(r.created_at)), kv("user", "İşlemi yapan", r.actor_name ? r.actor_name + (r.actor_username ? " (@" + r.actor_username + ")" : "") + (r.actor_role ? " · " + (ROLES[r.actor_role] || r.actor_role) : "") : "Sistem"),
           kv("bolt", "İşlem kodu", r.action), kv("tag", "Hedef türü", r.target_type), kv("id", "Hedef", r.target_name ? r.target_name + (r.target_username ? " (@" + r.target_username + ")" : "") : r.target_id), kv("globe", "IP adresi", r.ip_address)),
           keys.length ? h("div", { class: "card", style: "padding:12px;margin-top:10px;background:var(--paper)" }, h("b", { text: "Ayrıntılar" }), h("dl", { class: "adl" }, keys.map(function (k) {

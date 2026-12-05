@@ -8,7 +8,8 @@ import { workoutIn, exerciseIn, rpeIn, LOG_BACK_DAYS, LOG_COLS } from "../utils/
 import { allowedExercises } from "./progress.js";
 
 export const workoutsRouter = withAsyncErrors(express.Router());
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+import { isIsoDate } from "../utils/date.js";
+const DATE_RE = { test: isIsoDate };   // v42: takvimde var olan tarih (yalnız biçim değil)
 const TODAY = `(now() AT TIME ZONE 'Europe/Istanbul')::date`;
 
 async function canLog(uid) {

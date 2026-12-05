@@ -1,7 +1,7 @@
-// AlpveFit Ekibi'nin sabit forum içerikleri: açılışta (migration sonrası) eksik olanlar eklenir, sürümü artanlar güncellenir.
+// AlpveFit'in sabit forum içerikleri: açılışta (migration sonrası) eksik olanlar eklenir, sürümü artanlar güncellenir.
 // İçerik kaynakları src/forum/content/*.js içindedir. Bir moderatörün kaldırdığı içerik geri getirilmez.
 //
-// Resmî hesap: giriş yapamaz (kalıcı kilit + kullanılamaz şifre, ".invalid" e-posta), yetkisi yoktur; forumda "AlpveFit Ekibi" unvanıyla görünür.
+// Resmî hesap: giriş yapamaz (kalıcı kilit + kullanılamaz şifre, ".invalid" e-posta), yetkisi yoktur; forumda "AlpveFit" adı ve "AlpveFit Rehber" unvanıyla görünür.
 // GIF'ler GIPHY'den (anahtar varsa) "g" derecesiyle aranır, sunucuya indirilip mesaja bağlanır (ziyaretçi GIPHY'ye bağlanmaz).
 import crypto from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -27,7 +27,7 @@ async function officialAccount() {
     const hash = await bcrypt.hash(crypto.randomBytes(48).toString("base64"), 12);   // kimsenin bilmediği şifre
     id = (await pool.query(
       `INSERT INTO users (full_name, username, email, password_hash, email_verified_at, role, member_status, locked_at, locked_reason)
-       VALUES ('AlpveFit Ekibi', $1, $2, $3, now(), 'user', 'active', now(), 'system_account') RETURNING id`, [username, OFFICIAL_EMAIL, hash])).rows[0].id;
+       VALUES ('AlpveFit', $1, $2, $3, now(), 'user', 'active', now(), 'system_account') RETURNING id`, [username, OFFICIAL_EMAIL, hash])).rows[0].id;
   }
   await pool.query(`INSERT INTO forum_profiles (user_id, is_official, rules_accepted_at) VALUES ($1, true, now())
       ON CONFLICT (user_id) DO UPDATE SET is_official = true, rules_accepted_at = coalesce(forum_profiles.rules_accepted_at, now())`, [id]);

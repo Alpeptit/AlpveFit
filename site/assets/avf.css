@@ -3254,3 +3254,7 @@ footer.foot{padding-bottom:env(safe-area-inset-bottom)}
 .tl-c p{margin:2px 0 0;color:var(--text);font-size:13.5px}
 @media (max-width:560px){.gr-prs li{flex-wrap:wrap;row-gap:4px}.gr-v{flex-direction:row;align-items:baseline;gap:8px;width:100%;justify-content:flex-start;padding-left:2px}.gr-card{padding:14px}}
 @media (max-width:560px){.td-h{flex-wrap:wrap}.td-h>.btn{flex:1 0 100%;justify-content:center}}
+/* v42: dar ekranda taşma düzeltmeleri — kaydırmalı filtre şeridi bölüm kenar boşluğuyla (16 px) hizalı; antrenman kaydının ölçü seçici 2×2 ızgara */
+@media (max-width:600px){.wrap.section .tfilter{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}}
+@media (max-width:560px){.useg.wl-seg{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:3px}.useg.wl-seg-range{grid-template-columns:repeat(3,1fr)}.useg.wl-seg button{min-width:0;white-space:normal;line-height:1.2}
+  .wl-h{flex-wrap:wrap}.wl-h>.btn{flex:1 0 100%;justify-content:center}}

@@ -19,7 +19,7 @@ export const FRAMES = [
   { key: "tanri",    name: "Ayna Tanrısı",      min: 8 },
   { key: "mod",      name: "Moderatör Kalkanı", role: "moderator" },
   { key: "admin",    name: "AlpveFit",          role: "admin" },
-  { key: "ekip",     name: "AlpveFit Ekibi",    role: "official" },
+  { key: "ekip",     name: "AlpveFit Rehber",   role: "official" },
 ];
 const BY = Object.fromEntries(FRAMES.map((f) => [f.key, f]));
 

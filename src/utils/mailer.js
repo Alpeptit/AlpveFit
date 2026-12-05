@@ -115,7 +115,8 @@ export function hmacToken(value) { return hashCode(String(value ?? "")); }
 
 /** Zamanlama saldırısına karşı sabit süreli karşılaştırma. */
 function codeMatches(inputCode, storedHashHex) {
-  const computed = Buffer.from(hashCode(inputCode || ""), "hex");
+  // v42: yalnız metin kabul edilir (sayı / dizi / nesne gelirse özetleme hata fırlatıp 500 veriyordu); yanlış kod gibi işlenir
+  const computed = Buffer.from(hashCode(typeof inputCode === "string" ? inputCode : ""), "hex");
   const stored = Buffer.from(storedHashHex, "hex");
   // Buffer uzunlukları farklıysa timingSafeEqual hata fırlatır — ikisi de
   // her zaman SHA256 (32 bayt) çıktısı olduğu için bu normalde olmaz, ama

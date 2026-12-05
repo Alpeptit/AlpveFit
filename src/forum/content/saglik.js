@@ -1,7 +1,7 @@
-// Sağlık rehberleri: sabit ve yoruma kapalı ekip yazıları. Tanı ya da tedavi önerisi içermez; yorum hekimindir.
+// Sağlık rehberleri: sabit ve yoruma kapalı AlpveFit yazıları. Tanı ya da tedavi önerisi içermez; yorum hekimindir.
 export const SAGLIK = [
   {
-    key: "saglik-kan-tahlili-okuma", icon: "pulse", rev: 1, category: "farmakoloji", locked: true, tags: ["kan-tahlili", "saglik", "karaciger", "kalp", "hormon"],
+    key: "saglik-kan-tahlili-okuma", icon: "pulse", rev: 2, category: "farmakoloji", locked: true, tags: ["kan-tahlili", "saglik", "karaciger", "kalp", "hormon"],
     gifs: ["blood test lab", "doctor thumbs up"],
     title: "Kan Tahlili Nasıl Okunur? Hormon, karaciğer, böbrek, kalp — sporcunun rehberi",
     body: `## Önce üç altın kural
@@ -114,6 +114,6 @@ Gözlerde ya da ciltte sararma, koyu idrar | Karaciğer — aynı gün hekime
 Tahlilden bir gün önce "son bir bacak günü" yapanların AST'si, hekiminin kaşlarıyla birlikte yükselir. Bacak günü kaçmaz; tahlili bir gün sonraya alırsın. 🦵📈
 [/kutu]
 
-— **AlpveFit Ekibi**`,
+— **AlpveFit**`,
   },
 ];

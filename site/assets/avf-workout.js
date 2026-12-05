@@ -208,7 +208,7 @@
     asc.forEach(function (r) { var v = m.get(r); if (v != null && v > best) { if (best > -Infinity) prSet[r.log_date] = true; best = v; } });
     var pts = inRange.slice().reverse().filter(function (r) { return m.get(r) != null; }).map(function (r) { return { date: r.log_date, v: m.get(r), row: r, pr: !!prSet[r.log_date] }; });
     function seg(list, key, labelOf) {
-      return h("div", { class: "useg wl-seg", role: "radiogroup", "aria-label": T(key === "metric" ? "Gösterilen değer" : "Zaman aralığı") }, list.map(function (x) {
+      return h("div", { class: "useg wl-seg wl-seg-" + key, role: "radiogroup", "aria-label": T(key === "metric" ? "Gösterilen değer" : "Zaman aralığı") }, list.map(function (x) {
         var val = key === "metric" ? x.k : x[0], on = st[key] === val;
         return h("button", { type: "button", role: "radio", "aria-checked": String(on), "aria-pressed": String(on), class: on ? "on" : "", onclick: function () { st[key] = val; st.repaint(); } }, h("span", { text: labelOf(x) }));
       }));

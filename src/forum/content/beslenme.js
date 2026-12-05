@@ -1,7 +1,7 @@
-// Beslenme rehberleri: sabit ve yoruma kapalı ekip yazıları.
+// Beslenme rehberleri: sabit ve yoruma kapalı AlpveFit yazıları.
 export const BESLENME = [
   {
-    key: "beslenme-protein-nedir", icon: "egg", rev: 2, category: "beslenme", locked: true, tags: ["protein", "kas-kazanimi", "makro", "baslangic"],
+    key: "beslenme-protein-nedir", icon: "egg", rev: 3, category: "beslenme", locked: true, tags: ["protein", "kas-kazanimi", "makro", "baslangic"],
     gifs: ["chicken breast cooking", "protein shake gym"],
     title: "Protein Nedir? Ne kadar, ne zaman, hangi kaynaktan?",
     body: `## Protein: kasın tuğlası, ama tek başına duvar örmez
@@ -52,7 +52,7 @@ Böbrek hastalığı olanlar yüksek proteinli beslenmeye geçmeden önce mutlak
 - Günü 3–5 öğüne yay; her öğünde ~0,4 g/kg.
 - Antrenman olmadan protein yalnız pahalı bir yemektir. 😄
 
-Aklına takılan mı var? **Beslenme** kategorisinde yeni bir konu aç; topluluk ve ekip burada.`,
+Aklına takılan mı var? **Beslenme** kategorisinde yeni bir konu aç; topluluk ve AlpveFit burada.`,
   },
   {
     key: "beslenme-karbonhidrat-nedir", icon: "wheat", rev: 2, category: "beslenme", locked: true, tags: ["karbonhidrat", "makro", "kalori", "baslangic"],

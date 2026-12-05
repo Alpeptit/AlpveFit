@@ -1,4 +1,4 @@
-// Takviye rehberleri (Supplement / Vitamin / Mineral alt kategorileri): sabit ve yoruma kapalı ekip yazıları.
+// Takviye rehberleri (Supplement / Vitamin / Mineral alt kategorileri): sabit ve yoruma kapalı AlpveFit yazıları.
 export const TAKVIYE = [
   {
     key: "takviye-supplement-rehberi", icon: "pill", rev: 2, category: "supplement", locked: true, tags: ["arastirma", "kreatin", "kafein", "aminoasit", "efsane"],

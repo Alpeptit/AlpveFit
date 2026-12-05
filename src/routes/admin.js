@@ -23,6 +23,7 @@ import { estimateEnergy } from "../utils/energy.js";
 import { CHECKIN_SLA_H } from "../utils/checkinRules.js";
 import { LOG_COLS } from "../utils/workout.js";
 import { attentionList, memberTimeline } from "../services/coachInsights.js";
+import { isIsoDate } from "../utils/date.js";
 import { checkBan, recordFailure, clearFailures, sendLocked } from "../utils/rateLimit.js";
 import { validatePlanData, planDataHasContent } from "../utils/planData.js";
 import { notePlanChange } from "../utils/planNotify.js";
@@ -35,7 +36,7 @@ import { dropGrantAccess } from "../services/coachingGrants.js";
 
 export const adminRouter = withAsyncErrors(express.Router());
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE_RE = { test: isIsoDate };   // v42: takvimde var olan tarih (yalnız biçim değil; "2026-02-30" 500 veriyordu)
 const TITLE_MAX = 140, BODY_MAX = 20000;
 // Plan metni DÜZ METİNDİR: arayüz yalnız textContent ile yazar ve e-postaya hiç konmaz; bu yüzden HTML kaçışlanıp bozulmaz ("&", "<" olduğu gibi kalır).
 // Yalnız denetim karakterleri (NUL vb.) atılır, satır sonları normalleştirilir.
@@ -552,7 +553,7 @@ adminRouter.post("/members/:id/reset-2fa", requireAdmin, async (req, res) => {
   const { rows } = await pool.query(`UPDATE users SET two_factor_method = NULL, totp_enabled = false, totp_secret = NULL, backup_codes = NULL, totp_pending_secret = NULL, totp_pending_at = NULL,
       totp_last_step = NULL, token_version = token_version + 1 WHERE id = $1 AND totp_enabled RETURNING id`, [t.id]);
   if (!rows[0]) return res.status(409).json({ error: "Bu hesapta iki adımlı doğrulama zaten kapalı." });
-  await lockNotice(t.id, "İki adımlı doğrulamanız destek ekibi tarafından sıfırlandı. Hesap ayarlarınızdan yeniden kurmanızı öneririz.");
+  await lockNotice(t.id, "İki adımlı doğrulamanız AlpveFit destek tarafından sıfırlandı. Hesap ayarlarınızdan yeniden kurmanızı öneririz.");
   await logAudit(req.user.sub, "member_2fa_reset", "user", t.id, { reason }, ip(req));
   res.json({ ok: true });
 });

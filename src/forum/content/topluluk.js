@@ -1,7 +1,7 @@
-// Topluluk rehberleri (Gelişim Günlükleri, Serbest Kürsü): sabit ve yoruma kapalı ekip yazıları.
+// Topluluk rehberleri (Gelişim Günlükleri, Serbest Kürsü): sabit ve yoruma kapalı AlpveFit yazıları.
 export const TOPLULUK = [
   {
-    key: "gelisim-gunlugu-nasil-tutulur", icon: "chart", rev: 1, category: "gelisim-gunlukleri", locked: true, tags: ["motivasyon", "baslangic", "program"],
+    key: "gelisim-gunlugu-nasil-tutulur", icon: "chart", rev: 2, category: "gelisim-gunlukleri", locked: true, tags: ["motivasyon", "baslangic", "program"],
     gifs: ["progress tracking notebook", "slow and steady turtle"],
     title: "Gelişim Günlüğü Nasıl Tutulur? Takibini böyle yap",
     body: `## Ölçmediğini yönetemezsin
@@ -61,10 +61,10 @@ Not | Perşembe yorgundum, bacak hacmini 1 set azalttım.
 En çok okunan günlükler en hızlı değişenler değil; en **düzenli** yazanlar. Tutarlılık, Instagram filtresinden daha çok etkiler. 😄
 [/kutu]
 
-— **AlpveFit Ekibi**`,
+— **AlpveFit**`,
   },
   {
-    key: "gelisim-fotograf-kurallari", icon: "image", rev: 1, category: "gelisim-gunlukleri", locked: true, tags: ["duyuru", "baslangic", "motivasyon"],
+    key: "gelisim-fotograf-kurallari", icon: "image", rev: 2, category: "gelisim-gunlukleri", locked: true, tags: ["duyuru", "baslangic", "motivasyon"],
     gifs: ["mirror selfie gym"],
     title: "Fotoğraf Kuralları — Gelişim fotoğrafı nasıl paylaşılır?",
     body: `## Gelişim fotoğrafı burada serbest; sınırlar da net
@@ -107,10 +107,10 @@ Kurala aykırı fotoğraf **uyarısız kaldırılır**; tekrarında forumdan uza
 Tepeden vuran spot ışık herkese 6 pack hediye eder. Sabah, düz ışıkta çekilen fotoğraf ise gerçeği söyler; günlüğe yakışan da odur. 💡😄
 [/kutu]
 
-— **AlpveFit Ekibi**`,
+— **AlpveFit**`,
   },
   {
-    key: "serbest-kursu-kurallari", icon: "chat", rev: 1, category: "serbest-kursu", locked: true, tags: ["duyuru", "motivasyon", "baslangic"],
+    key: "serbest-kursu-kurallari", icon: "chat", rev: 2, category: "serbest-kursu", locked: true, tags: ["duyuru", "motivasyon", "baslangic"],
     gifs: ["friends chatting coffee"],
     title: "Serbest Kürsü Kuralları — Sohbetin adresi, ama başıboş değil",
     body: `## Serbest Kürsü nedir?
@@ -153,7 +153,7 @@ Yeni gelenlere "hoş geldin" demek bedava. İlk mesajını yazan birine verdiği
 Serbest Kürsü'nün resmî olmayan bir kuralı daha var: "Bugün antrenman var mı?" sorusunun tek doğru yanıtı "Var." 💪
 [/kutu]
 
-— **AlpveFit Ekibi**`,
+— **AlpveFit**`,
   },
   {
     key: "koca-sor", icon: "chat", rev: 2, category: "serbest-kursu", locked: true, tags: ["motivasyon", "baslangic", "program"],

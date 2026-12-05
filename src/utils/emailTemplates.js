@@ -279,7 +279,7 @@ export function planUpdatedMail(lang, o) {
 /** Forum seviyesi yükseldi. o: { name } */
 export function levelUpMail(lang, o) {
   const lg = L(lang), en = lg === "en", base = siteBase();
-  const EN = { "Yeni Başlayan": "Beginner", "Barın Çırağı": "Bar Apprentice", "Pump Avcısı": "Pump Hunter", "Demir Eri": "Iron Soldier", "Hacim Ustası": "Volume Master", "Sahne Savaşçısı": "Stage Warrior", "Demir Efsanesi": "Iron Legend", "Ayna Tanrısı": "Mirror God", "Moderatör": "Moderator", "Admin": "Admin", "AlpveFit": "AlpveFit", "AlpveFit Ekibi": "AlpveFit Team" };
+  const EN = { "Yeni Başlayan": "Beginner", "Barın Çırağı": "Bar Apprentice", "Pump Avcısı": "Pump Hunter", "Demir Eri": "Iron Soldier", "Hacim Ustası": "Volume Master", "Sahne Savaşçısı": "Stage Warrior", "Demir Efsanesi": "Iron Legend", "Ayna Tanrısı": "Mirror God", "Moderatör": "Moderator", "Admin": "Admin", "AlpveFit": "AlpveFit", "AlpveFit Rehber": "AlpveFit Guide" };
   const name = en ? EN[o.name] || o.name : o.name;
   const t = en ? "Congratulations — you reached a new level!" : "Tebrikler — yeni bir seviyeye ulaştınız!";
   const blocks = [
@@ -368,9 +368,9 @@ export function digestMail(lang, o) {
   const lg = L(lang), base = siteBase();
   const t = "Forumda bu hafta";
   const link = (x) => `<a href="${esc(x.url)}" style="color:${C.ink};font-weight:700;text-decoration:underline">${esc(x.title)}</a>`;
-  const blocks = [p(esc("Haftanın öne çıkan konuları, yeni ekip rehberleri ve bu haftanın meydan okuması aşağıda. İyi antrenmanlar!"))];
+  const blocks = [p(esc("Haftanın öne çıkan konuları, yeni AlpveFit rehberleri ve bu haftanın meydan okuması aşağıda. İyi antrenmanlar!"))];
   if (o.topics.length) blocks.push(p(`<b>Öne çıkan konular</b><br>${o.topics.map((x) => `• ${link(x)} <span style="color:${C.muted}">— ${esc(x.meta)}</span>`).join("<br>")}`));
-  if (o.guides.length) blocks.push(p(`<b>Yeni ekip rehberleri</b><br>${o.guides.map((x) => `• ${link(x)}`).join("<br>")}`));
+  if (o.guides.length) blocks.push(p(`<b>Yeni AlpveFit rehberleri</b><br>${o.guides.map((x) => `• ${link(x)}`).join("<br>")}`));
   if (o.challenge) blocks.push(callout(`<b>Haftanın meydan okuması: ${esc(o.challenge.title)}</b><br>${esc(o.challenge.text)} 7 günün en az 5'inde tamamla, rozeti kap!`));
   blocks.push(button("Foruma git", base ? `${base}/forum` : ""));
   blocks.push(p(`<span style="font-size:12.5px;color:${C.muted}">${esc("Bu e-postayı Forum Ayarları'nda haftalık özeti açtığın için alıyorsun. Kapatmak için:")} <a href="${esc(o.settingsUrl)}" style="color:${C.muted}">${esc("Bildirim ve Gizlilik")}</a></span>`));

@@ -100,7 +100,7 @@ forumRouter.put("/forum/me", requireAuth, async (req, res) => {
     if (key !== null && key !== "yok") {
       const st = await state(req.user.sub), f = FRAMES.find((x) => x.key === key);
       if (!f) return res.status(400).json({ error: "Böyle bir çerçeve yok.", field: "frame" });
-      if (!st.frames.some((x) => x.key === key && x.unlocked)) return res.status(403).json({ error: f.min ? `Bu çerçeve ${LEVELS[f.min - 1].name} seviyesinde açılır.` : "Bu çerçeve ekibe özeldir.", field: "frame" });
+      if (!st.frames.some((x) => x.key === key && x.unlocked)) return res.status(403).json({ error: f.min ? `Bu çerçeve ${LEVELS[f.min - 1].name} seviyesinde açılır.` : "Bu çerçeve AlpveFit hesaplarına özeldir.", field: "frame" });
     }
     vals.push(key); sets.push(`frame = $${vals.length}`);
   }
