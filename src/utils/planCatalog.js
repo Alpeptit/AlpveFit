@@ -216,6 +216,8 @@ export const SUPP_MACROS = {
   "Omega-3 (Balık Yağı)": { m: [900, 0, 0, 100], unitG: { "kapsül": 1, "mL": 0.92 } }, "Krill Yağı": { m: [900, 0, 0, 100], unitG: { "kapsül": 0.5 } }, "CLA": { m: [900, 0, 0, 100], unitG: { "kapsül": 1 } },
   "MCT Yağı": { m: [830, 0, 0, 100], unitG: { "mL": 0.94, "ölçek": 15 } },
 };
+// v38: "Aromasız" ibaresi yalnız sade (aromasız) satılan bu ürünlerde gösterilir; protein tozları aromalıdır, onlarda tipik değer kullanılır.
+export const SUPP_UNFLAVORED = ["Kreatin Monohidrat", "Kreatin HCl", "Kre-Alkalyn", "L-Glutamin", "L-Arjinin", "Taurin", "L-Sitrülin Malat"];
 export const SUPP_UNITS = ["g", "mg", "mcg", "IU", "kapsül", "tablet", "ölçek", "mL", "damla"];
 // v29: her supplementin ölçüldüğü birimler (ilki varsayılan). Toz ürünler gram / ölçek (gram değerinin lbs karşılığı arayüzde gösterilir),
 // vitaminler etikete göre IU / mcg / mg, mineraller mg / mcg, kapsül ve tablet ürünler adetle.
@@ -307,6 +309,6 @@ export function catalog() {
   return { foods: FOODS, foodGroups: FOOD_GROUPS, mealsMax: MEALS_MAX, mealsMin: MEALS_MIN, firstMeal: FIRST_MEAL, lastMeal: LAST_MEAL, fastMeals: FAST_MEALS, nutritionDaysMax: NUTRITION_DAYS_MAX, fixedNote: FIXED_NOTE, fixedNotes: FIXED_NOTES,
     groups: MUSCLE_GROUPS, daysMax: DAYS_MAX, exercisesMax: EXERCISES_PER_DAY_MAX, exercisesMin: EXERCISES_PER_DAY_MIN, setsMax: SETS_MAX, repsMin: REPS_MIN, repsMax: REPS_MAX, weekdays: WEEKDAYS,
     supps: SUPP_GROUPS, suppUnits: SUPP_UNITS, suppUnitMap: SUPP_UNIT_MAP, suppState: SUPP_STATE, suppWhen: SUPP_WHEN, itemsMax: ITEMS_MAX,
-    suppGlyph: SUPP_GLYPH, suppMacros: SUPP_MACROS, pharmaInfo: PHARMA_INFO,
+    suppGlyph: SUPP_GLYPH, suppMacros: SUPP_MACROS, suppUnflavored: SUPP_UNFLAVORED, pharmaInfo: PHARMA_INFO,
     pharma: PHARMA_GROUPS, pharmaFreq: PHARMA_FREQ, freqPerWeek: FREQ_PER_WEEK, doseUnits: DOSE_UNITS, notes: NOTE_FIELDS, noteMax: NOTE_MAX };
 }

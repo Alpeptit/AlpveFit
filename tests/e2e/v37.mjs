@@ -154,13 +154,14 @@ await u.goto(BASE + "/panel/takviye"); await u.waitForTimeout(1600);
 const slotTxt = await u.locator(".sp-slot").evaluateAll((els) => els.map((e) => e.querySelector(".pl-h b").textContent + "|" + (e.querySelector(".sp-num") || {}).textContent));
 chk("supplement öğün adları beslenmedekiyle aynı ve numaralı", slotTxt[0] === "Sabah Kahvaltısı|1" && slotTxt[1] === "2. Öğün|2" && slotTxt.some((x) => x === "Son Öğün|S"), slotTxt);
 chk("açlık / tokluk belirtilmeyen supplementte 'Fark etmez'", /Fark etmez/.test(await u.locator('.sp-slot[data-slot="morning"]').innerText()), null);
-chk("toz ürünlerde 'Aromasız değer' ibaresi ve açıklama", (await u.locator('.sp-slot[data-slot="morning"] .sp-aro').count()) === 1 && (await u.locator('.sp-slot[data-slot="last"] .sp-aro').count()) === 0 && /AROMASIZ/.test((await u.locator(".pl-view").allInnerTexts()).join("\n")), null);
+// v38: "Aromasız" yalnız kreatin, glutamin, arjinin, taurin, sitrülin; whey'de yok
+chk("kreatinde 'Aromasız' ibaresi var, whey'de yok", (await u.locator('.sp-slot[data-slot="morning"] .sp-aro').count()) === 1 && (await u.locator('.sp-slot[data-slot="m2"] .sp-aro').count()) === 0 && (await u.locator('.sp-slot[data-slot="last"] .sp-aro').count()) === 0 && /aromasız \(sade\) ürün olarak planlanmıştır/.test((await u.locator(".pl-view").allInnerTexts()).join("\n")), null);
 chk("protein supplementinde 'beslenmede de görünür, bir kez alın' uyarısı", /bir kez alın/.test(await u.locator('.sp-slot[data-slot="m2"]').innerText()), null);
 if (SHOT) await u.locator(".sp-slots").screenshot({ path: SHOT + "/v37-supp.png" });
 
 await u.goto(BASE + "/panel/beslenme"); await u.waitForTimeout(1600);
 const ps = u.locator(".pl-list li.pl-psup");
-chk("protein supplementi beslenmede 2. öğünde, uyarıyla (ayrı porsiyon değil)", (await u.locator('.pl-fold[data-k]').count() >= 0) && (await ps.count()) >= 1 && /ayrı bir porsiyon değildir/.test(await ps.first().innerText()), await ps.count());
+chk("protein supplementi beslenmede 2. öğünde, makrosuyla (1 ölçek = 120 kcal) ve uyarıyla", (await u.locator('.pl-fold[data-k]').count() >= 0) && (await ps.count()) >= 1 && /bir porsiyon daha almayın/.test(await ps.first().innerText()) && /120 kcal/.test(await ps.first().innerText()), await ps.count());
 chk("antrenman sonrası protein 'öğün dışı' kutusunda", /Öğün dışı protein supplementi/.test((await u.locator(".pl-view").allInnerTexts()).join("\n")), null);
 if (SHOT) { await ps.first().scrollIntoViewIfNeeded(); await u.evaluate(() => scrollBy(0, -140)); await u.locator(".pl-fold", { has: ps.first() }).screenshot({ path: SHOT + "/v37-protein.png" }); }
 
