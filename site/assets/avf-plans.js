@@ -313,7 +313,9 @@
       var sets = 0, reps = 0, perG = {}, cardio = 0;
       dy.exercises.forEach(function (e) { if (e.group === "cardio") { cardio += e.minutes || 0; return; } sets += e.sets; reps += e.sets * repsAvg(e.reps); perG[e.group] = (perG[e.group] || 0) + e.sets; });
       return h("section", { class: "pl-card" },
-        h("div", { class: "pl-h" }, h("span", { class: "tile" }, AVF.icon("dumb")), h("div", null, h("b", { "data-notr": "", text: dy.title }), h("small", { text: dy.groups.map(function (k) { var g = groupOf(k); return g ? short(g.name) : k; }).join(" · ") }))),
+        h("div", { class: "pl-h" }, h("span", { class: "tile" }, AVF.icon("dumb")), h("div", { style: "flex:1;min-width:0" }, h("b", { "data-notr": "", text: dy.title }), h("small", { text: dy.groups.map(function (k) { var g = groupOf(k); return g ? short(g.name) : k; }).join(" · ") })),
+          // v41: canlı antrenman modu (yalnız üyenin kendi panelinde)
+          canLog && AVF.liveWorkout && dy.exercises.some(function (e) { return e.group !== "cardio"; }) ? h("button", { type: "button", class: "btn sm pl-live", onclick: function () { AVF.liveWorkout(dy); } }, AVF.icon("play", "bico"), h("span", { text: "Antrenmanı başlat" })) : null),
         // v36: günün kas grupları — her grup için çalışan bölgesi işaretli vücut simgesi
         dy.groups.length ? h("div", { class: "tg-row", role: "list", "aria-label": T("Bu günün kas grupları") }, dy.groups.map(function (k) {
           var g = groupOf(k), sets = 0, n = 0; dy.exercises.forEach(function (e) { if (e.group === k) { n++; sets += e.sets || 0; } });
@@ -1184,4 +1186,115 @@
     })), AVF.field("Genel not", gnote, { optional: true, icon: "notes" }));
     return { get: function () { return d; } };
   }
+
+  // ------------------------------------------------------------------ v41: BUGÜN — günün beslenmesi, antrenmanı, supplementleri, haftalık kontrol
+  /** İstanbul saatine göre bugünün tarihi (YYYY-MM-DD) ve hafta günü (0 = Pazartesi) */
+  AVF.todayInfo = function () {
+    var d = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" }), wd = (new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7;
+    return { date: d, wd: wd };
+  };
+  /** Plan günleri arasından bugünkü: hafta günüyle yazılmışsa o gün (yoksa null = plan dışı gün); tek günse o; numaralı / adlı günlerde
+   *  üyenin bugün için seçtiği gün (hatırlanır). { idx, mode: "week" | "single" | "pick" | "off" } */
+  AVF.todayPick = function (titles, key) {
+    if (!titles || titles.length <= 1) return { idx: 0, mode: "single" };
+    var W = WK(), ti = AVF.todayInfo(), named = titles.every(function (t) { return W.indexOf(t) >= 0; });
+    if (named) { var i = titles.indexOf(W[ti.wd]); return i >= 0 ? { idx: i, mode: "week" } : { idx: -1, mode: "off" }; }
+    var s = null; try { s = JSON.parse(localStorage.getItem("avf_today_" + key) || "null"); } catch (e) { /* yok */ }
+    return { idx: s && s.d === ti.date && s.i < titles.length ? s.i : 0, mode: "pick", chosen: !!(s && s.d === ti.date) };
+  };
+  function rememberPick(key, i) { try { localStorage.setItem("avf_today_" + key, JSON.stringify({ d: AVF.todayInfo().date, i: i })); } catch (e) { /* yok */ } }
+  function dayChooser(titles, cur, key, onPick) {
+    return h("div", { class: "td-pick" }, h("small", { text: "Bugün programın hangi günü?" }),
+      h("div", { class: "useg td-seg", role: "radiogroup", "aria-label": T("Bugün programın hangi günü?") }, titles.map(function (t, i) {
+        return h("button", { type: "button", role: "radio", "aria-checked": String(i === cur), "aria-pressed": String(i === cur), onclick: function () { rememberPick(key, i); onPick(); } }, h("span", { "data-notr": "", text: t }));
+      })));
+  }
+  function tdCard(icon, title, sub, action, body, cls) {
+    return h("section", { class: "card td-card" + (cls ? " " + cls : "") },
+      h("div", { class: "td-h" }, h("span", { class: "tile" }, AVF.icon(icon)), h("div", { style: "flex:1;min-width:0" }, h("h3", { text: title }), sub ? h("small", { "data-notr": "", text: sub }) : null), action || null), body);
+  }
+  /** Supplement "alındı" işaretleri bu cihazda, gün gün tutulur */
+  function spDone(date) { try { return JSON.parse(localStorage.getItem("avf_spd_" + date) || "{}"); } catch (e) { return {}; } }
+  function spSave(date, o) { try { localStorage.setItem("avf_spd_" + date, JSON.stringify(o)); Object.keys(localStorage).forEach(function (k) { if (/^avf_spd_/.test(k) && k < "avf_spd_" + date.slice(0, 8)) localStorage.removeItem(k); }); } catch (e) { /* yok */ } }
+
+  /** o: { nut, tr, sp (plan verileri, yoksa null), wk: { rows } | null, ck: { current, editable, weekStart } | null, onStart(day) } */
+  AVF.todayView = function (o, repaint) {
+    var ti = AVF.todayInfo(), W = WK(), cards = [], chips = [];
+    var dateTxt = new Date(ti.date + "T12:00:00Z").toLocaleDateString(EN() ? "en-GB" : "tr-TR", { day: "numeric", month: "long", timeZone: "UTC" });
+    // ---- beslenme
+    var nd = o.nut, nDays = nd ? (nd.days || [{ title: "", meals: nd.meals || [], note: "" }]) : [], nPick = nd ? AVF.todayPick(nDays.map(function (x) { return x.title; }), "nut") : null;
+    if (nd) {
+      var dy = nPick.idx >= 0 ? nDays[nPick.idx] : null, body;
+      if (!dy) body = h("p", { class: "hint", text: "Beslenme programınızda bugün için ayrı bir gün yazılmamış." });
+      else {
+        var C = dayCalc(dy, o.sp), n = dy.meals.length, prot = AVF.proteinSupps(o.sp, dy.title, n);
+        body = [nPick.mode === "pick" ? dayChooser(nDays.map(function (x, i) { return x.title || (i + 1) + ". Gün"; }), nPick.idx, "nut", repaint) : null,
+          h("ol", { class: "td-meals" }, dy.meals.map(function (m, i) {
+            var rows = m.items.map(function (it) { var f = foodOf(it.food); return f ? { f: f, it: it, mc: macro(f, it.qty, it.basis) } : null; }).filter(Boolean);
+            var pm = prot.filter(function (p) { return p.meal === i; }), t = sum(rows.map(function (r) { return r.mc; }).concat(pm.map(function (p) { return intakeMacro(p.it); }).filter(Boolean)));
+            return h("li", null, h("div", { class: "td-mh" }, h("span", { class: "sp-num", "data-notr": "", text: i === n - 1 && n > 1 ? "S" : String(i + 1) }), h("b", { text: mealName(i, n, nd.fast) }), h("small", { "data-notr": "", text: nf(t.kcal, 0) + " kcal" })),
+              h("p", { "data-notr": "", text: rows.map(function (r) { return T(r.f.name) + " " + (r.f.unit === "adet" ? r.it.qty + (EN() ? " pcs" : " adet") : nf(r.it.qty, 1) + " g" + (r.it.basis === "cooked" ? (EN() ? " (cooked)" : " (pişmiş)") : "")); })
+                .concat(pm.map(function (p) { return T(p.it.name) + " " + nf(p.it.amount, 3) + " " + T(p.it.unit); })).join(" · ") }));
+          })), macroBar(C.total, true), targetDiff(C.total, nd.target)];
+        chips.push(["flame", nf(C.total.kcal, 0) + " kcal" + (nd.target ? " / " + nf(nd.target.kcal, 0) : "")]);
+      }
+      cards.push(tdCard("utensils", "Beslenme", dy ? (dy.title || T("Her gün")) + " · " + dy.meals.length + (EN() ? " meals" : " öğün") : "", null,
+        [body, h("a", { class: "lnk sm td-more", href: "/panel/beslenme", "data-link": "" }, h("span", { text: "Programın tamamı" }), AVF.icon("arrow", "bico"))], "td-nut"));
+    }
+    // ---- antrenman
+    var tr = o.tr, tPick = tr && tr.days && tr.days.length ? AVF.todayPick(tr.days.map(function (x) { return x.title; }), "tr") : null;
+    if (tPick) {
+      var tdy = tPick.idx >= 0 ? tr.days[tPick.idx] : null, logged = {};
+      ((o.wk && o.wk.rows) || []).forEach(function (r) { if (r.log_date === ti.date) logged[r.exercise] = r; });
+      var tbody, act = null;
+      if (!tdy) { tbody = h("div", { class: "td-rest" }, AVF.icon("moon"), h("div", null, h("b", { text: "Bugün dinlenme günü" }), h("small", { "data-notr": "", text: EN() ? "Your program has no workout for " + T(W[ti.wd]) + ". Recovery is part of progress too." : "Programınızda " + W[ti.wd] + " için antrenman yok. Toparlanma da gelişimin parçası." }))); chips.push(["moon", T("Dinlenme günü")]); }
+      else {
+        var ex = tdy.exercises.filter(function (e) { return e.group !== "cardio"; }), done = ex.filter(function (e) { return logged[e.name]; }).length;
+        chips.push(["dumb", done + "/" + ex.length + (EN() ? " exercises logged" : " hareket kaydedildi")]);
+        act = ex.length ? h("button", { type: "button", class: "btn td-go", onclick: function () { o.onStart && o.onStart(tdy); } }, AVF.icon("play", "bico"), h("span", { text: done ? (done === ex.length ? "Yeniden başlat" : "Kaldığın yerden devam et") : "Antrenmanı başlat" })) : null;
+        tbody = [tPick.mode === "pick" ? dayChooser(tr.days.map(function (x) { return x.title; }), tPick.idx, "tr", repaint) : null,
+          h("div", { class: "td-prog", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(ex.length), "aria-valuenow": String(done), "aria-label": T("Kaydedilen hareketler") }, h("i", { style: "width:" + (ex.length ? Math.round(done / ex.length * 100) : 0) + "%" })),
+          h("ol", { class: "td-ex" }, tdy.exercises.map(function (e) {
+            var L = logged[e.name];
+            return h("li", { class: L ? "done" : "" }, h("span", { class: "td-ck", "aria-hidden": "true" }, L ? AVF.icon("check") : null),
+              h("div", { style: "flex:1;min-width:0" }, h("b", { "data-notr": "", text: e.name }), h("small", { "data-notr": "", text: L ? L.sets.map(function (s) { return (s.w > 0 ? nf(s.w, 2) : (EN() ? "BW" : "VA")) + "×" + s.r; }).join(", ") : e.group === "cardio" ? e.minutes + (EN() ? " min" : " dk") : e.sets + " × " + e.reps })),
+              e.group !== "cardio" && AVF.workoutButton ? AVF.workoutButton(e, o.onLogged) : null);
+          })), act];
+      }
+      cards.push(tdCard("dumb", "Antrenman", tdy ? tdy.title : W[ti.wd], null, [tbody, h("a", { class: "lnk sm td-more", href: "/panel/antrenman", "data-link": "" }, h("span", { text: "Programın tamamı" }), AVF.icon("arrow", "bico"))], "td-tr"));
+    }
+    // ---- supplement (bugüne düşenler, öğün sırasıyla; alındı işareti)
+    var sd = o.sp;
+    if (sd && sd.items && sd.items.length) {
+      var dTitle = nd && nPick && nPick.idx >= 0 ? nDays[nPick.idx].title : W[ti.wd], its = suppForDay(sd, W.indexOf(dTitle) >= 0 ? dTitle : W[ti.wd]);
+      var slots = AVF.suppSlots({ items: its }, AVF.mealCount(nd)), dn = spDone(ti.date), total = 0, got = 0;
+      var list = h("ol", { class: "td-sp" }, slots.map(function (w) {
+        var at = its.filter(function (it) { return (it.when || []).indexOf(w[0]) >= 0; });
+        if (!at.length) return null;
+        return h("li", null, h("div", { class: "td-mh" }, slotNum(w) ? h("span", { class: "sp-num", "data-notr": "", text: slotNum(w) }) : AVF.icon(slotIcon(w[0])), h("b", { text: slotLabel(w, nd && nd.fast) })),
+          h("ul", null, at.map(function (it) {
+            var k = w[0] + "|" + it.name; total++; if (dn[k]) got++;
+            var cb = h("input", { type: "checkbox", checked: !!dn[k], onchange: function () { var x = spDone(ti.date); if (cb.checked) x[k] = 1; else delete x[k]; spSave(ti.date, x); repaint(); } });
+            return h("li", null, h("label", { class: "td-cb" }, cb, AVF.suppGlyph(CAT, it.name), h("span", { "data-notr": "", text: T(it.name) }), h("b", { "data-notr": "", text: nf(it.amount, 3) + " " + T(it.unit) }), stateChip(it.state)));
+          })));
+      }));
+      chips.push(["pill", got + "/" + total + (EN() ? " supplements taken" : " supplement alındı")]);
+      cards.push(tdCard("pill", "Supplementler", got + "/" + total + (EN() ? " taken" : " alındı"), null, [list, h("small", { class: "hint", text: "İşaretler bu cihazda, yalnız bugün için tutulur." })], "td-sp-c"));
+    }
+    // ---- haftalık kontrol
+    if (o.ck) {
+      var cur = o.ck.current, sent = !!cur, reviewed = cur && cur.reviewed_at;
+      var end = new Date(o.ck.weekStart + "T12:00:00Z"); end.setUTCDate(end.getUTCDate() + 6);
+      var endTxt = end.toLocaleDateString(EN() ? "en-GB" : "tr-TR", { weekday: "long", timeZone: "UTC" });
+      chips.push(["clipboard", reviewed ? T("Kontrol yanıtlandı") : sent ? T("Kontrol gönderildi") : T("Kontrol bekleniyor")]);
+      cards.push(tdCard("clipboard", "Haftalık kontrol", reviewed ? T("Koçunuz yanıtladı") : sent ? T("Bu hafta gönderildi") : (EN() ? "Due by " : "Son gün: ") + endTxt,
+        h("a", { class: "btn" + (sent ? " ghost" : ""), href: "/panel/haftalik-kontrol", "data-link": "" }, h("span", { text: reviewed ? "Yanıtı gör" : sent ? "Düzenle" : "Formu doldur" })),
+        h("p", { class: "hint", text: reviewed ? "Koçunuzun bu haftaki yorumu hazır." : sent ? "Koçunuz formunuzu inceleyip yanıtlayacak." : "Kilonuzu, uyumunuzu, uykunuzu ve enerjinizi 1 dakikada paylaşın; koçunuz planınızı buna göre ayarlar." }), "td-ck-c" + (sent ? "" : " is-due")));
+    }
+    if (!cards.length) return null;
+    return h("section", { class: "td", "aria-labelledby": "td-t" },
+      h("div", { class: "td-top" }, h("div", null, h("h2", { class: "ptitle", id: "td-t", text: "Bugün" }), h("small", { class: "td-date", "data-notr": "", text: (EN() ? T(W[ti.wd]) : W[ti.wd]) + ", " + dateTxt })),
+        h("ul", { class: "td-chips" }, chips.map(function (c) { return h("li", null, AVF.icon(c[0]), h("span", { "data-notr": "", text: c[1] })); }))),
+      h("div", { class: "td-grid" }, cards));
+  };
 })();

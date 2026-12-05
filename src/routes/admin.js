@@ -22,6 +22,7 @@ import { verifyTotpOnce } from "../utils/totpOnce.js";
 import { estimateEnergy } from "../utils/energy.js";
 import { CHECKIN_SLA_H } from "../utils/checkinRules.js";
 import { LOG_COLS } from "../utils/workout.js";
+import { attentionList, memberTimeline } from "../services/coachInsights.js";
 import { checkBan, recordFailure, clearFailures, sendLocked } from "../utils/rateLimit.js";
 import { validatePlanData, planDataHasContent } from "../utils/planData.js";
 import { notePlanChange } from "../utils/planNotify.js";
@@ -113,6 +114,19 @@ adminRouter.get("/clients/:id/journal", async (req, res) => {
 // ---------- teslim bekleyen planlar (yönetici: tümü; uzman: yalnız kendisine atanmış üyeler) ----------
 adminRouter.get("/due-plans", async (req, res) => {
   res.json(await openDeliveries(req.adminRole, req.user.sub));
+});
+
+// ---------- v41: dikkat gereken üyeler ve üye zaman çizelgesi (uzman: yalnız kendi üyeleri) ----------
+adminRouter.get("/attention", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json(await attentionList(req.adminRole, req.user.sub));
+});
+adminRouter.get("/clients/:id/timeline", async (req, res) => {
+  if (!ID_RE.test(req.params.id) || !(await canAccessMember(req, req.params.id))) return res.status(404).json({ error: "Üye bulunamadı." });
+  res.setHeader("Cache-Control", "no-store");
+  const events = await memberTimeline(req.params.id, { admin: req.adminRole === "admin" });
+  await logAudit(req.user.sub, "member_timeline_view", "user", req.params.id, { count: events.length }, ip(req));
+  res.json(events);
 });
 
 // ---------- planlar ----------

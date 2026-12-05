@@ -91,8 +91,8 @@
     });
   }
 
-  AVF.workoutButton = function (e) {
-    return h("button", { type: "button", class: "btn ghost sm wl-btn", title: T("Bu hareketin bugünkü setlerini kaydet"), onclick: function () { dialog(e); } }, AVF.icon("pen", "bico"), h("span", { text: "Kaydet" }));
+  AVF.workoutButton = function (e, after) {
+    return h("button", { type: "button", class: "btn ghost sm wl-btn", title: T("Bu hareketin bugünkü setlerini kaydet"), onclick: function () { dialog(e, after); } }, AVF.icon("pen", "bico"), h("span", { text: "Kaydet" }));
   };
 
   // ---- v40: gelişim paneli — ölçü seçimi (tahmini 1TM / en ağır set / hacim / tekrar), zaman aralığı, özet kutuları,
@@ -129,7 +129,8 @@
 
   /** Etkileşimli çizgi grafik: pts = [{ date, v, row, pr }] (eskiden yeniye), m = ölçü */
   function lineChart(pts, m) {
-    var W = 640, H = 240, L = 50, R = 18, Tp = 16, B = 30;
+    // dar ekranda ayrı ölçü: yazılar küçülüp okunmaz hale gelmesin (SVG genişliğe göre ölçeklenir)
+    var narrow = window.innerWidth < 640, W = narrow ? 360 : 640, H = narrow ? 230 : 240, L = narrow ? 40 : 50, R = narrow ? 12 : 18, Tp = 16, B = 30;
     var vals = pts.map(function (p) { return p.v; }), mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
     var step = niceStep(Math.max(mx - mn, mx * 0.04, m.d ? 0.5 : 1) / 4), lo = Math.floor((mn - step * 0.5) / step) * step, hi = Math.ceil((mx + step * 0.5) / step) * step;
     if (lo < 0) lo = 0;
@@ -143,7 +144,7 @@
       var tx = svgEl("text", { x: L - 8, y: yy + 4, class: "wl-ax", "text-anchor": "end" }); tx.textContent = nf(v, dec); svg.appendChild(tx);
     }
     // tarih ekseni: en fazla 5 eşit aralıklı etiket (aynı gün tekrar etmez)
-    var ticks = [], n = one ? 1 : Math.min(5, pts.length), seen = {};
+    var ticks = [], n = one ? 1 : Math.min(narrow ? 3 : 5, pts.length), seen = {};
     for (var i = 0; i < n; i++) { var tt = one ? t0 : t0 + (t1 - t0) * i / (n - 1), ds = new Date(tt).toISOString().slice(0, 10); if (!seen[ds]) { seen[ds] = 1; ticks.push(ds); } }
     ticks.forEach(function (d, i) { var t = svgEl("text", { x: x(d), y: H - 8, class: "wl-ax", "text-anchor": one ? "middle" : i === 0 ? "start" : i === ticks.length - 1 ? "end" : "middle" }); t.textContent = fdate(d).slice(0, 5); svg.appendChild(t); });
     var path = pts.map(function (p, i) { return (i ? "L" : "M") + x(p.date).toFixed(1) + " " + y(p.v).toFixed(1); }).join(" ");
@@ -168,7 +169,7 @@
       guide.setAttribute("x1", px); guide.setAttribute("x2", px); guide.setAttribute("visibility", "visible");
       dots.forEach(function (d, k) { d.classList.toggle("on", k === i); });
       AVF.mount(tip, h("b", { "data-notr": "", text: nf(p.v, m.d) + " " + m.unit }), h("span", { text: T(m.label) }),
-        h("small", { "data-notr": "", text: fdate(p.date) + " · " + setsLabel(p.row.sets) + (p.row.rpe ? " · RPE " + p.row.rpe : "") }),
+        h("small", { "data-notr": "", text: fdate(p.date) + (p.row && p.row.sets ? " · " + setsLabel(p.row.sets) + (p.row.rpe ? " · RPE " + p.row.rpe : "") : p.sub ? " · " + p.sub : "") }),
         p.pr ? h("em", { text: "Kişisel rekor" }) : null);
       tip.hidden = false;
       var r = svg.getBoundingClientRect(), k = r.width / W, left = px * k, top = py * k;
@@ -301,4 +302,238 @@
     render();
   };
   AVF.workoutPanel = workoutPanel;
+
+  // ---- v41: CANLI ANTRENMAN MODU — günün hareketleri sırayla: set set giriş, dinlenme sayacı, her hareket bitince otomatik kayıt,
+  // ekran açık kalır (Wake Lock), yarıda kalırsa bu cihazda kaldığı yerden devam eder, sonunda süre / hacim / rekor özeti.
+  var LIVE_KEY = "avf_live", REST_KEY = "avf_rest";
+  function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  function lsSet(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* depolama yok */ } }
+  function mmss(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+  function beep() {
+    try { var C = window.AudioContext || window.webkitAudioContext; if (!C) return; var c = new C(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.0001, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.2, c.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.35); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.4); setTimeout(function () { c.close && c.close(); }, 600); } catch (e) { /* ses yok */ }
+    try { navigator.vibrate && navigator.vibrate([180, 80, 180]); } catch (e) { /* titreşim yok */ }
+  }
+  /** Bugünün oturumu: { date, title, startedAt, ex: [{ name, group, plan, ss, sets: [{ w, r, done }], saved }], cur } */
+  AVF.liveWorkout = function (day, opts) {
+    opts = opts || {};
+    var prev = document.activeElement, closed = false, lock = null, tick = null, rest = null;
+    var restLen = (lsGet(REST_KEY) || 90);
+    var box = h("div", { class: "lw", role: "dialog", "aria-modal": "true", "aria-labelledby": "lw-t" }, AVF.skeleton(3));
+    document.body.appendChild(box); AVF.lockScroll(true);
+    function wake() { try { if (navigator.wakeLock && document.visibilityState === "visible") navigator.wakeLock.request("screen").then(function (l) { lock = l; }, function () {}); } catch (e) { /* desteklenmiyor */ } }
+    function onVis() { if (document.visibilityState === "visible" && !closed) wake(); }
+    document.addEventListener("visibilitychange", onVis); wake();
+    function close() {
+      if (closed) return; closed = true; clearInterval(tick); document.removeEventListener("visibilitychange", onVis); document.removeEventListener("keydown", key);
+      try { lock && lock.release(); } catch (e) { /* yok */ }
+      if (box.parentNode) box.parentNode.removeChild(box); AVF.lockScroll(false); try { prev && prev.focus && prev.focus(); } catch (e) { /* yok */ }
+      if (opts.onClose) opts.onClose();
+    }
+    function key(ev) { if (ev.key === "Escape" && !document.querySelector(".cov")) { ev.preventDefault(); askClose(); } }   // açık onay penceresi kendi Escape'ini işler
+    document.addEventListener("keydown", key);
+
+    load(true).then(function (d) {
+      var today = d.today, S = lsGet(LIVE_KEY), hist = d.rows;
+      var list = day.exercises.filter(function (e) { return e.group !== "cardio"; });
+      if (!S || S.date !== today || S.title !== day.title || S.ex.length !== list.length || S.ex.some(function (x, i) { return x.name !== list[i].name; })) {
+        S = { date: today, title: day.title, startedAt: Date.now(), cur: 0, ex: list.map(function (e) {
+          var cur = d.rows.filter(function (r) { return r.exercise === e.name && r.log_date === today; })[0], last = lastOf(d.rows, e.name, today);
+          var lo = parseInt(String(e.reps || "").split("-")[0], 10) || 10, n = Math.max(1, Math.min(10, e.sets || 3)), sets = [];
+          if (cur) sets = cur.sets.map(function (s) { return { w: s.w, r: s.r, done: true }; });
+          else for (var i = 0; i < n; i++) { var ls = last && (last.sets[i] || last.sets[last.sets.length - 1]); sets.push({ w: ls ? ls.w : "", r: ls ? ls.r : lo, done: false }); }
+          return { name: e.name, group: e.group, plan: e.sets + " × " + e.reps, ss: e.ss || null, note: e.note || "", sets: sets, saved: !!cur };
+        }) };
+        var firstOpen = S.ex.findIndex ? S.ex.findIndex(function (x) { return !x.saved; }) : 0; S.cur = firstOpen < 0 ? 0 : firstOpen;
+      }
+      // geçmiş rekorlar (bugünden önce): tahmini 1TM, yoksa en ağır set; vücut ağırlığında tekrar
+      function prevBest(name) {
+        var rs = hist.filter(function (r) { return r.exercise === name && r.log_date < today; });
+        return { e1: rs.reduce(function (a, r) { return r.e1rm_kg != null && r.e1rm_kg > a ? r.e1rm_kg : a; }, 0), top: rs.reduce(function (a, r) { return Math.max(a, r.best_kg || 0); }, 0),
+          reps: rs.reduce(function (a, r) { return Math.max(a, r.sets.reduce(function (b, s) { return Math.max(b, s.r); }, 0)); }, 0), n: rs.length };
+      }
+      function e1(w, r) { return w > 0 && r >= 1 && r <= 12 ? (r === 1 ? w : w * (1 + r / 30)) : null; }
+      function persist() { lsSet(LIVE_KEY, S); }
+      var msg = h("div", { "aria-live": "polite" });
+      function saveEx(x) {
+        var done = x.sets.filter(function (s) { return s.done; });
+        if (!done.length) return Promise.resolve(true);
+        return AVF.api("PUT", "/workouts", { date: today, exercise: x.name, sets: done.map(function (s) { return { weightKg: Number(String(s.w).replace(",", ".")) || 0, reps: parseInt(s.r, 10) }; }) })
+          .then(function (row) { x.saved = true; persist(); var i = hist.findIndex(function (r) { return r.exercise === x.name && r.log_date === today; }); if (i >= 0) hist[i] = row; else hist.unshift(row); return true; },
+            function (er) { AVF.mount(msg, h("div", { class: "note err", role: "alert", text: AVF.errText(er) })); return false; });
+      }
+      function askClose() {
+        var x = S.ex[S.cur], pend = x && x.sets.some(function (s) { return s.done; }) && !x.saved;
+        if (!pend) { if (S.ex.every(function (y) { return y.saved; })) lsSet(LIVE_KEY, null); return close(); }
+        AVF.confirmDialog({ icon: "alert", title: "Antrenmandan çıkılsın mı?", text: "Bu hareketin tamamlanan setleri kaydedilip çıkılır. Antrenmana daha sonra kaldığınız yerden devam edebilirsiniz.", confirm: "Kaydet ve çık", cancel: "Devam et" })
+          .then(function (y) { if (y) saveEx(x).then(function (ok) { if (ok) close(); }); });
+      }
+      function startRest(sec) {
+        rest = { end: Date.now() + sec * 1000, len: sec }; persist(); paint();
+      }
+      function partnerNext(i) { var a = S.ex[i], b = S.ex[i + 1]; return a.ss && b && b.ss === a.ss; }
+      function finish() {
+        clearInterval(tick); rest = null;
+        var mins = Math.round((Date.now() - S.startedAt) / 60000), sets = 0, vol = 0, prs = [];
+        S.ex.forEach(function (x) {
+          var dn = x.sets.filter(function (s) { return s.done; }); sets += dn.length;
+          dn.forEach(function (s) { vol += (Number(s.w) || 0) * (Number(s.r) || 0); });
+          if (!dn.length) return; var pb = prevBest(x.name); if (!pb.n) return;
+          var e = Math.max.apply(null, dn.map(function (s) { return e1(Number(s.w), Number(s.r)) || 0; })), top = Math.max.apply(null, dn.map(function (s) { return Number(s.w) || 0; })), rp = Math.max.apply(null, dn.map(function (s) { return Number(s.r) || 0; }));
+          if (top === 0 && pb.top === 0 && rp > pb.reps) prs.push(x.name + ": " + rp + " " + T("tekrar"));
+          else if (e && e > pb.e1 + 0.01) prs.push(x.name + ": " + T("tahmini 1TM") + " " + nf(e, 1) + " kg");
+          else if (top > pb.top) prs.push(x.name + ": " + nf(top, 2) + " kg");
+        });
+        lsSet(LIVE_KEY, null);
+        AVF.mount(box, h("div", { class: "lw-in lw-end" },
+          h("span", { class: "lw-medal" }, AVF.icon("trophy")), h("h2", { id: "lw-t", text: "Antrenman tamamlandı" }), h("p", { class: "hint", "data-notr": "", text: S.title }),
+          h("div", { class: "lw-sum" }, [["timer", "Süre", mins + (EN() ? " min" : " dk")], ["layers", "Set", String(sets)], ["scale", "Hacim", nf(vol, 0) + " kg"], ["dumb", "Hareket", S.ex.filter(function (x) { return x.saved; }).length + "/" + S.ex.length]]
+            .map(function (c) { return h("div", null, AVF.icon(c[0]), h("small", { text: c[1] }), h("b", { "data-notr": "", text: c[2] })); })),
+          prs.length ? h("div", { class: "lw-prs" }, h("b", null, AVF.icon("trophy"), h("span", { text: (EN() ? "New personal records" : "Yeni kişisel rekorlar") + " (" + prs.length + ")" })), h("ul", null, prs.map(function (p) { return h("li", { "data-notr": "", text: p }); }))) : null,
+          h("p", { class: "hint", text: "Tüm setler Antrenman Kaydı'na işlendi; koçunuz da görür." }),
+          h("div", { class: "row" }, h("button", { type: "button", class: "btn", onclick: close }, h("span", { text: "Kapat" })), h("a", { class: "btn ghost", href: "/panel/antrenman-kaydi", "data-link": "", onclick: function () { close(); } }, h("span", { text: "Gelişimimi gör" })))));
+        setTimeout(function () { var b = box.querySelector(".btn"); if (b) b.focus(); }, 30);
+      }
+      function next() {
+        var x = S.ex[S.cur];
+        saveEx(x).then(function (ok) {
+          if (!ok) return;
+          var j = -1; for (var k = S.cur + 1; k < S.ex.length; k++) if (!S.ex[k].saved) { j = k; break; }
+          if (j < 0) for (var k2 = 0; k2 < S.cur; k2++) if (!S.ex[k2].saved) { j = k2; break; }
+          if (j < 0) return finish();
+          S.cur = j; rest = null; persist(); paint(true);
+        });
+      }
+      function paint(focus) {
+        var x = S.ex[S.cur], last = lastOf(hist, x.name, today), dn = x.sets.filter(function (s) { return s.done; }).length;
+        var ci = x.sets.findIndex ? x.sets.findIndex(function (s) { return !s.done; }) : -1;
+        var dots = h("ol", { class: "lw-dots", "aria-label": T("Hareketler") }, S.ex.map(function (y, i) {
+          return h("li", null, h("button", { type: "button", class: (i === S.cur ? "on " : "") + (y.saved ? "ok" : ""), "aria-current": i === S.cur ? "step" : null, title: y.name,
+            "aria-label": (i + 1) + ". " + y.name + (y.saved ? " — " + T("kaydedildi") : ""), onclick: function () { if (i === S.cur) return; var cx = S.ex[S.cur]; (cx.sets.some(function (s) { return s.done; }) && !cx.saved ? saveEx(cx) : Promise.resolve(true)).then(function (ok) { if (ok) { S.cur = i; rest = null; persist(); paint(true); } }); } }, h("span", { "data-notr": "", text: String(i + 1) })));
+        }));
+        var setRows = x.sets.map(function (s, i) {
+          var w = AVF.numInput({ class: "inp", "aria-label": (i + 1) + ". set " + T("ağırlık (kg)"), placeholder: "kg" }, 2); w.value = s.w === "" ? "" : String(s.w);
+          var r = AVF.numInput({ class: "inp", "aria-label": (i + 1) + ". set " + T("tekrar"), placeholder: EN() ? "reps" : "tekrar" }, 0); r.value = String(s.r);
+          w.addEventListener("input", function () { s.w = w.value; persist(); }); r.addEventListener("input", function () { s.r = r.value; persist(); });
+          var ok = h("button", { type: "button", class: "lw-ok" + (s.done ? " on" : ""), "aria-pressed": String(!!s.done), "aria-label": (i + 1) + ". " + T(s.done ? "set tamamlandı — geri al" : "seti tamamla") }, AVF.icon("check"));
+          ok.addEventListener("click", function () {
+            if (!s.done && (s.w === "" || isNaN(Number(String(s.w).replace(",", "."))) || !(parseInt(s.r, 10) >= 1))) { AVF.mount(msg, h("div", { class: "note err", role: "alert", text: T("Ağırlık ve tekrar girin (vücut ağırlığı için 0 kg).") })); return; }
+            AVF.mount(msg, null); s.done = !s.done; x.saved = false;
+            // bir sonraki set boşsa aynı değerlerle doldurulur
+            var nx = x.sets[i + 1]; if (s.done && nx && !nx.done && nx.w === "") { nx.w = s.w; nx.r = s.r; }
+            persist();
+            if (s.done) { var allDone = x.sets.every(function (q) { return q.done; }); if (partnerNext(S.cur) && !allDone) { AVF.toast(T("Süper set: dinlenmeden sonraki harekete geçin.")); } if (!allDone || S.cur < S.ex.length - 1) { if (!partnerNext(S.cur)) return startRest(restLen); } }
+            paint();
+          });
+          return h("li", { class: "lw-set" + (s.done ? " done" : "") + (i === ci ? " cur" : "") }, h("b", { "data-notr": "", text: String(i + 1) }),
+            h("label", null, w, h("small", { text: "kg" })), h("span", { class: "wl-x", text: "×" }), h("label", null, r, h("small", { text: EN() ? "reps" : "tekrar" })), ok);
+        });
+        var restEl = null;
+        if (rest) {
+          var left = (rest.end - Date.now()) / 1000, R = 54, C = 2 * Math.PI * R;
+          var ring = document.createElementNS(NS, "svg"); ring.setAttribute("viewBox", "0 0 128 128"); ring.setAttribute("class", "lw-ring"); ring.setAttribute("aria-hidden", "true");
+          ring.innerHTML = '<circle cx="64" cy="64" r="' + R + '" class="bg"/><circle cx="64" cy="64" r="' + R + '" class="fg" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - Math.max(0, left) / rest.len)).toFixed(1) + '"/>';
+          restEl = h("div", { class: "lw-rest", role: "timer", "aria-live": "off" }, h("div", { class: "lw-rc" }, ring, h("b", { class: "lw-rt", "data-notr": "", text: mmss(left) }), h("small", { text: "Dinlenme" })),
+            h("div", { class: "row" }, h("button", { type: "button", class: "btn ghost sm noico", "aria-label": T("Dinlenmeyi 15 saniye kısalt"), onclick: function () { rest.end -= 15000; paint(); } }, h("span", { "data-notr": "", text: "−15 sn" })),
+              h("button", { type: "button", class: "btn ghost sm noico", "aria-label": T("Dinlenmeyi 15 saniye uzat"), onclick: function () { rest.end += 15000; rest.len += 15; paint(); } }, h("span", { "data-notr": "", text: "+15 sn" })),
+              h("button", { type: "button", class: "btn sm noico", onclick: function () { rest = null; paint(true); } }, AVF.icon("play", "bico"), h("span", { text: "Dinlenmeyi bitir" }))));
+        }
+        var restSel = h("div", { class: "useg lw-rsel", role: "radiogroup", "aria-label": T("Set arası dinlenme") }, [45, 60, 90, 120, 180].map(function (v) {
+          return h("button", { type: "button", role: "radio", "aria-checked": String(restLen === v), "aria-pressed": String(restLen === v), onclick: function () { restLen = v; lsSet(REST_KEY, v); paint(); } }, h("span", { "data-notr": "", text: v < 60 ? v + (EN() ? " s" : " sn") : nf(v / 60, 1) + (EN() ? " min" : " dk") }));
+        }));
+        var allDone = x.sets.every(function (q) { return q.done; }), remaining = S.ex.filter(function (y, i) { return !y.saved && i !== S.cur; }).length;
+        var nextBtn = h("button", { type: "button", class: "btn lw-next", disabled: !dn, onclick: next }, h("span", { text: remaining ? (allDone ? "Kaydet ve sonraki harekete geç" : "Bu kadar — kaydet ve geç") : "Kaydet ve antrenmanı bitir" }), AVF.icon(remaining ? "arrow" : "check", "bico"));
+        var el = Math.round((Date.now() - S.startedAt) / 1000);
+        AVF.mount(box, h("div", { class: "lw-in" },
+          h("header", { class: "lw-top" }, h("div", { style: "flex:1;min-width:0" }, h("small", { "data-notr": "", text: S.title }), h("b", { class: "lw-el", "data-notr": "", text: (EN() ? "Elapsed " : "Süre ") + mmss(el) })),
+            h("button", { type: "button", class: "ibtn plain", "aria-label": T("Antrenmandan çık"), onclick: askClose }, AVF.icon("x"))),
+          dots,
+          h("section", { class: "lw-ex" },
+            h("div", { class: "lw-exh" }, h("span", { class: "tile" }, AVF.muscleIcon ? AVF.muscleIcon(x.group, 30) : AVF.icon("dumb")), h("div", { style: "flex:1;min-width:0" },
+              h("small", { "data-notr": "", text: (S.cur + 1) + " / " + S.ex.length + (x.ss ? " · " + T("Süper set") + " " + x.ss : "") }), h("h2", { id: "lw-t", "data-notr": "", text: x.name }),
+              h("p", { "data-notr": "", text: (EN() ? "Plan: " : "Plan: ") + x.plan + (x.note ? " · " + x.note : "") })), AVF.moveButton ? AVF.moveButton(x.name, x.group) : null),
+            h("p", { class: "wl-last" }, AVF.icon("clock"), h("span", { "data-notr": "", text: last ? (EN() ? "Last time (" : "Geçen sefer (") + fdate(last.log_date) + "): " + setsText(last.sets) : T("Bu hareket için ilk kaydınız.") })),
+            x.ss && partnerNext(S.cur) ? h("p", { class: "note", text: T("Süper set: bu hareketin setinden sonra dinlenmeden sıradaki harekete geçin; dinlenmeyi grubun sonunda verin.") }) : null,
+            restEl, h("ol", { class: "lw-sets" }, setRows),
+            h("div", { class: "row lw-sa" }, h("button", { type: "button", class: "btn ghost sm", onclick: function () { if (x.sets.length >= 10) return; var l = x.sets[x.sets.length - 1] || { w: "", r: 10 }; x.sets.push({ w: l.w, r: l.r, done: false }); x.saved = false; persist(); paint(); } }, AVF.icon("plus", "bico"), h("span", { text: "Set ekle" })),
+              x.sets.length > 1 && !x.sets[x.sets.length - 1].done ? h("button", { type: "button", class: "btn ghost sm", onclick: function () { x.sets.pop(); persist(); paint(); } }, AVF.icon("x", "bico"), h("span", { text: "Son seti kaldır" })) : null),
+            h("div", { class: "lw-rrow" }, h("small", { text: "Set arası dinlenme" }), restSel), msg),
+          h("footer", { class: "lw-foot" }, nextBtn)));
+        if (focus) setTimeout(function () { var f = box.querySelector(".lw-set.cur input"); if (f) f.focus(); }, 30);
+      }
+      persist(); paint(true);
+      tick = setInterval(function () {
+        if (closed) return;
+        var t = box.querySelector(".lw-el"); if (t) t.textContent = (EN() ? "Elapsed " : "Süre ") + mmss((Date.now() - S.startedAt) / 1000);
+        if (!rest) return;
+        var left = (rest.end - Date.now()) / 1000;
+        if (left <= 0) { rest = null; beep(); AVF.toast(T("Dinlenme bitti — sıradaki set!")); paint(true); return; }
+        var rt = box.querySelector(".lw-rt"); if (rt) rt.textContent = mmss(left);
+        var fg = box.querySelector(".lw-ring .fg"); if (fg) { var C = 2 * Math.PI * 54; fg.setAttribute("stroke-dashoffset", (C * (1 - left / rest.len)).toFixed(1)); }
+      }, 250);
+    }, function (er) {
+      AVF.mount(box, h("div", { class: "lw-in" }, AVF.state("alert", "Antrenman açılamadı", AVF.errText(er), h("button", { class: "btn", type: "button", onclick: close }, "Kapat"))));
+    });
+  };
+  /** Bu cihazda yarım kalmış bugünkü antrenman var mı? */
+  AVF.liveResume = function () { var S = lsGet(LIVE_KEY); return S && AVF.todayInfo && S.date === AVF.todayInfo().date ? S : null; };
+
+  // ---- v41: GELİŞİMİM — kilo ve bel, kişisel rekorlar, haftalık kontroller tek sayfada
+  AVF.growthView = function (el) {
+    AVF.mount(el, h("h2", { class: "ptitle", text: "Gelişimim" }), AVF.skeleton(3));
+    var soft = function (p) { return p.then(function (x) { return x; }, function () { return null; }); };
+    Promise.all([soft(AVF.api("GET", "/journal")), soft(load(true)), soft(AVF.api("GET", "/checkins"))]).then(function (r) {
+      if (!el.isConnected) return;
+      var J = r[0], WK = r[1], CK = r[2], cards = [];
+      // kilo / bel
+      if (J) {
+        var we = J.entries.filter(function (e) { return e.weight != null; }), wa = J.entries.filter(function (e) { return e.waist != null; });
+        var pts = we.slice(0, 60).reverse().map(function (e) { return { date: e.date, v: e.weight }; });
+        var s = J.stats, tot = s.start != null && s.latest != null ? s.latest - s.start : null, wk = s.thisWeek != null && s.lastWeek != null ? s.thisWeek - s.lastWeek : null;
+        var wDiff = wa.length > 1 ? wa[0].waist - wa[wa.length - 1].waist : null;
+        function sg(v, d, u) { return v === null ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + nf(Math.abs(v), d) + " " + u; }
+        cards.push(h("section", { class: "card gr-card gr-w" }, h("div", { class: "gr-h" }, h("span", { class: "tile" }, AVF.icon("scale")), h("h3", { text: "Kilo ve ölçüler" }), h("a", { class: "lnk sm", href: "/panel/gelisim", "data-link": "" }, h("span", { text: "Günlüğe git" }), AVF.icon("arrow", "bico"))),
+          we.length ? [h("div", { class: "wl-stats" },
+            h("div", { class: "wl-stat" }, h("small", { text: "Son kilo" }), h("b", { "data-notr": "", text: nf(we[0].weight, 1) + " kg" }), h("span", { "data-notr": "", text: fdate(we[0].date) })),
+            h("div", { class: "wl-stat" }, h("small", { text: "Başlangıçtan beri" }), h("b", { "data-notr": "", text: sg(tot, 1, "kg") }), h("span", { "data-notr": "", text: s.start != null ? (EN() ? "start " : "başlangıç ") + nf(s.start, 1) + " kg" : "" })),
+            h("div", { class: "wl-stat" }, h("small", { text: "Haftalık ortalama" }), h("b", { "data-notr": "", text: s.thisWeek != null ? nf(s.thisWeek, 1) + " kg" : "—" }), h("span", { "data-notr": "", text: wk !== null ? sg(wk, 1, "kg") + (EN() ? " vs last week" : " geçen haftaya göre") : "" })),
+            h("div", { class: "wl-stat" }, h("small", { text: "Bel çevresi" }), h("b", { "data-notr": "", text: wa.length ? nf(wa[0].waist, 1) + " cm" : "—" }), h("span", { "data-notr": "", text: wDiff !== null ? sg(wDiff, 1, "cm") + (EN() ? " since first" : " ilk ölçüme göre") : "" }))),
+            pts.length >= 2 ? lineChart(pts, { label: "Kilo", unit: "kg", d: 1 }) : h("p", { class: "hint", text: "Grafik ikinci kilo kaydından sonra görünür." })]
+            : AVF.state("scale", "Henüz kilo kaydı yok", "Gelişim Günlüğü'ne kilonuzu ve ölçülerinizi ekleyin.", h("a", { class: "btn", href: "/panel/gelisim", "data-link": "" }, h("span", { text: "İlk kaydı ekle" })))));
+      }
+      // kişisel rekorlar
+      if (WK) {
+        var by = {}, prs = [];
+        WK.rows.slice().reverse().forEach(function (r) {
+          var b = by[r.exercise] || (by[r.exercise] = { e1: 0, top: 0, reps: 0, n: 0 }), bw = !(r.best_kg > 0), reps = r.sets.reduce(function (a, s) { return Math.max(a, s.r); }, 0);
+          var val = bw ? reps : r.e1rm_kg != null ? r.e1rm_kg : r.best_kg, prevV = bw ? b.reps : r.e1rm_kg != null ? b.e1 : b.top;
+          if (b.n && val > prevV) prs.push({ ex: r.exercise, date: r.log_date, txt: bw ? reps + " " + T("tekrar") : r.e1rm_kg != null ? T("tahmini 1TM") + " " + nf(r.e1rm_kg, 1) + " kg" : nf(r.best_kg, 2) + " kg", up: val - prevV, unit: bw ? T("tekrar") : "kg", bw: bw });
+          b.n++; b.e1 = Math.max(b.e1, r.e1rm_kg || 0); b.top = Math.max(b.top, r.best_kg || 0); b.reps = Math.max(b.reps, reps);
+        });
+        prs.reverse();
+        var weekAgo = addDays(WK.today, -6), sessions = {}; WK.rows.forEach(function (r) { if (r.log_date >= weekAgo) sessions[r.log_date] = 1; });
+        cards.push(h("section", { class: "card gr-card" }, h("div", { class: "gr-h" }, h("span", { class: "tile" }, AVF.icon("trophy")), h("h3", { text: "Kişisel rekorlar" }), h("a", { class: "lnk sm", href: "/panel/antrenman-kaydi", "data-link": "" }, h("span", { text: "Antrenman Kaydı" }), AVF.icon("arrow", "bico"))),
+          h("p", { class: "hint", "data-notr": "", text: (EN() ? "Training days in the last 7 days: " : "Son 7 günde antrenman günü: ") + Object.keys(sessions).length + " · " + (EN() ? "exercises tracked: " : "izlenen hareket: ") + Object.keys(by).length }),
+          prs.length ? h("ol", { class: "gr-prs" }, prs.slice(0, 8).map(function (p) {
+            return h("li", null, h("span", { class: "wl-prb", text: "Rekor" }), h("div", { style: "flex:1;min-width:0" }, h("b", { "data-notr": "", text: p.ex }), h("small", { "data-notr": "", text: fdate(p.date) })),
+              h("span", { class: "gr-v" }, h("b", { "data-notr": "", text: p.txt }), h("em", { "data-notr": "", text: "+" + nf(p.up, p.bw ? 0 : 1) + " " + p.unit })));
+          })) : h("p", { class: "hint", text: WK.rows.length ? "Henüz rekor yok; aynı hareketi tekrar kaydettiğinizde gelişiminiz burada görünür." : "Antrenman kaydı eklediğinizde rekorlarınız burada listelenir." })));
+      }
+      // haftalık kontroller
+      if (CK) {
+        var all = (CK.current ? [CK.current] : []).concat(CK.history || []).slice(0, 8);
+        function sc(v) { return v ? v + "/5" : "—"; }
+        cards.push(h("section", { class: "card gr-card" }, h("div", { class: "gr-h" }, h("span", { class: "tile" }, AVF.icon("clipboard")), h("h3", { text: "Haftalık kontroller" }), h("a", { class: "lnk sm", href: "/panel/haftalik-kontrol", "data-link": "" }, h("span", { text: CK.editable && !CK.current ? "Bu haftayı doldur" : "Kontrollere git" }), AVF.icon("arrow", "bico"))),
+          all.length ? h("div", { class: "tbl-w" }, h("table", { class: "t gr-ck" }, h("caption", { class: "sr", text: T("Haftalık kontroller") }),
+            h("thead", null, h("tr", null, ["Hafta", "Kilo", "Beslenme uyumu", "Antrenman uyumu", "Uyku", "Enerji", "Koç"].map(function (c) { return h("th", { scope: "col", text: c }); }))),
+            h("tbody", null, all.map(function (c) {
+              return h("tr", null, h("td", { "data-notr": "", text: fdate(c.week_start) }), h("td", { "data-notr": "", text: c.weight_kg != null ? nf(c.weight_kg, 1) + " kg" : "—" }), h("td", { "data-notr": "", text: sc(c.adherence_nutrition) }),
+                h("td", { "data-notr": "", text: sc(c.adherence_training) }), h("td", { "data-notr": "", text: c.sleep_hours != null ? nf(c.sleep_hours, 1) + (EN() ? " h" : " sa") : "—" }), h("td", { "data-notr": "", text: sc(c.energy) }),
+                h("td", null, c.reviewed_at ? h("span", { class: "ck-ok" }, AVF.icon("check"), h("span", { text: "Yanıtlandı" })) : h("span", { class: "muted", text: "Bekliyor" })));
+            })))) : h("p", { class: "hint", text: "Henüz haftalık kontrol göndermediniz." })));
+      }
+      AVF.mount(el, h("h2", { class: "ptitle", text: "Gelişimim" }), h("p", { class: "hint", text: "Kilo ve ölçüleriniz, antrenman rekorlarınız ve haftalık kontrolleriniz tek sayfada." }),
+        cards.length ? h("div", { class: "gr-grid" }, cards) : AVF.state("chart", "Henüz veri yok", "Gelişim Günlüğü'ne ilk kaydınızı ekleyerek başlayın."));
+    });
+  };
 })();
