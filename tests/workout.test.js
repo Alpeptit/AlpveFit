@@ -1,7 +1,7 @@
 // v32: antrenman kaydı doğrulaması ve tahmini 1 tekrar maksimumu; hatırlatma penceresi.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { workoutIn, exerciseIn } from "../src/utils/workout.js";
+import { workoutIn, exerciseIn, rpeIn } from "../src/utils/workout.js";
 import { inCheckinWindow } from "../src/utils/checkinRules.js";
 
 test("setler: en ağır set, Epley 1TM (12 tekrara kadar) ve hacim", () => {
@@ -10,6 +10,14 @@ test("setler: en ağır set, Epley 1TM (12 tekrara kadar) ve hacim", () => {
   assert.equal(w.e1rm, 80);                 // 60 × (1 + 10/30) = 80; 15 tekrarlık set sayılmaz
   assert.equal(w.volume, 60 * 10 + 62.5 * 8 + 70 * 15);
   assert.equal(workoutIn([{ weightKg: 61.3, reps: 5 }]).sets[0].w, 61.25);   // 0,25 kg adım
+});
+test("v40: 1TM kuralları — tek tekrar, 12+ tekrar, vücut ağırlığı; 2 ondalık", () => {
+  assert.equal(workoutIn([{ weightKg: 100, reps: 1 }]).e1rm, 100);          // 1 tekrar = ağırlığın kendisi (Epley 103,3 vermez)
+  assert.equal(workoutIn([{ weightKg: 50, reps: 15 }]).e1rm, null);         // 12'den fazla tekrar: hesaplanmaz (0 değil)
+  assert.equal(workoutIn([{ weightKg: 0, reps: 8 }]).e1rm, null);           // vücut ağırlığı
+  assert.equal(workoutIn([{ weightKg: 22.25, reps: 10 }]).best, 22.25);     // yuvarlanmaz
+  assert.equal(workoutIn([{ weightKg: 67.5, reps: 8 }]).e1rm, 85.5);        // 67,5 × (1 + 8/30)
+  assert.deepEqual([rpeIn(8).rpe, rpeIn("").rpe, !!rpeIn(11).error, !!rpeIn(7.5).error], [8, null, true, true]);
 });
 test("setler: sınırlar ve hatalar", () => {
   assert.match(workoutIn([]).error, /En az bir set/);

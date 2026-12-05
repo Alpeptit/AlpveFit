@@ -56,8 +56,12 @@ async function contextOf(uid) {
     plan("nutrition"), plan("training"),
     pool.query(`SELECT height_cm, birth_year, training_days, daily_steps, goal FROM member_profiles WHERE user_id = $1 AND health_consent_at IS NOT NULL`, [uid]),
     pool.query(`SELECT to_char(logged_on, 'YYYY-MM-DD') AS day, weight_kg::float AS weight, waist_cm::float AS waist FROM body_logs WHERE user_id = $1 AND logged_on >= current_date - 120 ORDER BY logged_on DESC LIMIT 30`, [uid]),
-    pool.query(`SELECT exercise, (array_agg(weight_kg::float || ' kg × ' || reps ORDER BY logged_on DESC, created_at DESC))[1] AS last, max(weight_kg)::float || ' kg' AS best
-        FROM weight_logs WHERE member_id = $1 AND logged_on >= current_date - 120 GROUP BY exercise ORDER BY max(logged_on) DESC LIMIT 15`, [uid]),
+    // v40: antrenman kaydı tek kaynak (eski "Ağırlık Takibi" kayıtları buraya taşındı); vücut ağırlığı setleri "VA"
+    pool.query(`SELECT exercise,
+          (array_agg((SELECT string_agg(CASE WHEN (s->>'w')::numeric = 0 THEN 'VA' ELSE (s->>'w') || ' kg' END || ' × ' || (s->>'r'), ', ') FROM jsonb_array_elements(sets) s) ORDER BY log_date DESC))[1] AS last,
+          CASE WHEN max(best_kg) > 0 THEN max(best_kg)::float || ' kg' ELSE 'vücut ağırlığı' END AS best,
+          max(e1rm_kg)::float AS est_1rm_kg
+        FROM workout_logs WHERE member_id = $1 AND log_date >= current_date - 120 GROUP BY exercise ORDER BY max(log_date) DESC LIMIT 15`, [uid]),
   ]);
   const p = prof.rows[0] || {};
   return { profile: { ...p, age: p.birth_year ? new Date().getFullYear() - p.birth_year : null }, nutrition: nutritionSummary(nut, cat), training: trainingSummary(tr), body: body.rows.reverse(), lifts: lifts.rows };

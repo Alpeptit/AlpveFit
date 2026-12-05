@@ -242,10 +242,7 @@
     AVF.mount(c, head, infoBox, adminBox, box, h("div", { class: "row between", style: "margin:18px 0 10px" }, h("h3", { text: "Planlar" }), newPlanBtn()), list);
     if (me.role === "admin") adminTools(adminBox, m);
     memberInfo(infoBox, m);
-    // Ağırlık takibi (salt okunur): üyenin girdiği kayıtlar, tablo ve istatistik
-    var pgBox = h("div");
-    infoBox.parentNode.insertBefore(AVF.accordion({ icon: "chart", title: AVF.t("Ağırlık takibi"), sub: AVF.t("Üyenin koçun hareketleri için girdiği ağırlık kayıtları"), content: [pgBox] }), box);
-    AVF.progressView(pgBox, { admin: true, memberId: m.id });
+    // v40: eski "Ağırlık takibi" bölümü kaldırıldı — kayıtlar Antrenman kaydına taşındı (Koçluk sekmesinde, etkileşimli gelişim paneli)
     // Gelişim (kilo / bel): yalnız üye "Ölçülerimi uzmanımla paylaş" seçeneğini açtıysa; açılınca yüklenir (her görüntüleme denetim kaydına yazılır)
     var trBox = h("div", { class: "tr-box" }, AVF.skeleton(2)), trLoaded = false;
     infoBox.parentNode.insertBefore(AVF.accordion({ icon: "scale", title: AVF.t("Gelişim: kilo ve bel"), sub: AVF.t("Üyenin Gelişim Günlüğü'nde girdiği ölçüler — yalnız üye paylaşmayı seçtiyse"),
@@ -620,24 +617,14 @@
   // v32: üyenin antrenman kaydı (hareket başına son oturum ve tahmini 1TM değişimi) ve son haftalık kontrolleri
   function progressSec(m) {
     var wBox = h("div", null, AVF.skeleton(1)), cBox = h("div", null, AVF.skeleton(1)), pick = null;
-    var sec = h("div", { class: "hub-g hub-prog" },
+    var sec = h("div", { class: "stack hub-prog" },   // v40: antrenman paneli tam genişlik
       h("section", { class: "card hub-s" }, h("h3", null, AVF.icon("dumb"), h("span", { text: "Antrenman kaydı" })), wBox),
       h("section", { class: "card hub-s" }, h("h3", null, AVF.icon("clipboard"), h("span", { text: "Haftalık kontroller" })), cBox));
     function fd(d) { var p = d.split("-"); return p[2] + "." + p[1] + "." + p[0]; }
     function st(sets) { return sets.map(function (x) { return String(x.w).replace(".", ",") + "×" + x.r; }).join(", "); }
     api("GET", "/clients/" + m.id + "/workouts").then(function (rows) {
       if (!rows.length) return AVF.mount(wBox, h("p", { class: "hint", text: "Üye henüz antrenman kaydı girmedi." }));
-      var by = {}; rows.forEach(function (r) { (by[r.exercise] = by[r.exercise] || []).push(r); });
-      var names = Object.keys(by).sort(function (a, b) { return by[b][0].log_date.localeCompare(by[a][0].log_date); });
-      function paint() {
-        if (!pick || !by[pick]) pick = names[0];
-        AVF.mount(wBox, h("ul", { class: "glist wl-adm" }, names.slice(0, 12).map(function (n) {
-          var r = by[n], last = r[0], first = r[r.length - 1], diff = Math.round((last.e1rm_kg - first.e1rm_kg) * 10) / 10;
-          return h("li", { class: n === pick ? "on" : "" }, h("button", { type: "button", class: "lnk", style: "text-align:left;flex:1;text-decoration:none", onclick: function () { pick = n; paint(); } },
-            h("b", { "data-notr": "", text: n }), h("small", { style: "display:block", "data-notr": "", text: fd(last.log_date) + " · " + st(last.sets) + " · " + AVF.t("tahmini 1TM") + " " + String(last.e1rm_kg).replace(".", ",") + " kg" + (r.length > 1 ? " (" + (diff > 0 ? "+" : "") + String(diff).replace(".", ",") + " kg, " + r.length + " " + AVF.t("oturum") + ")" : "") })));
-        })), AVF.workoutChart ? AVF.workoutChart(by[pick].slice(0, 40)) : null);
-      }
-      paint();
+      AVF.mount(wBox, AVF.workoutPanel(rows, { readOnly: true }));
     }, function (e) { AVF.mount(wBox, h("p", { class: "hint", text: AVF.errText(e) })); });
     Promise.all([api("GET", "/checkins?status=open&member=" + m.id), api("GET", "/checkins?status=reviewed&member=" + m.id)]).then(function (x) {
       var rows = x[0].rows.concat(x[1].rows).sort(function (a, b) { return b.week_start.localeCompare(a.week_start); }).slice(0, 6);

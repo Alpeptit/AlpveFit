@@ -1,8 +1,11 @@
-// v32: antrenman kaydı — doğrulama ve set özeti. Tahmini 1 tekrar maksimumu: Epley (ağırlık × (1 + tekrar / 30)), 12 tekrara kadar.
+// v32: antrenman kaydı — doğrulama ve set özeti.
+// v40: tahmini 1 tekrar maksimumu — 1 tekrarlık sette ağırlığın kendisi; 2–12 tekrarda Epley (ağırlık × (1 + tekrar / 30));
+// 12'den fazla tekrarlı setler ve vücut ağırlığı (0 kg) hesaba girmez; hiç uygun set yoksa null (0 değil). Değerler 2 ondalık.
 export const SETS_LOG_MAX = 10;
 export const LOG_BACK_DAYS = 30;
 
-const r1 = (n) => Math.round(n * 10) / 10;
+const r2 = (n) => Math.round(n * 100) / 100;
+export function e1rmOf(w, r) { return w > 0 && r >= 1 && r <= 12 ? (r === 1 ? w : w * (1 + r / 30)) : null; }
 /** sets: [{ weightKg, reps }] → { sets:[{w,r}] , best, e1rm, volume } | { error } */
 export function workoutIn(raw) {
   if (!Array.isArray(raw) || raw.length < 1) return { error: "En az bir set girin." };
@@ -15,13 +18,15 @@ export function workoutIn(raw) {
     sets.push({ w: Math.round(w * 4) / 4, r });
   }
   const best = Math.max(...sets.map((s) => s.w));
-  const e1rm = Math.max(...sets.map((s) => (s.r <= 12 ? s.w * (1 + s.r / 30) : 0)));
+  const es = sets.map((s) => e1rmOf(s.w, s.r)).filter((v) => v !== null);
   const volume = sets.reduce((a, s) => a + s.w * s.r, 0);
-  return { sets, best: r1(best), e1rm: r1(e1rm), volume: r1(volume) };
+  return { sets, best: r2(best), e1rm: es.length ? r2(Math.max(...es)) : null, volume: r2(volume) };
 }
 export function exerciseIn(v) {
   const t = typeof v === "string" ? v.replace(/[\u0000-\u001F\u007F]/g, "").replace(/\s+/g, " ").trim() : "";
   return t.length >= 1 && t.length <= 80 ? t : null;
 }
 
-export const LOG_COLS = `id, to_char(log_date, 'YYYY-MM-DD') AS log_date, exercise, sets, best_kg::float AS best_kg, e1rm_kg::float AS e1rm_kg, volume_kg::float AS volume_kg, note, updated_at`;
+export const LOG_COLS = `id, to_char(log_date, 'YYYY-MM-DD') AS log_date, exercise, sets, best_kg::float AS best_kg, e1rm_kg::float AS e1rm_kg, volume_kg::float AS volume_kg, rpe, note, updated_at`;
+/** RPE (zorlanma) 1–10, isteğe bağlı */
+export function rpeIn(v) { if (v === undefined || v === null || v === "") return { rpe: null }; const n = Number(v); return Number.isInteger(n) && n >= 1 && n <= 10 ? { rpe: n } : { error: "Zorlanma düzeyi (RPE) 1–10 arasında olmalıdır." }; }

@@ -73,7 +73,7 @@
     return h("section", { class: "card asst-consent" }, h("span", { class: "tile" }, AVF.icon("shield")), h("h3", { text: "Başlamadan önce: açık rıza" }),
       h("p", { text: "Asistan, sorularını yanıtlayabilmek için aşağıdaki bilgilerini dil modeli hizmet sağlayıcımıza (yurt dışında olabilir) iletir. Bu bilgiler sağlık verisi niteliği taşıyabilir; bu yüzden açık rızan olmadan hiçbir veri gönderilmez." }),
       h("ul", { class: "asst-ul" },
-        h("li", { text: "Koçunun hazırladığı beslenme ve antrenman planın" }), h("li", { text: "Gelişim Günlüğündeki kilo ve bel ölçün (son 4 ay)" }), h("li", { text: "Ağırlık Takibi kayıtların (son 4 ay)" }),
+        h("li", { text: "Koçunun hazırladığı beslenme ve antrenman planın" }), h("li", { text: "Gelişim Günlüğündeki kilo ve bel ölçün (son 4 ay)" }), h("li", { text: "Antrenman Kaydı’ndaki setlerin (son 4 ay)" }),
         h("li", { text: "Paylaştıysan boy, yaş, haftalık antrenman günü ve hedefin" })),
       h("p", { class: "hint", text: "Gönderilmez: adın, e-postan, farmakoloji ve supplement planların, sağlık notların, kan grubun. Görüşme geçmişin yalnız sana görünür ve " + (s.keepDays || 90) + " gün sonra silinir; istediğin an silebilir ve rızanı geri çekebilirsin." }),
       h("label", { class: "check", for: "aic" }, chk, h("span", { text: "Yukarıdaki bilgilerimin koçluk asistanı için dil modeli hizmet sağlayıcısına aktarılmasına açık rıza veriyorum." })),

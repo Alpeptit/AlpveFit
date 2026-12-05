@@ -4,7 +4,8 @@ import { withAsyncErrors } from "../utils/asyncRoutes.js";
 import { pool } from "../db/pool.js";
 import { requireAuth } from "../middleware/auth.js";
 import { checkHourlyActionLimit } from "../utils/rateLimit.js";
-import { workoutIn, exerciseIn, LOG_BACK_DAYS, LOG_COLS } from "../utils/workout.js";
+import { workoutIn, exerciseIn, rpeIn, LOG_BACK_DAYS, LOG_COLS } from "../utils/workout.js";
+import { allowedExercises } from "./progress.js";
 
 export const workoutsRouter = withAsyncErrors(express.Router());
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -24,7 +25,9 @@ workoutsRouter.get("/workouts", requireAuth, async (req, res) => {
     : await pool.query(`SELECT ${LOG_COLS} FROM workout_logs WHERE member_id = $1 AND log_date >= ${TODAY} - 120 ORDER BY log_date DESC, exercise LIMIT 600`, [req.user.sub]);
   const { rows: t } = await pool.query(`SELECT to_char(${TODAY}, 'YYYY-MM-DD') AS d`);
   res.setHeader("Cache-Control", "no-store");
-  res.json({ today: t[0].d, backDays: LOG_BACK_DAYS, rows });
+  // v40: koçun antrenman programındaki hareketler ("Kayıt ekle" listesi için)
+  const exercises = ex ? [] : await allowedExercises(req.user.sub);
+  res.json({ today: t[0].d, backDays: LOG_BACK_DAYS, rows, exercises });
 });
 
 workoutsRouter.put("/workouts", requireAuth, async (req, res) => {
@@ -43,10 +46,11 @@ workoutsRouter.put("/workouts", requireAuth, async (req, res) => {
     return res.json({ deleted: true });
   }
   const w = workoutIn(b.sets); if (w.error) return res.status(400).json({ error: w.error });
+  const rp = rpeIn(b.rpe); if (rp.error) return res.status(400).json({ error: rp.error });
   const note = typeof b.note === "string" ? b.note.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, 300) || null : null;
   const { rows } = await pool.query(
-    `INSERT INTO workout_logs (member_id, log_date, exercise, sets, best_kg, e1rm_kg, volume_kg, note) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-     ON CONFLICT (member_id, exercise, log_date) DO UPDATE SET sets = $4, best_kg = $5, e1rm_kg = $6, volume_kg = $7, note = $8, updated_at = now()
-     RETURNING ${LOG_COLS}`, [uid, date, ex, JSON.stringify(w.sets), w.best, w.e1rm, w.volume, note]);
+    `INSERT INTO workout_logs (member_id, log_date, exercise, sets, best_kg, e1rm_kg, volume_kg, note, rpe) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     ON CONFLICT (member_id, exercise, log_date) DO UPDATE SET sets = $4, best_kg = $5, e1rm_kg = $6, volume_kg = $7, note = $8, rpe = $9, updated_at = now()
+     RETURNING ${LOG_COLS}`, [uid, date, ex, JSON.stringify(w.sets), w.best, w.e1rm, w.volume, note, rp.rpe]);
   res.json(rows[0]);
 });

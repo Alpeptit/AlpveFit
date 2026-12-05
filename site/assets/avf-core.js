@@ -504,10 +504,10 @@ AVF.stripCenter = function (nav, key, sel) {
     return new Promise(function (resolve) {
       var h = AVF.h, prev = document.activeElement, done = false;
       var ok = h("button", { class: "btn" + (o.danger ? " danger" : ""), type: "button" }, o.confirm || "Evet"), no = h("button", { class: "btn ghost", type: "button" }, o.cancel || "Vazgeç");
-      var box = h("div", { class: "cdlg", role: "alertdialog", "aria-modal": "true", "aria-labelledby": "cdt" }, h("span", { class: "tile" }, AVF.icon(o.icon || "alert")), h("h3", { id: "cdt", text: o.title }), o.text ? h("p", { text: o.text }) : null, h("div", { class: "row" }, ok, no));
+      var box = h("div", { class: "cdlg", role: "alertdialog", "aria-modal": "true", "aria-labelledby": "cdt" }, h("span", { class: "tile" }, AVF.icon(o.icon || "alert")), h("h3", { id: "cdt", text: o.title }), o.text ? h("p", { text: o.text }) : null, o.body || null, h("div", { class: "row" }, ok, no));
       var ov = h("div", { class: "cov" }, box);
       function close(v) { if (done) return; done = true; ov.classList.add("out"); document.removeEventListener("keydown", key); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); AVF.lockScroll(false); if (prev && prev.focus) try { prev.focus(); } catch (e) { /* yok */ } resolve(v); }, 180); }
-      function key(e) { if (e.key === "Escape") close(false); else if (e.key === "Tab") { var f = [no, ok]; var i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? 1 : 1)) % 2].focus(); } }
+      function key(e) { if (e.key === "Escape") close(false); else if (e.key === "Tab") { var f = Array.prototype.slice.call(box.querySelectorAll("select, input, textarea, button")); var i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus(); } }
       ok.addEventListener("click", function () { close(true); }); no.addEventListener("click", function () { close(false); });
       ov.addEventListener("mousedown", function (e) { if (e.target === ov) close(false); });
       document.addEventListener("keydown", key); AVF.lockScroll(true); document.body.appendChild(ov); setTimeout(function () { no.focus(); }, 30);
