@@ -196,18 +196,33 @@
     var food = sum(all), its = suppForDay(sd, dy.title), sups = [], micros = [];
     its.forEach(function (it) { var mc = AVF.suppMacro(it); if (mc) sups.push({ it: it, mc: mc }); else if (it.amount) micros.push(it); });
     var supp = sum(sups.map(function (x) { return x.mc; }));
-    return { food: food, supp: supp, total: sum([food, supp]), sups: sups, micros: micros, sig: its.map(function (it) { return [it.name, it.amount, it.unit, it.times].join("|"); }).join(",") };
+    // mikro besinler: besinlerden (USDA, 100 g için) + kalorili supplementlerden (whey sodyumu, omega-3 EPA / DHA)
+    var mic = {}, miss = {};
+    (dy.meals || []).forEach(function (m) { (m.items || []).forEach(function (it) {
+      var f = foodOf(it.food); if (!f || !f.micro) return; var g = rawG(f, it.qty, it.basis);
+      (CAT.microKeys || []).forEach(function (mk, i) { var v = f.micro[i]; if (v === null || v === undefined) { if (g > 0) miss[mk[0]] = true; return; } mic[mk[0]] = (mic[mk[0]] || 0) + v * g / 100; });
+    }); });
+    var smic = {};
+    sups.forEach(function (x) { var M = CAT.suppMacros[x.it.name]; if (M && M.micro) Object.keys(M.micro).forEach(function (k) { smic[k] = (smic[k] || 0) + M.micro[k] * x.mc.g / 100; }); });
+    return { food: food, supp: supp, total: sum([food, supp]), sups: sups, micros: micros, mic: mic, smic: smic, miss: miss, sig: its.map(function (it) { return [it.name, it.amount, it.unit, it.times].join("|"); }).join(",") };
   }
   /** Mikro listesi: [{ name, unit, amt }] — aynı ürün birleştirilir. */
   function microAdd(acc, it, mult) {
     var k = it.name + "|" + it.unit, x = acc[k] || (acc[k] = { name: it.name, unit: it.unit, amt: 0, ord: Object.keys(acc).length });
     x.amt += it.amount * (it.times || 1) * mult;
   }
-  function microList(acc, fib) {
+  function vadd(a, b, k) { Object.keys(b || {}).forEach(function (x) { a[x] = (a[x] || 0) + b[x] * (k === undefined ? 1 : k); }); return a; }
+  function microFmt(v, u) { return nf(v, v >= 100 ? 0 : v >= 10 ? 1 : 2) + " " + u; }
+  /** Mikro besin tablosu (lif + 11 mikro + EPA/DHA) ve supplement planındaki diğer miktarlar. */
+  function microList(acc, fib, mic, miss) {
     var rows = Object.keys(acc).map(function (k) { return acc[k]; }).sort(function (a, b) { return a.ord - b.ord; });
-    if (!rows.length && !fib) return null;
-    return h("ul", { class: "ns-mic" }, fib ? h("li", null, AVF.icon("leaf"), h("span", { class: "ns-n", text: "Lif" }), h("b", { "data-notr": "", text: nf(fib) + " g" })) : null,
-      rows.map(function (r) { return h("li", null, AVF.suppGlyph(CAT, r.name), h("span", { class: "ns-n", text: r.name }), h("b", { "data-notr": "", text: nf(r.amt, 2) + " " + T(r.unit) })); }));
+    var nut = [h("li", null, AVF.icon("leaf"), h("span", { class: "ns-n", text: "Lif" }), h("b", { "data-notr": "", text: nf(fib || 0) + " g" }))];
+    (CAT.microKeys || []).forEach(function (mk) { var v = (mic || {})[mk[0]] || 0, part = miss && miss[mk[0]];
+      nut.push(h("li", part ? { title: T("Bazı besinlerde bu değer için kaynak verisi yok; toplam eksik olabilir.") } : null, h("span", { class: "ns-n", text: mk[1] }), h("b", { "data-notr": "", text: microFmt(v, mk[2]) + (part ? " *" : "") }))); });
+    (CAT.suppMicroKeys || []).forEach(function (mk) { var v = (mic || {})[mk[0]]; if (v > 0) nut.push(h("li", null, h("span", { class: "ns-n", text: mk[1] }), h("b", { "data-notr": "", text: microFmt(v, mk[2]) }))); });
+    return [h("ul", { class: "ns-mic ns-nut" }, nut),
+      rows.length ? h("div", { class: "ns-sp" }, h("small", { class: "ns-st", text: "Supplement planından" }), h("ul", { class: "ns-mic" },
+        rows.map(function (r) { return h("li", null, AVF.suppGlyph(CAT, r.name), h("span", { class: "ns-n", text: r.name }), h("b", { "data-notr": "", text: nf(r.amt, 2) + " " + T(r.unit) })); }))) : null];
   }
   function nutSummary(days, sd, print) {
     var titles = days.map(function (x, i) { return x.title || (days.length > 1 ? (i + 1) + ". Gün" : T("Her gün")); });
@@ -216,20 +231,22 @@
     var groups = AVF.dayGroups(titles, days.map(function (x, i) { return JSON.stringify([x.meals, calcs[i].sig]); }));
     var W = WK(), weekdays = days.length > 1 && titles.every(function (t) { return W.indexOf(t) >= 0; }), single = days.length === 1;
     // haftalık: hafta günleriyle yazılmış planda her gün bir kez; tek günlük planda besin × 7, supplement × haftada alındığı gün; diğerlerinde ortalama gün × 7
-    var wk = [], wMic = {}, wFib = 0, note = "";
+    var wk = [], wMic = {}, wFib = 0, note = "", wM = {}, wMiss = {};
+    calcs.forEach(function (c) { Object.keys(c.miss).forEach(function (k) { wMiss[k] = true; }); });
     if (single) {
       var c0 = calcs[0];
       wk.push(sum([c0.food, c0.food, c0.food, c0.food, c0.food, c0.food, c0.food]));
       c0.sups.forEach(function (x) { var n = x.it.days && x.it.days.length ? x.it.days.length : 7; for (var k = 0; k < n; k++) wk.push(x.mc); });
       c0.micros.forEach(function (it) { microAdd(wMic, it, it.days && it.days.length ? it.days.length : 7); });
-      wFib = c0.food.fib * 7;
+      wFib = c0.food.fib * 7; vadd(wM, c0.mic, 7);
+      c0.sups.forEach(function (x) { var M = CAT.suppMacros[x.it.name], n = x.it.days && x.it.days.length ? x.it.days.length : 7; if (M && M.micro) Object.keys(M.micro).forEach(function (k) { wM[k] = (wM[k] || 0) + M.micro[k] * x.mc.g / 100 * n; }); });
       if (suppForDay(sd, "").some(function (it) { return it.days && it.days.length && it.days.length < 7; })) note = T("Yalnız belirli günlerde alınan supplementler haftalık toplama o gün sayısı kadar eklendi.");
     } else if (weekdays) {
-      calcs.forEach(function (c) { wk.push(c.total); wFib += c.food.fib; c.micros.forEach(function (it) { microAdd(wMic, it, 1); }); });
+      calcs.forEach(function (c) { wk.push(c.total); wFib += c.food.fib; vadd(vadd(wM, c.mic), c.smic); c.micros.forEach(function (it) { microAdd(wMic, it, 1); }); });
       if (days.length < 7) note = EN() ? "Weekly total covers the " + days.length + " days in your plan." : "Haftalık toplam plandaki " + days.length + " günü kapsar.";
     } else {
       var k7 = 7 / days.length;
-      calcs.forEach(function (c) { var t = c.total; wk.push({ g: t.g * k7, kcal: t.kcal * k7, p: t.p * k7, c: t.c * k7, f: t.f * k7, fib: 0 }); wFib += c.food.fib * k7; c.micros.forEach(function (it) { microAdd(wMic, it, k7); }); });
+      calcs.forEach(function (c) { var t = c.total; wk.push({ g: t.g * k7, kcal: t.kcal * k7, p: t.p * k7, c: t.c * k7, f: t.f * k7, fib: 0 }); wFib += c.food.fib * k7; vadd(vadd(wM, c.mic, k7), c.smic, k7); c.micros.forEach(function (it) { microAdd(wMic, it, k7); }); });
       note = T("Plan günleri hafta günlerine bağlı olmadığından haftalık değer ortalama günle hesaplandı.");
     }
     var weekly = sum(wk);
@@ -238,14 +255,14 @@
       var head = groups.length === 1 && days.length === 1 ? T("Her gün") : dayRange(g.titles) + (g.titles.length > 1 ? " · " + g.titles.length + (EN() ? " days" : " gün") : "");
       return h("div", { class: "ns-box" }, h("div", { class: "ns-h" }, AVF.icon("sun"), h("b", { "data-notr": "", text: head }), h("small", { text: "Günlük" })), macroBar(c.total),
         c.supp.kcal > 0 ? h("small", { class: "ns-src", "data-notr": "", text: T("Besin") + " " + nf(c.food.kcal, 0) + " kcal + " + T("Supplement") + " " + nf(c.supp.kcal, 0) + " kcal" }) : null,
-        microList(mic, c.food.fib));
+        microList(mic, c.food.fib, vadd(vadd({}, c.mic), c.smic), c.miss));
     });
-    var wbox = h("div", { class: "ns-box wk" }, h("div", { class: "ns-h" }, AVF.icon("calendar"), h("b", { text: "Haftalık toplam" }), h("small", { text: "7 gün" })), macroBar(weekly, true), microList(wMic, wFib), note ? h("small", { class: "hint", text: note }) : null);
+    var wbox = h("div", { class: "ns-box wk" }, h("div", { class: "ns-h" }, AVF.icon("calendar"), h("b", { text: "Haftalık toplam" }), h("small", { text: "7 gün" })), macroBar(weekly, true), microList(wMic, wFib, wM, wMiss), note ? h("small", { class: "hint", text: note }) : null);
     return h("section", { class: "pl-card ns-sum" + (print ? " pr" : "") },
       h("div", { class: "pl-h" }, h("span", { class: "tile" }, AVF.icon("chart")), h("div", null, h("b", { text: "Toplam besin değerleri" }),
         h("small", { class: "pl-kc", text: groups.length > 1 ? "Günlük ve haftalık · farklı beslenen günler ayrı kutularda" : "Günlük ve haftalık · besin + supplement" }))),
       h("div", { class: "ns-grid" }, boxes, wbox),
-      h("small", { class: "hint", text: "Makro toplamına protein tozu ve diğer kalorili supplementler tipik ürün değeriyle dahildir. Lif besinlerden; vitamin, mineral ve diğer supplement miktarları supplement planınızdan gelir. Besinlerin vitamin ve mineral içeriği hesaplanmaz." }));
+      h("small", { class: "hint", text: "Besinlerin makro ve mikro değerleri USDA FoodData Central'dan (100 g çiğ ağırlık için). Whey: Scitec Nutrition 100% Whey Protein Professional etiketi; omega-3: Nature's Supreme Omega 3 1000 mg etiketi (EPA / DHA). Supplement planınızdaki vitamin ve mineraller ayrıca, etiket miktarıyla listelenir; besin toplamına eklenmez. * işaretli değerlerde bazı besinler için kaynak verisi yoktur." }));
   }
   // ---- v31: haftalık alışveriş listesi — plandaki gramajlar toplanır; haşlanmış yazılanlar çiğ karşılığına çevrilir (market çiğ satar).
   // Tek günlük plan 7 gün sayılır; günlere bölünmüş planda her gün haftada bir kez sayılır.
@@ -385,6 +402,13 @@
     return out;
   };
   function slotIcon(k) { return k === "morning" ? "sun" : k === "last" ? "moon" : k === "night" ? "moon" : k === "pre" || k === "intra" || k === "post" ? "dumb" : /^m\d$/.test(k) ? "utensils" : "clock"; }
+  /** v38: markalı değer kaynağı (whey: Scitec, omega-3: Nature's Supreme) ve bir alımdaki EPA / DHA */
+  function suppSrc(it) {
+    var M = CAT.suppMacros && CAT.suppMacros[it.name]; if (!M || !M.src) return null;
+    var mc = intakeMacro(it), ex = "";
+    if (mc && M.micro && M.micro.epa) ex = " · " + (EN() ? "per intake: " : "bir alımda: ") + nf(M.micro.epa * mc.g / 100, 0) + " mg EPA, " + nf(M.micro.dha * mc.g / 100, 0) + " mg DHA";
+    return h("small", { class: "pl-in sp-src" }, AVF.icon("info"), h("span", { "data-notr": "", text: T("Değerler") + ": " + T(M.src) + ex }));
+  }
   function suppView(d, ctx) {
     var t = suppTotal(d), slots = AVF.suppSlots(d, ctx && ctx.meals), fast = ctx && ctx.fast;
     function row(it) {
@@ -393,6 +417,7 @@
         h("span", { class: "sp-tags" }, stateChip(it.state), it.days && it.days.length && it.days.length < 7 ? h("span", { class: "sp-day" }, AVF.icon("calendar"), h("span", { "data-notr": "", text: daysText(it.days) })) : null,
           unflav(it.name) ? h("span", { class: "sp-aro", title: T("Aromasız (sade) ürün olarak planlanmıştır.") }, AVF.icon("info"), h("span", { text: "Aromasız" })) : null),
         it.group === "protein" && ctx && ctx.meals ? h("small", { class: "pl-in sp-dup" }, AVF.icon("alert"), h("span", { text: "Beslenme programınızda ilgili öğünde gösterilir ve günlük makro toplamına dahildir; aynı porsiyondur, bir kez alın." })) : null,
+        suppSrc(it),
         it.note ? h("small", { class: "pl-in" }, AVF.icon("notes"), h("span", { "data-notr": "", text: it.note })) : null);
     }
     var cards = slots.map(function (w) {
@@ -409,7 +434,7 @@
           h("b", { class: "pl-q", "data-notr": "", text: (EN() ? it.times + "× a day" : "Günde " + it.times + " kez") }),
           h("small", { class: "pl-m", "data-notr": "", text: (it.when || []).map(function (w) { var x = CAT.suppWhen.filter(function (q) { return q[0] === w; })[0]; return T(x ? slotLabel(x, fast) : w); }).join(" · ") + (it.days && it.days.length && it.days.length < 7 ? " · " + daysText(it.days) : "") + (mc ? " · " + (EN() ? "Daily: " : "Günlük: ") + mtxt(mc) : "") }));
       })));
-    return h("div", { class: "stack" }, t.kcal > 0 ? h("div", { class: "pl-total" }, h("b", { class: "pl-tt", text: "Supplementlerin günlük makro değeri" }), macroBar(t, true), h("small", { class: "hint", text: "Protein tozu, karbonhidrat tozu ve yağ asitlerinde tipik ürün değerleri kullanılır; kullandığınız ürünün etiketine göre küçük farklar olabilir." })) : null,
+    return h("div", { class: "stack" }, t.kcal > 0 ? h("div", { class: "pl-total" }, h("b", { class: "pl-tt", text: "Supplementlerin günlük makro değeri" }), macroBar(t, true), h("small", { class: "hint", text: "Whey değerleri Scitec Nutrition 100% Whey Protein Professional, omega-3 değerleri Nature's Supreme Omega 3 1000 mg etiketinden alınmıştır; diğer protein ve karbonhidrat tozlarında tipik ürün değeri kullanılır." })) : null,
       (d.items || []).some(function (it) { return unflav(it.name); }) ? h("small", { class: "hint sp-aro-h" }, AVF.icon("info"), h("span", { text: "Kreatin, glutamin, arjinin, taurin ve sitrülin aromasız (sade) ürün olarak planlanmıştır." })) : null,
       h("div", { class: "sp-slots" }, cards), (d.items || []).length ? daily : null);
   }

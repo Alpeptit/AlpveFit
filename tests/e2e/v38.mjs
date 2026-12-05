@@ -37,7 +37,7 @@ await u.goto(BASE + "/panel/beslenme"); await u.waitForTimeout(1800);
 const cat = (await A.c.call("GET", "/admin/plan-catalog")).body, F = Object.fromEntries(cat.foods.map((f) => [f.key, f]));
 const kc = (key, q) => { const f = F[key], g = f.unit === "adet" ? q * f.pieceG : q; return f.fiberOnly ? 0 : f.kcal * g / 100; };
 const foodK = (meals) => meals.reduce((a, m) => a + m.items.reduce((x, i) => x + kc(i.food, i.qty), 0), 0);
-const WHEY = 2 * 30 * 400 / 100;   // 2 ölçek × 30 g, 100 g = 400 kcal (tipik)
+const WHEY = 2 * 30 * 382 / 100;   // 2 ölçek × 30 g, Scitec 100% Whey Protein Professional: 100 g = 382 kcal
 const d1 = foodK(wkd) + WHEY, d2 = foodK(wke) + WHEY;
 
 const boxes = u.locator(".ns-sum .ns-box");
@@ -48,13 +48,21 @@ chk("haftalık kcal = 5 × hafta içi + 2 × hafta sonu", Math.abs(kw - (5 * d1 
 const wt = await boxes.nth(2).innerText(), we = await boxes.nth(1).innerText();
 chk("haftalık mikro: kreatin 35 g, glutamin 25 g (yalnız hafta içi), D3 14.000 IU, lif", /Kreatin Monohidrat\n35 g/.test(wt) && /L-Glutamin\n25 g/.test(wt) && /Vitamin D3\n14\.000 IU/.test(wt) && /Lif\n[\d,]+ g/.test(wt), wt);
 chk("hafta sonu kutusunda glutamin yok (yalnız hafta içi alınıyor)", !/Glutamin/.test(we) && /Kreatin/.test(we), we);
+// mikro: sodyum = besinler (USDA, katalog) + whey (Scitec: 1,3 g tuz / 100 g → 520 mg Na); D vitamini hafta sonu = 150 g somon × 11 µg / 100 g
+const MK = cat.microKeys.map((x) => x[0]), mi = (key, q, k) => { const f = F[key], g = f.unit === "adet" ? q * f.pieceG : q; return (f.micro[MK.indexOf(k)] || 0) * g / 100; };
+const naDay = (meals) => meals.reduce((a, m) => a + m.items.reduce((x, i) => x + mi(i.food, i.qty, "na"), 0), 0) + 60 * 520 / 100;
+const row = (t, name) => { const m = new RegExp(name + "\\n([\\d.,]+) ").exec(t); return m ? num(m[1]) : null; };
+const t1 = await boxes.nth(0).innerText(), t2 = await boxes.nth(1).innerText();
+chk("mikro: sodyum (besin + whey) hafta içi / hafta sonu doğru", Math.abs(row(t1, "Sodyum") - naDay(wkd)) <= 1 && Math.abs(row(t2, "Sodyum") - naDay(wke)) <= 1, { got: [row(t1, "Sodyum"), row(t2, "Sodyum")], exp: [naDay(wkd), naDay(wke)] });
+chk("mikro: D vitamini hafta sonu 16,5 µg (somon), haftalık 33 µg", /D Vitamini\n16,5 µg/.test(t2) && /D Vitamini\n33 µg/.test(wt), null);
+chk("besin kataloğunda 94 besinin hepsinde mikro veri var (11 değer)", cat.foods.every((f) => Array.isArray(f.micro) && f.micro.length === 11), null);
 if (SHOT) await u.locator(".ns-sum").screenshot({ path: SHOT + "/v38-toplam.png" });
 
 await u.locator(".pl-view .pl-day").first().click(); await u.waitForTimeout(400);
 const tot = await u.locator(".pl-view .pl-total").first().innerText();
 chk("gün toplamı 'besin + supplement', whey satırı ayrı gösterilir", /Günlük toplam \(besin \+ supplement\)/.test(tot) && /Besinlerden/.test(tot) && /Whey Protein 2 ölçek/.test(tot) && num(/(\d[\d.]*)\s*kcal/.exec(tot)[1]) === Math.round(d1), tot.slice(0, 300));
 const ps = u.locator("li.pl-psup").first();
-chk("öğündeki whey: 1 ölçek ≈ 30 g · 120 kcal, makroya dahil", /1 ölçek · ≈ 30 g/.test(await ps.innerText()) && /120 kcal/.test(await ps.innerText()) && /günlük toplama eklendi/.test(await ps.innerText()), await ps.innerText());
+chk("öğündeki whey: 1 ölçek ≈ 30 g · 115 kcal (Scitec etiketi), makroya dahil", /1 ölçek · ≈ 30 g/.test(await ps.innerText()) && /115 kcal/.test(await ps.innerText()) && /P 21,9/.test(await ps.innerText()) && /günlük toplama eklendi/.test(await ps.innerText()), await ps.innerText());
 
 await u.goto(BASE + "/panel/takviye"); await u.waitForTimeout(1600);
 const aro = await u.locator(".sp-slot li").evaluateAll((els) => els.map((e) => (e.querySelector(".pl-n > span:last-child") || {}).textContent + ":" + !!e.querySelector(".sp-aro")));

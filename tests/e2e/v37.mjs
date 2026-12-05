@@ -161,7 +161,7 @@ if (SHOT) await u.locator(".sp-slots").screenshot({ path: SHOT + "/v37-supp.png"
 
 await u.goto(BASE + "/panel/beslenme"); await u.waitForTimeout(1600);
 const ps = u.locator(".pl-list li.pl-psup");
-chk("protein supplementi beslenmede 2. öğünde, makrosuyla (1 ölçek = 120 kcal) ve uyarıyla", (await u.locator('.pl-fold[data-k]').count() >= 0) && (await ps.count()) >= 1 && /bir porsiyon daha almayın/.test(await ps.first().innerText()) && /120 kcal/.test(await ps.first().innerText()), await ps.count());
+chk("protein supplementi beslenmede 2. öğünde, makrosuyla (1 ölçek = 115 kcal, Scitec) ve uyarıyla", (await u.locator('.pl-fold[data-k]').count() >= 0) && (await ps.count()) >= 1 && /bir porsiyon daha almayın/.test(await ps.first().innerText()) && /115 kcal/.test(await ps.first().innerText()), await ps.count());
 chk("antrenman sonrası protein 'öğün dışı' kutusunda", /Öğün dışı protein supplementi/.test((await u.locator(".pl-view").allInnerTexts()).join("\n")), null);
 if (SHOT) { await ps.first().scrollIntoViewIfNeeded(); await u.evaluate(() => scrollBy(0, -140)); await u.locator(".pl-fold", { has: ps.first() }).screenshot({ path: SHOT + "/v37-protein.png" }); }
 
