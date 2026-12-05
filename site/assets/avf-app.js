@@ -495,7 +495,6 @@
       var granted = (kinds || []).map(function (k) { return k.kind; });
       var onKind = Object.keys(AVF.KIND).some(function (k) { return AVF.KIND[k].slug === sub; }) || sub === "agirlik-takibi" || sub === "asistan" || sub === "haftalik-kontrol" || sub === "antrenman-kaydi" || sub === "hatirlatmalar";
       var planItems = Object.keys(AVF.KIND).map(function (k) { return { href: "/panel/" + AVF.KIND[k].slug, icon: AVF.KIND[k].icon, label: AVF.KIND[k].label, locked: kinds && granted.indexOf(k) < 0, current: sub === AVF.KIND[k].slug }; });
-      planItems.push({ href: "/panel/agirlik-takibi", icon: "chart", label: "Ağırlık Takibi", locked: kinds && granted.indexOf("training") < 0, current: sub === "agirlik-takibi" });
       planItems.push({ href: "/panel/antrenman-kaydi", icon: "pen", label: "Antrenman Kaydı", locked: kinds && granted.indexOf("training") < 0, current: sub === "antrenman-kaydi" });   // v32
       planItems.push({ href: "/panel/hatirlatmalar", icon: "bell", label: "Saat Hatırlatmaları", locked: kinds && granted.indexOf("nutrition") < 0 && granted.indexOf("supplement") < 0, current: sub === "hatirlatmalar" });   // v33
       planItems.push({ href: "/panel/haftalik-kontrol", icon: "clipboard", label: "Haftalık Kontrol", locked: kinds && !granted.length, current: sub === "haftalik-kontrol" });   // v31
@@ -526,11 +525,12 @@
       }
     }
     function draw() {
+      // v40: "Ağırlık Takibi" Antrenman Kaydı ile birleşti (eski kayıtlar taşındı); eski bağlantı yeni sayfaya yönlenir
+      if (sub === "agirlik-takibi") { history.replaceState(null, "", "/panel/antrenman-kaydi"); sub = "antrenman-kaydi"; }
       paintMenu();
       if (sub === "hesap") return accountView(content, u);
       if (sub.indexOf("forum-ayarlari") === 0) return AVF.forumSettingsView(content, sub.slice(15) || "profil");
       if (sub === "arkadaslar" || sub.indexOf("arkadaslar/") === 0) return AVF.friendsView(content, sub.slice(11));
-      if (sub === "agirlik-takibi") return (kinds || []).some(function (k) { return k.kind === "training"; }) ? AVF.progressView(content, {}) : AVF.mount(content, h("h2", { class: "ptitle", text: "Ağırlık Takibi" }), AVF.state("lock", "Bu bölüm hesabınız için etkin değil", "Antrenman programınız tanımlandığında ağırlık takibi açılır.", link("/panel", "Planlarıma dön", { class: "btn" })));
       if (sub === "gelisim") return AVF.journalView(content);
       if (sub === "haftalik-kontrol") return AVF.checkinView ? AVF.checkinView(content) : null;
       if (sub === "antrenman-kaydi") return AVF.workoutView ? AVF.workoutView(content) : null;
@@ -615,7 +615,7 @@
   function kindList(kind) {
     var granted = (kinds || []).map(function (k) { return k.kind; });
     var list = Object.keys(AVF.KIND).filter(function (k) { return granted.indexOf(k) >= 0; }).map(function (k) { return [AVF.KIND[k].slug, AVF.KIND[k].icon, AVF.KIND[k].label, k === kind]; });
-    if (granted.indexOf("training") >= 0) list.push(["agirlik-takibi", "chart", "Ağırlık Takibi", kind === "progress"]);
+    if (granted.indexOf("training") >= 0) list.push(["antrenman-kaydi", "chart", "Antrenman Kaydı", kind === "progress"]);
     if (AVF.overview && AVF.overview.assistant) list.push(["asistan", "spark", "Koç Asistanı", kind === "assistant"]);
     return list;
   }

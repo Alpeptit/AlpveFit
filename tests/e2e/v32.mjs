@@ -78,7 +78,7 @@ await dlg.locator('button:has-text("Kaydet")').last().click(); await u.waitForTi
 chk("kayıt bugün için yazılır", sql(`SELECT sets::text FROM workout_logs WHERE member_id='${M.id}' AND exercise='Bench Press' AND log_date=(now() AT TIME ZONE 'Europe/Istanbul')::date`).includes('"w": 67.5'), null);
 chk("pencere kapanır", (await u.locator(".wl-dlg").count()) === 0, null);
 await u.goto(BASE + "/panel/antrenman-kaydi"); await u.waitForTimeout(1500);
-chk("gelişim sayfası: menü, hareket listesi ve grafik", (await u.locator('a[href="/panel/antrenman-kaydi"]').count()) >= 1 && (await u.locator(".wl-it").count()) === 1 && (await u.locator(".wl-det svg.wl-chart polyline").count()) === 2 && (await u.locator(".wl-ses li").count()) === 3, null);
+chk("gelişim sayfası: menü, hareket listesi ve grafik", (await u.locator('a[href="/panel/antrenman-kaydi"]').count()) >= 1 && (await u.locator(".wl-it").count()) === 1 && (await u.locator(".wl-det svg.wl-chart path.wl-l").count()) === 1 && (await u.locator(".wl-t tbody tr").count()) === 3, null);
 chk("gelişim sayfası: 1TM artışı yeşil", /\+\d/.test(await u.locator(".wl-it em.up").innerText()), null);
 if (SHOT) await u.locator(".pbody > div:last-child").screenshot({ path: SHOT + "/v32-gelisim.png" });
 await u.goto(BASE + "/panel/bildirimler"); await u.waitForTimeout(1200);

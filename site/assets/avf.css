@@ -2985,16 +2985,43 @@ footer.foot{padding-bottom:env(safe-area-inset-bottom)}
 .wl-det{padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .wl-fig{margin:0}
 .wl-chart{width:100%;height:auto;display:block}
+.wl-chart{overflow:visible;touch-action:pan-y;cursor:crosshair;border-radius:10px}
+.wl-chart:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
 .wl-chart .wl-grid{stroke:var(--line);stroke-width:1}
-.wl-chart .wl-ax{fill:var(--muted);font-size:11px}
-.wl-chart .wl-l{fill:none;stroke-linejoin:round;stroke-linecap:round}
-.wl-chart .wl-l.e1{stroke:var(--ink);stroke-width:2.5}
-.wl-chart .wl-l.best{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4}
-.wl-chart .wl-pt{fill:var(--card);stroke:var(--ink);stroke-width:2}
-.wl-lg{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:6px}
-.wl-lg .k{display:inline-flex;align-items:center;gap:6px}
-.wl-lg i{display:inline-block;width:18px;height:0;border-top:2.5px solid var(--ink)}
-.wl-lg .best i{border-top:1.5px dashed var(--muted)}
+.wl-chart .wl-ax{fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.wl-chart .wl-l{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.wl-chart .wl-area{fill:var(--ink);opacity:.06}
+.wl-chart .wl-guide{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.wl-chart .wl-dot circle{fill:var(--card);stroke:var(--ink);stroke-width:2}
+.wl-chart .wl-dot.pr circle{fill:var(--ink);stroke:var(--card);stroke-width:2;paint-order:stroke}
+.wl-chart .wl-dot.on circle{r:6.5;stroke-width:2.5}
+.wl-chart .wl-prl{fill:var(--text);font-size:11.5px;font-weight:800}
+.wl-fig{position:relative}
+.wl-tip{position:absolute;transform:translate(-50%,-100%);background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:8px 12px;box-shadow:var(--sh2,0 10px 30px rgba(0,0,0,.12));pointer-events:none;display:flex;flex-direction:column;gap:1px;min-width:150px;max-width:260px;z-index:2}
+.wl-tip[hidden]{display:none}
+.wl-tip b{font-size:17px;font-variant-numeric:tabular-nums}.wl-tip span{font-size:12px;color:var(--muted);font-weight:600}.wl-tip small{font-size:12px;color:var(--text)}
+.wl-tip em{font-style:normal;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-top:2px}
+.wl-filters{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.wl-seg{flex-wrap:wrap}.wl-seg button{padding:8px 11px;min-height:34px}
+.wl-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.wl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.wl-stat{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.wl-stat small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.wl-stat b{font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-stat span{font-size:12px;color:var(--muted)}
+.wl-stat.up b{color:var(--ok-t,var(--ok))}.wl-stat.down b{color:var(--err)}
+.wl-empty{margin:6px 0}
+.wl-tw{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:14px}
+.wl-t{width:100%}.wl-t td,.wl-t th{white-space:nowrap}.wl-t td.wl-note{white-space:normal;color:var(--muted);min-width:120px}
+.wl-t tr.pr td:first-child{box-shadow:inset 3px 0 0 var(--ink)}
+.wl-prb{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:2px 6px;border-radius:6px;background:var(--ink);color:var(--on-ink)}
+.wl-it-r{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;align-items:flex-end;gap:2px;align-self:center}
+.wl-it-r em{font-style:normal;font-weight:800;font-size:12.5px}.wl-it-r em.up{color:var(--ok-t,var(--ok))}.wl-it-r em.down{color:var(--err)}
+.wl-spark{width:64px;height:22px}.wl-spark polyline{fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.wl-it.on .wl-spark polyline{stroke:var(--ink)}
+.wl-top{align-items:center;gap:12px;flex-wrap:wrap}.wl-top .ptitle{margin:0}
+.wl-rpe button{min-width:44px;padding:8px 0}
+.wl-hint{margin:-2px 0 0}
 .hub-prog{margin-top:16px}
 .wl-adm li.on{border-color:var(--ink)}
 /* v33: plan değişiklik notu */
