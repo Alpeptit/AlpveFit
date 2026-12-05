@@ -137,7 +137,7 @@
   };
   function nutritionView(d, ctx) {
     var days = d.days || [{ title: "", meals: d.meals || [], note: "" }];
-    return [AVF.fixedNote(), dayTabs(days.map(function (x, i) { return x.title || (days.length > 1 ? (i + 1) + ". Gün" : T("Her gün")); }), function (i) { return nutritionDay(days[i], Object.assign({}, ctx, { target: d.target, fast: d.fast }), "n" + i); }, ctx.print,
+    return [AVF.fixedNote(), nutSummary(days, ctx.supp, ctx.print), dayTabs(days.map(function (x, i) { return x.title || (days.length > 1 ? (i + 1) + ". Gün" : T("Her gün")); }), function (i) { return nutritionDay(days[i], Object.assign({}, ctx, { target: d.target, fast: d.fast }), "n" + i); }, ctx.print,
       days.map(function (x) { return JSON.stringify([x.meals, x.note || ""]); })), ctx.print ? null : shoppingList(days)];
   }
   // v29: öğünler tek tek açılıp kapanır (üye ve uzman önizlemesi); yazdırmada hepsi açık
@@ -164,8 +164,9 @@
     var n = dy.meals.length, all = [], prot = AVF.proteinSupps(ctx.supp, dy.title, n), extra = prot.filter(function (p) { return p.meal < 0; });
     var meals = dy.meals.map(function (m, i) {
       var rows = m.items.map(function (it) { var f = foodOf(it.food); if (!f) return null; var mc = macro(f, it.qty, it.basis); all.push(mc); return { f: f, it: it, mc: mc }; }).filter(Boolean);
-      var t = sum(rows.map(function (r) { return r.mc; }));
-      return foldCard((dkey || "d") + ":" + i, true, [h("span", { class: "tile" }, AVF.icon(i === 0 ? "sun" : i === n - 1 && n > 1 ? "moon" : "utensils")), h("div", null, h("b", { text: mealName(i, n, ctx && ctx.fast) }), h("small", { class: "pl-kc", "data-notr": "", text: nf(t.kcal, 0) + " kcal · " + rows.length + (EN() ? " items" : " besin") + (t.fib ? " · " + nf(t.fib) + (EN() ? " g fibre" : " g lif") : "") }))],
+      var pm = prot.filter(function (p) { return p.meal === i; }).map(function (p) { return intakeMacro(p.it); }).filter(Boolean);
+      var t = sum(rows.map(function (r) { return r.mc; }).concat(pm));
+      return foldCard((dkey || "d") + ":" + i, true, [h("span", { class: "tile" }, AVF.icon(i === 0 ? "sun" : i === n - 1 && n > 1 ? "moon" : "utensils")), h("div", null, h("b", { text: mealName(i, n, ctx && ctx.fast) }), h("small", { class: "pl-kc", "data-notr": "", text: nf(t.kcal, 0) + " kcal · " + rows.length + (EN() ? " items" : " besin") + (pm.length ? " + " + pm.length + " supplement" : "") + (t.fib ? " · " + nf(t.fib) + (EN() ? " g fibre" : " g lif") : "") }))],
         [h("ul", { class: "pl-list" }, prot.filter(function (p) { return p.meal === i; }).map(protRow).concat(rows.map(function (r) {
           return h("li", { class: r.it.basis === "cooked" ? "pl-ck" : null }, h("span", { class: "pl-n" }, AVF.glyph("food", r.f.key), h("span", { text: r.f.name })),
             h("b", { class: "pl-q", "data-notr": "", text: qtyText(r.f, r.it.qty, r.it.basis) }), basisChip(r.f, r.it), h("small", { class: "pl-m", "data-notr": "", text: r.f.fiberOnly ? fibTxt(r.mc) : mtxt(r.mc) }), r.it.note ? h("small", { class: "pl-in" }, AVF.icon("notes"), h("span", { "data-notr": "", text: r.it.note })) : null);
@@ -175,12 +176,76 @@
     // öğün dışı zamanlardaki (antrenman sonrası, yatmadan önce…) protein supplementi: öğünlerin altında ayrı kutuda
     if (extra.length) meals.push(h("section", { class: "pl-card pl-psup-box" }, h("div", { class: "pl-h" }, h("span", { class: "tile" }, AVF.icon("egg")), h("div", null, h("b", { text: "Öğün dışı protein supplementi" }), h("small", { class: "pl-kc", text: "Supplement planınızdan — hatırlatma" }))),
       h("ul", { class: "pl-list" }, extra.map(function (p) { var x = CAT.suppWhen.filter(function (q) { return q[0] === p.w; })[0]; var r = protRow(p); r.insertBefore(h("small", { class: "pl-m", "data-notr": "", text: T(x ? x[1] : p.w) }), r.children[2]); return r; }))));
-    var food = sum(all), st = suppTotal(ctx.supp), hasSupp = st.kcal > 0;
-    return [h("div", { class: "pl-total" }, h("b", { class: "pl-tt", text: "Günlük toplam" }), macroBar(food, true), targetDiff(food, ctx.target),
+    // v38: günlük toplam = besinler + o gün alınan kalorili supplementler (whey, karbonhidrat tozu, yağ asitleri…)
+    var C = dayCalc(dy, ctx.supp), food = C.food, hasSupp = C.supp.kcal > 0;
+    return [h("div", { class: "pl-total" }, h("b", { class: "pl-tt", text: hasSupp ? "Günlük toplam (besin + supplement)" : "Günlük toplam" }), macroBar(C.total, true), targetDiff(C.total, ctx.target),
       food.fib ? h("div", { class: "pl-fib" }, AVF.icon("leaf"), h("small", { text: "Toplam lif (yeşillik ve serbest sebzeler makroya eklenmez)" }), h("b", { "data-notr": "", text: nf(food.fib) + " g" })) : null,
-      hasSupp ? h("div", { class: "pl-sup" }, h("small", { text: "Supplementler (tipik değer)" }), macroBar(st)) : null,
-      hasSupp ? h("div", { class: "pl-sup all" }, h("small", { text: "Supplementler dahil genel toplam" }), macroBar(sum([food, st]), true)) : null,
+      hasSupp ? h("div", { class: "pl-sup" }, h("small", { text: "Besinlerden" }), macroBar(food)) : null,
+      hasSupp ? h("div", { class: "pl-sup" }, h("small", { "data-notr": "", text: T("Supplementlerden (tipik değer)") + ": " + C.sups.map(function (x) { return T(x.it.name) + " " + nf(x.it.amount * (x.it.times || 1), 3) + " " + T(x.it.unit); }).join(" · ") }), macroBar(C.supp)) : null,
       h("small", { class: "hint", text: "Aksi belirtilmedikçe besinler çiğ (pişirilmeden önceki) ağırlıktır; haşlanmış ağırlıkla yazılanların değeri çiğ karşılığından hesaplanır. Besin değerleri: USDA FoodData Central." })), meals, noteBox(dy.note)];
+  }
+  // ---- v38: gün hesabı (besin + o güne düşen supplementler) ve toplam değerler özeti
+  function suppForDay(sd, title) {
+    if (!sd || !sd.items) return [];
+    var di = WK().indexOf(title);
+    return sd.items.filter(function (it) { return !(it.days && it.days.length && di >= 0 && it.days.indexOf(di) < 0); });
+  }
+  function dayCalc(dy, sd) {
+    var all = [];
+    (dy.meals || []).forEach(function (m) { (m.items || []).forEach(function (it) { var f = foodOf(it.food); if (f) all.push(macro(f, it.qty, it.basis)); }); });
+    var food = sum(all), its = suppForDay(sd, dy.title), sups = [], micros = [];
+    its.forEach(function (it) { var mc = AVF.suppMacro(it); if (mc) sups.push({ it: it, mc: mc }); else if (it.amount) micros.push(it); });
+    var supp = sum(sups.map(function (x) { return x.mc; }));
+    return { food: food, supp: supp, total: sum([food, supp]), sups: sups, micros: micros, sig: its.map(function (it) { return [it.name, it.amount, it.unit, it.times].join("|"); }).join(",") };
+  }
+  /** Mikro listesi: [{ name, unit, amt }] — aynı ürün birleştirilir. */
+  function microAdd(acc, it, mult) {
+    var k = it.name + "|" + it.unit, x = acc[k] || (acc[k] = { name: it.name, unit: it.unit, amt: 0, ord: Object.keys(acc).length });
+    x.amt += it.amount * (it.times || 1) * mult;
+  }
+  function microList(acc, fib) {
+    var rows = Object.keys(acc).map(function (k) { return acc[k]; }).sort(function (a, b) { return a.ord - b.ord; });
+    if (!rows.length && !fib) return null;
+    return h("ul", { class: "ns-mic" }, fib ? h("li", null, AVF.icon("leaf"), h("span", { class: "ns-n", text: "Lif" }), h("b", { "data-notr": "", text: nf(fib) + " g" })) : null,
+      rows.map(function (r) { return h("li", null, AVF.suppGlyph(CAT, r.name), h("span", { class: "ns-n", text: r.name }), h("b", { "data-notr": "", text: nf(r.amt, 2) + " " + T(r.unit) })); }));
+  }
+  function nutSummary(days, sd, print) {
+    var titles = days.map(function (x, i) { return x.title || (days.length > 1 ? (i + 1) + ". Gün" : T("Her gün")); });
+    var calcs = days.map(function (dy) { return dayCalc(dy, sd); });
+    if (!calcs.some(function (c) { return c.total.kcal > 0; })) return null;
+    var groups = AVF.dayGroups(titles, days.map(function (x, i) { return JSON.stringify([x.meals, calcs[i].sig]); }));
+    var W = WK(), weekdays = days.length > 1 && titles.every(function (t) { return W.indexOf(t) >= 0; }), single = days.length === 1;
+    // haftalık: hafta günleriyle yazılmış planda her gün bir kez; tek günlük planda besin × 7, supplement × haftada alındığı gün; diğerlerinde ortalama gün × 7
+    var wk = [], wMic = {}, wFib = 0, note = "";
+    if (single) {
+      var c0 = calcs[0];
+      wk.push(sum([c0.food, c0.food, c0.food, c0.food, c0.food, c0.food, c0.food]));
+      c0.sups.forEach(function (x) { var n = x.it.days && x.it.days.length ? x.it.days.length : 7; for (var k = 0; k < n; k++) wk.push(x.mc); });
+      c0.micros.forEach(function (it) { microAdd(wMic, it, it.days && it.days.length ? it.days.length : 7); });
+      wFib = c0.food.fib * 7;
+      if (suppForDay(sd, "").some(function (it) { return it.days && it.days.length && it.days.length < 7; })) note = T("Yalnız belirli günlerde alınan supplementler haftalık toplama o gün sayısı kadar eklendi.");
+    } else if (weekdays) {
+      calcs.forEach(function (c) { wk.push(c.total); wFib += c.food.fib; c.micros.forEach(function (it) { microAdd(wMic, it, 1); }); });
+      if (days.length < 7) note = EN() ? "Weekly total covers the " + days.length + " days in your plan." : "Haftalık toplam plandaki " + days.length + " günü kapsar.";
+    } else {
+      var k7 = 7 / days.length;
+      calcs.forEach(function (c) { var t = c.total; wk.push({ g: t.g * k7, kcal: t.kcal * k7, p: t.p * k7, c: t.c * k7, f: t.f * k7, fib: 0 }); wFib += c.food.fib * k7; c.micros.forEach(function (it) { microAdd(wMic, it, k7); }); });
+      note = T("Plan günleri hafta günlerine bağlı olmadığından haftalık değer ortalama günle hesaplandı.");
+    }
+    var weekly = sum(wk);
+    var boxes = groups.map(function (g) {
+      var c = calcs[g.idx], mic = {}; c.micros.forEach(function (it) { microAdd(mic, it, 1); });
+      var head = groups.length === 1 && days.length === 1 ? T("Her gün") : dayRange(g.titles) + (g.titles.length > 1 ? " · " + g.titles.length + (EN() ? " days" : " gün") : "");
+      return h("div", { class: "ns-box" }, h("div", { class: "ns-h" }, AVF.icon("sun"), h("b", { "data-notr": "", text: head }), h("small", { text: "Günlük" })), macroBar(c.total),
+        c.supp.kcal > 0 ? h("small", { class: "ns-src", "data-notr": "", text: T("Besin") + " " + nf(c.food.kcal, 0) + " kcal + " + T("Supplement") + " " + nf(c.supp.kcal, 0) + " kcal" }) : null,
+        microList(mic, c.food.fib));
+    });
+    var wbox = h("div", { class: "ns-box wk" }, h("div", { class: "ns-h" }, AVF.icon("calendar"), h("b", { text: "Haftalık toplam" }), h("small", { text: "7 gün" })), macroBar(weekly, true), microList(wMic, wFib), note ? h("small", { class: "hint", text: note }) : null);
+    return h("section", { class: "pl-card ns-sum" + (print ? " pr" : "") },
+      h("div", { class: "pl-h" }, h("span", { class: "tile" }, AVF.icon("chart")), h("div", null, h("b", { text: "Toplam besin değerleri" }),
+        h("small", { class: "pl-kc", text: groups.length > 1 ? "Günlük ve haftalık · farklı beslenen günler ayrı kutularda" : "Günlük ve haftalık · besin + supplement" }))),
+      h("div", { class: "ns-grid" }, boxes, wbox),
+      h("small", { class: "hint", text: "Makro toplamına protein tozu ve diğer kalorili supplementler tipik ürün değeriyle dahildir. Lif besinlerden; vitamin, mineral ve diğer supplement miktarları supplement planınızdan gelir. Besinlerin vitamin ve mineral içeriği hesaplanmaz." }));
   }
   // ---- v31: haftalık alışveriş listesi — plandaki gramajlar toplanır; haşlanmış yazılanlar çiğ karşılığına çevrilir (market çiğ satar).
   // Tek günlük plan 7 gün sayılır; günlere bölünmüş planda her gün haftada bir kez sayılır.
@@ -285,7 +350,7 @@
     return m ? (EN() ? "Meal " + m[1] : m[1] + ". Öğün") : w[1];
   }
   function slotNum(w) { var m = /^m(\d)$/.exec(w[0]); return w[0] === "morning" ? "1" : m ? m[1] : w[0] === "last" ? "S" : null; }
-  var POWDER = { "g": 1, "ölçek": 1 };
+  function unflav(name) { return (CAT.suppUnflavored || []).indexOf(name) >= 0; }
   /** v37: protein supplementi (yalnız "Protein" grubu) beslenme günündeki öğüne eşlenir: Sabah → 1. öğün, N. Öğün → N, Son Öğün → son; diğer zamanlar öğün dışı. */
   AVF.proteinSupps = function (sd, dayTitle, n) {
     if (!sd || !sd.items) return [];
@@ -297,10 +362,14 @@
     });
     return out;
   };
+  /** Bir alımın makrosu (günlük değer ÷ günde kaç kez). */
+  function intakeMacro(it) { var m = AVF.suppMacro(it), k = it.times || 1; return m ? { g: m.g / k, kcal: m.kcal / k, p: m.p / k, c: m.c / k, f: m.f / k, fib: 0 } : null; }
   function protRow(p) {
+    var mc = intakeMacro(p.it), q = nf(p.it.amount, 3) + " " + T(p.it.unit) + (mc && p.it.unit !== "g" ? " · ≈ " + nf(mc.g, 0) + " g" : "");
     return h("li", { class: "pl-psup" }, h("span", { class: "pl-n" }, AVF.suppGlyph(CAT, p.it.name), h("span", { text: p.it.name })),
-      h("b", { class: "pl-q", "data-notr": "", text: nf(p.it.amount, 3) + " " + T(p.it.unit) }),
-      h("span", { class: "pl-pwarn" }, AVF.icon("alert"), h("span", { text: "Supplement planınızdaki ürün — ayrı bir porsiyon değildir, bir kez alın." })));
+      h("b", { class: "pl-q", "data-notr": "", text: q }),
+      mc ? h("small", { class: "pl-m", "data-notr": "", text: mtxt(mc) }) : null,
+      h("span", { class: "pl-pwarn" }, AVF.icon("check"), h("span", { text: "Supplement planınızdaki ürün — makrosu bu öğüne ve günlük toplama eklendi; ayrıca bir porsiyon daha almayın." })));
   }
   AVF.suppSlots = function (d, meals) {
     var W = CAT.suppWhen || [], used = {}, maxM = 0;
@@ -322,8 +391,8 @@
       return h("li", null, h("span", { class: "pl-n" }, AVF.suppGlyph(CAT, it.name), h("span", { text: it.name })),
         h("b", { class: "pl-q", "data-notr": "", text: it.amount ? nf(it.amount, 3) + " " + T(it.unit) : "" }),
         h("span", { class: "sp-tags" }, stateChip(it.state), it.days && it.days.length && it.days.length < 7 ? h("span", { class: "sp-day" }, AVF.icon("calendar"), h("span", { "data-notr": "", text: daysText(it.days) })) : null,
-          POWDER[it.unit] ? h("span", { class: "sp-aro", title: T("Makro ve mikro değerler aromasız (sade) ürüne göredir; aromalı ürünlerde etiket değeri esas alınır.") }, AVF.icon("info"), h("span", { text: "Aromasız değer" })) : null),
-        it.group === "protein" && ctx && ctx.meals ? h("small", { class: "pl-in sp-dup" }, AVF.icon("alert"), h("span", { text: "Beslenme programınızda da ilgili öğünde hatırlatma olarak görünür; aynı porsiyondur, bir kez alın." })) : null,
+          unflav(it.name) ? h("span", { class: "sp-aro", title: T("Aromasız (sade) ürün olarak planlanmıştır.") }, AVF.icon("info"), h("span", { text: "Aromasız" })) : null),
+        it.group === "protein" && ctx && ctx.meals ? h("small", { class: "pl-in sp-dup" }, AVF.icon("alert"), h("span", { text: "Beslenme programınızda ilgili öğünde gösterilir ve günlük makro toplamına dahildir; aynı porsiyondur, bir kez alın." })) : null,
         it.note ? h("small", { class: "pl-in" }, AVF.icon("notes"), h("span", { "data-notr": "", text: it.note })) : null);
     }
     var cards = slots.map(function (w) {
@@ -340,7 +409,8 @@
           h("b", { class: "pl-q", "data-notr": "", text: (EN() ? it.times + "× a day" : "Günde " + it.times + " kez") }),
           h("small", { class: "pl-m", "data-notr": "", text: (it.when || []).map(function (w) { var x = CAT.suppWhen.filter(function (q) { return q[0] === w; })[0]; return T(x ? slotLabel(x, fast) : w); }).join(" · ") + (it.days && it.days.length && it.days.length < 7 ? " · " + daysText(it.days) : "") + (mc ? " · " + (EN() ? "Daily: " : "Günlük: ") + mtxt(mc) : "") }));
       })));
-    return h("div", { class: "stack" }, t.kcal > 0 ? h("div", { class: "pl-total" }, h("b", { class: "pl-tt", text: "Supplementlerin günlük makro değeri" }), macroBar(t, true), h("small", { class: "hint sp-aro-h" }, AVF.icon("info"), h("span", { text: "Toz ürünlerin (protein, kreatin, glutamin, karbonhidrat tozları…) makro ve mikro değerleri AROMASIZ (sade) ürüne göre hesaplanmıştır; aromalı ürünlerde etiketteki değer esas alınır." })), h("small", { class: "hint", text: "Tipik ürün değerleridir; kullandığınız ürünün etiketine göre değişebilir." })) : null,
+    return h("div", { class: "stack" }, t.kcal > 0 ? h("div", { class: "pl-total" }, h("b", { class: "pl-tt", text: "Supplementlerin günlük makro değeri" }), macroBar(t, true), h("small", { class: "hint", text: "Protein tozu, karbonhidrat tozu ve yağ asitlerinde tipik ürün değerleri kullanılır; kullandığınız ürünün etiketine göre küçük farklar olabilir." })) : null,
+      (d.items || []).some(function (it) { return unflav(it.name); }) ? h("small", { class: "hint sp-aro-h" }, AVF.icon("info"), h("span", { text: "Kreatin, glutamin, arjinin, taurin ve sitrülin aromasız (sade) ürün olarak planlanmıştır." })) : null,
       h("div", { class: "sp-slots" }, cards), (d.items || []).length ? daily : null);
   }
   // v36: her madde için koçun girdiği değerler açık etiketli kutucuklarla gösterilir (her uygulamada · sıklık · HAFTALIK TOPLAM · KULLANIM SÜRESİ)

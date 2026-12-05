@@ -3171,7 +3171,27 @@
 "Pirinç Unu (Tatlandırıcılı)": "Rice Flour (Sweetened)",
 "Aynı olan günler tek sayfada birleştirildi": "Identical days were merged on one page",
 "Öğün dışı": "Outside meals",
-"Normal öğün düzeni": "Regular meal pattern"
+"Normal öğün düzeni": "Regular meal pattern",
+// v38
+"Aromasız": "Unflavored",
+"Aromasız (sade) ürün olarak planlanmıştır.": "Planned as an unflavored (plain) product.",
+"Toplam besin değerleri": "Total nutrition values",
+"Günlük": "Daily",
+"Besinlerden": "From foods",
+"Besin": "Food",
+"Supplement": "Supplement",
+"Lif": "Fibre",
+"Supplementlerden (tipik değer)": "From supplements (typical values)",
+"Günlük toplam (besin + supplement)": "Daily total (food + supplements)",
+"Günlük ve haftalık · farklı beslenen günler ayrı kutularda": "Daily and weekly · days with a different diet in separate boxes",
+"Günlük ve haftalık · besin + supplement": "Daily and weekly · food + supplements",
+"Makro toplamına protein tozu ve diğer kalorili supplementler tipik ürün değeriyle dahildir. Lif besinlerden; vitamin, mineral ve diğer supplement miktarları supplement planınızdan gelir. Besinlerin vitamin ve mineral içeriği hesaplanmaz.": "Protein powder and other caloric supplements are included in the macro totals with typical product values. Fibre comes from foods; vitamin, mineral and other supplement amounts come from your supplement plan. The vitamin and mineral content of foods is not calculated.",
+"Supplement planınızdaki ürün — makrosu bu öğüne ve günlük toplama eklendi; ayrıca bir porsiyon daha almayın.": "From your supplement plan — its macros are added to this meal and to the daily total; do not take an extra serving.",
+"Beslenme programınızda ilgili öğünde gösterilir ve günlük makro toplamına dahildir; aynı porsiyondur, bir kez alın.": "It is shown in the matching meal of your nutrition program and included in the daily macro total; it is the same serving, take it once.",
+"Protein tozu, karbonhidrat tozu ve yağ asitlerinde tipik ürün değerleri kullanılır; kullandığınız ürünün etiketine göre küçük farklar olabilir.": "Typical product values are used for protein powder, carbohydrate powders and fatty acids; small differences from your product's label are possible.",
+"Kreatin, glutamin, arjinin, taurin ve sitrülin aromasız (sade) ürün olarak planlanmıştır.": "Creatine, glutamine, arginine, taurine and citrulline are planned as unflavored (plain) products.",
+"Yalnız belirli günlerde alınan supplementler haftalık toplama o gün sayısı kadar eklendi.": "Supplements taken only on certain days were added to the weekly total for those days only.",
+"Plan günleri hafta günlerine bağlı olmadığından haftalık değer ortalama günle hesaplandı.": "Because the plan days are not tied to weekdays, the weekly value was calculated from the average day."
 };
   for (var k in D) if (Object.prototype.hasOwnProperty.call(D, k)) AVF.DICT[k] = D[k];
   AVF.PATTERNS.push(
