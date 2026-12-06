@@ -205,8 +205,14 @@
     sups.forEach(function (x) { var M = CAT.suppMacros[x.it.name]; if (M && M.micro) Object.keys(M.micro).forEach(function (k) { smic[k] = (smic[k] || 0) + M.micro[k] * x.mc.g / 100; }); });
     return { food: food, supp: supp, total: sum([food, supp]), sups: sups, micros: micros, mic: mic, smic: smic, miss: miss, sig: its.map(function (it) { return [it.name, it.amount, it.unit, it.times].join("|"); }).join(",") };
   }
-  /** Mikro listesi: [{ name, unit, amt }] — aynı ürün birleştirilir. */
+  /** Mikro listesi: [{ name, unit, amt }] — aynı ürün birleştirilir. v44: içeriği etiketten bilinen kombine ürün (Vitamin B Complex)
+   *  adet olarak girildiyse etken maddelerine açılır; her biri alınan adetle çarpılır ve aynı adlı tekil vitaminle toplanır. */
   function microAdd(acc, it, mult) {
+    var L = CAT.suppLabels && CAT.suppLabels[it.name];
+    if (L && L.per.indexOf(it.unit) >= 0) {
+      L.items.forEach(function (c) { microAdd(acc, { name: c[0], unit: c[2], amount: c[1] * it.amount, times: it.times }, mult); });
+      return;
+    }
     var k = it.name + "|" + it.unit, x = acc[k] || (acc[k] = { name: it.name, unit: it.unit, amt: 0, ord: Object.keys(acc).length });
     x.amt += it.amount * (it.times || 1) * mult;
   }
@@ -261,7 +267,7 @@
       h("div", { class: "pl-h" }, h("span", { class: "tile" }, AVF.icon("chart")), h("div", null, h("b", { text: "Toplam besin değerleri" }),
         h("small", { class: "pl-kc", text: groups.length > 1 ? "Günlük ve haftalık · farklı beslenen günler ayrı kutularda" : "Günlük ve haftalık · besin + supplement" }))),
       h("div", { class: "ns-grid" }, boxes, wbox),
-      h("small", { class: "hint", text: "Besinlerin makro ve mikro değerleri USDA FoodData Central'dan (100 g çiğ ağırlık için). Whey: Scitec Nutrition 100% Whey Protein Professional etiketi; omega-3: Nature's Supreme Omega 3 1000 mg etiketi (EPA / DHA). Supplement planınızdaki vitamin ve mineraller ayrıca, etiket miktarıyla listelenir; besin toplamına eklenmez. * işaretli değerlerde bazı besinler için kaynak verisi yoktur." }));
+      h("small", { class: "hint", text: "Besinlerin makro ve mikro değerleri USDA FoodData Central'dan (100 g çiğ ağırlık için). Whey: Scitec Nutrition 100% Whey Protein Professional etiketi; omega-3: Nature's Supreme Omega 3 1000 mg etiketi (EPA / DHA); B vitaminleri: Nature's Supreme Vitamin B Complex etiketi. Supplement planınızdaki vitamin ve mineraller ayrıca, etiket miktarıyla listelenir; besin toplamına eklenmez. * işaretli değerlerde bazı besinler için kaynak verisi yoktur." }));
   }
   // ---- v31: haftalık alışveriş listesi — plandaki gramajlar toplanır; haşlanmış yazılanlar çiğ karşılığına çevrilir (market çiğ satar).
   // Tek günlük plan 7 gün sayılır; günlere bölünmüş planda her gün haftada bir kez sayılır.
@@ -405,6 +411,11 @@
   function slotIcon(k) { return k === "morning" ? "sun" : k === "last" ? "moon" : k === "night" ? "moon" : k === "pre" || k === "intra" || k === "post" ? "dumb" : /^m\d$/.test(k) ? "utensils" : "clock"; }
   /** v38: markalı değer kaynağı (whey: Scitec, omega-3: Nature's Supreme) ve bir alımdaki EPA / DHA */
   function suppSrc(it) {
+    var L = CAT.suppLabels && CAT.suppLabels[it.name];
+    if (L) {   // v44: etiketteki etken maddeler, bir birimde (kapsül / tablet)
+      var one = L.items.map(function (c) { return c[3] + " " + nf(c[1], 0) + " " + T(c[2]); }).join(", ");
+      return h("small", { class: "pl-in sp-src" }, AVF.icon("info"), h("span", { "data-notr": "", text: T("Değerler") + ": " + T(L.src) + " · " + (EN() ? "per capsule: " : "1 kapsülde: ") + one }));
+    }
     var M = CAT.suppMacros && CAT.suppMacros[it.name]; if (!M || !M.src) return null;
     var mc = intakeMacro(it), ex = "";
     if (mc && M.micro && M.micro.epa) ex = " · " + (EN() ? "per intake: " : "bir alımda: ") + nf(M.micro.epa * mc.g / 100, 0) + " mg EPA, " + nf(M.micro.dha * mc.g / 100, 0) + " mg DHA";

@@ -343,7 +343,7 @@
     "whey": "Whey Protein", "whey protein": "Whey Protein", "izolat": "Whey Protein İzolat", "whey izolat": "Whey Protein İzolat", "kazein": "Kazein",
     "kreatin": "Kreatin Monohidrat", "creatine": "Kreatin Monohidrat", "magnezyum": "Magnezyum (Sitrat / Bisglisinat)", "magnesium": "Magnezyum (Sitrat / Bisglisinat)",
     "d3": "Vitamin D3", "d vitamini": "Vitamin D3", "vitamin d": "Vitamin D3", "d3 k2": "Vitamin D3 + K2", "d3+k2": "Vitamin D3 + K2", "c vitamini": "Vitamin C", "vitamin c": "Vitamin C",
-    "b12": "Vitamin B12", "b kompleks": "B Kompleks", "multi vitamin": "Multivitamin", "cinko": "Çinko", "zinc": "Çinko", "demir": "Demir", "potasyum": "Potasyum",
+    "b12": "Vitamin B12", "b kompleks": "Vitamin B Complex", "b complex": "Vitamin B Complex", "vitamin b complex": "Vitamin B Complex", "b vitamin kompleks": "Vitamin B Complex", "b vitamini kompleksi": "Vitamin B Complex", "multi vitamin": "Multivitamin", "cinko": "Çinko", "zinc": "Çinko", "demir": "Demir", "potasyum": "Potasyum",
     "glutamin": "L-Glutamin", "karnitin": "L-Karnitin", "l karnitin": "L-Karnitin", "sitrulin": "L-Sitrülin Malat", "arjinin": "L-Arjinin", "kafein": "Kafein", "pre workout": "Pre-Workout",
     "elektrolit": "Elektrolit", "kolajen": "Kolajen", "collagen": "Kolajen", "probiyotik": "Probiyotik", "q10": "Koenzim Q10", "coq10": "Koenzim Q10", "zerdecal": "Zerdeçal (Kurkumin)", "kurkumin": "Zerdeçal (Kurkumin)",
     "psyllium": "Psyllium (Lif)", "melatonin": "Melatonin", "ashwagandha": "Ashwagandha", "nac": "NAC", "ala": "Alfa Lipoik Asit", "beta alanin": "Beta-Alanin", "taurin": "Taurin", "bcaa": "BCAA", "eaa": "EAA" };

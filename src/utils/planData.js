@@ -1,7 +1,7 @@
 // Plan yapılandırılmış verisi (plans.data, JSONB) — türe göre doğrulama ve temizleme.
 // Kural: yalnız katalogdaki (utils/planCatalog.js) kalemler, sınırlı sayılar ve kısa düz metin notlar kabul edilir; bilinmeyen alanlar atılır.
 import { FOOD_BY_KEY, MEALS_MAX, MEALS_MIN, FIRST_MEAL, LAST_MEAL, FAST_MEALS, NUTRITION_DAYS_MAX, GROUP_BY_KEY, DAYS_MAX, EXERCISES_PER_DAY_MAX, EXERCISES_PER_DAY_MIN, SETS_MAX, REPS_MIN, REPS_MAX,
-  PHARMA_RENAMED, PHARMA_LEGACY,
+  PHARMA_RENAMED, PHARMA_LEGACY, SUPP_RENAMED,
   SUPP_GROUPS, SUPP_UNITS, SUPP_UNIT_MAP, SUPP_STATE, SUPP_WHEN, ITEMS_MAX,
   PHARMA_GROUPS, PHARMA_FREQ, DOSE_UNITS, NOTE_FIELDS, NOTE_LEGACY, NOTE_MAX } from "./planCatalog.js";
 
@@ -142,6 +142,7 @@ function supplement(d) {
   const states = SUPP_STATE.map((x) => x[0]), whens = SUPP_WHEN.map((x) => x[0]);
   return {
     items: items.map((it) => {
+      if (it && SUPP_RENAMED[it.name]) it = { ...it, name: SUPP_RENAMED[it.name] };   // v44: adı değişen ürün yeni adıyla
       const g = SUPP_BY[it && it.group]; if (!g || !g.items.includes(it.name)) fail("Listede olmayan bir supplement seçildi.");
       // v29: miktar, ürüne uygun birim ve en az bir kullanım zamanı ZORUNLU
       const amount = num(it.amount, 0.001, 100000, 3);

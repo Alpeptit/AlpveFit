@@ -182,7 +182,7 @@ export const SUPP_GROUPS = [
   ["carb", "Karbonhidrat ve Kilo Alımı", "utensils", ["Maltodekstrin", "Dekstroz", "Cyclic Dextrin", "Waxy Maize", "Gainer (Kilo alımı)"]],
   ["fat", "Yağ Asitleri", "drop", ["Omega-3 (Balık Yağı)", "Krill Yağı", "CLA", "MCT Yağı"]],
   ["vitamin", "Vitaminler", "pill", ["Multivitamin", "Vitamin A", "Vitamin B1 (Tiamin)", "Vitamin B2 (Riboflavin)", "Vitamin B3 (Niasin)", "Vitamin B5 (Pantotenik asit)", "Vitamin B6", "Vitamin B7 (Biotin)",
-    "Vitamin B9 (Folat)", "Vitamin B12", "B Kompleks", "Vitamin C", "Vitamin D3", "Vitamin D3 + K2", "Vitamin E", "Vitamin K2"]],
+    "Vitamin B9 (Folat)", "Vitamin B12", "Vitamin B Complex", "Vitamin C", "Vitamin D3", "Vitamin D3 + K2", "Vitamin E", "Vitamin K2"]],
   ["mineral", "Mineraller", "shield", ["Magnezyum (Sitrat / Bisglisinat)", "Çinko", "ZMA", "Kalsiyum", "Demir", "Potasyum", "Selenyum", "İyot", "Krom", "Bakır", "Manganez", "Sodyum (Tuz tableti)"]],
   ["other", "Diğer", "spark", ["Kolajen", "Glukozamin + Kondroitin", "MSM", "Ashwagandha", "Rhodiola", "Melatonin", "Probiyotik", "Koenzim Q10", "Psyllium (Lif)", "Yeşil Çay Ekstresi", "Zerdeçal (Kurkumin)",
     "Alfa Lipoik Asit", "NAC", "Elektrolit Tozu", "Sindirim Enzimi"]],
@@ -198,7 +198,7 @@ export const SUPP_GLYPH = {
   "Maltodekstrin": ["tub", "MAL"], "Dekstroz": ["tub", "DEX"], "Cyclic Dextrin": ["tub", "HBC"], "Waxy Maize": ["tub", "WXM"], "Gainer (Kilo alımı)": ["tub", "GNR"],
   "Omega-3 (Balık Yağı)": ["softgel", "Ω3"], "Krill Yağı": ["softgel", "KRL"], "CLA": ["softgel", "CLA"], "MCT Yağı": ["bottle", "MCT"],
   "Multivitamin": ["tablet", "MV"], "Vitamin A": ["capsule", "A"], "Vitamin B1 (Tiamin)": ["tablet", "B1"], "Vitamin B2 (Riboflavin)": ["tablet", "B2"], "Vitamin B3 (Niasin)": ["tablet", "B3"], "Vitamin B5 (Pantotenik asit)": ["tablet", "B5"],
-  "Vitamin B6": ["tablet", "B6"], "Vitamin B7 (Biotin)": ["tablet", "B7"], "Vitamin B9 (Folat)": ["tablet", "B9"], "Vitamin B12": ["tablet", "B12"], "B Kompleks": ["tablet", "B+"], "Vitamin C": ["tablet", "C"],
+  "Vitamin B6": ["tablet", "B6"], "Vitamin B7 (Biotin)": ["tablet", "B7"], "Vitamin B9 (Folat)": ["tablet", "B9"], "Vitamin B12": ["tablet", "B12"], "Vitamin B Complex": ["capsule", "B+"], "Kolin (B4)": ["tablet", "B4"], "İnositol (B8)": ["tablet", "B8"], "Vitamin C": ["tablet", "C"],
   "Vitamin D3": ["softgel", "D3"], "Vitamin D3 + K2": ["softgel", "D3K2"], "Vitamin E": ["softgel", "E"], "Vitamin K2": ["softgel", "K2"],
   "Magnezyum (Sitrat / Bisglisinat)": ["element", "Mg"], "Çinko": ["element", "Zn"], "ZMA": ["element", "ZMA"], "Kalsiyum": ["element", "Ca"], "Demir": ["element", "Fe"], "Potasyum": ["element", "K"], "Selenyum": ["element", "Se"],
   "İyot": ["element", "I"], "Krom": ["element", "Cr"], "Bakır": ["element", "Cu"], "Manganez": ["element", "Mn"], "Sodyum (Tuz tableti)": ["element", "Na"],
@@ -220,6 +220,20 @@ export const SUPP_MACROS = {
   "MCT Yağı": { m: [830, 0, 0, 100], unitG: { "mL": 0.94, "ölçek": 15 } },
 };
 // v38: "Aromasız" ibaresi yalnız sade (aromasız) satılan bu ürünlerde gösterilir; protein tozları aromalıdır, onlarda tipik değer kullanılır.
+// v44: içeriği etikete göre bilinen kombine ürünler — bir birimdeki (kapsül / tablet) etken maddeler. Plan özetinde ürün yerine
+// bu maddeler, alınan adetle çarpılarak tek tek listelenir (aynı adlı tekil vitaminlerle toplanır). Yalnız etikete bağlı ürünler.
+// Nature's Supreme Vitamin B Complex (naturessupreme.com ürün sayfası, "Ürün İçeriği", 1 bitkisel kapsül; günde 1 kapsül önerilir).
+export const SUPP_LABELS = {
+  "Vitamin B Complex": {
+    per: ["kapsül", "tablet"], src: "Nature's Supreme Vitamin B Complex etiketi",
+    // [ad (plan özetinde, tekil vitaminle aynı ad → toplanır), miktar, birim, kısa ad]
+    items: [["Vitamin B1 (Tiamin)", 100, "mg", "B1"], ["Vitamin B2 (Riboflavin)", 100, "mg", "B2"], ["Vitamin B3 (Niasin)", 100, "mg", "B3"],
+      ["Kolin (B4)", 50, "mg", "B4"], ["Vitamin B5 (Pantotenik asit)", 100, "mg", "B5"], ["Vitamin B6", 10, "mg", "B6"],
+      ["Vitamin B7 (Biotin)", 100, "mcg", "B7"], ["İnositol (B8)", 50, "mg", "B8"], ["Vitamin B9 (Folat)", 100, "mcg", "B9"], ["Vitamin B12", 100, "mcg", "B12"]],
+  },
+};
+// v44: adı değişen supplementler (kayıtlı planlarda eski adla gelirse yeni ada çevrilir; migrate-v38 kayıtları zaten günceller)
+export const SUPP_RENAMED = { "B Kompleks": "Vitamin B Complex" };
 export const SUPP_UNFLAVORED = ["Kreatin Monohidrat", "Kreatin HCl", "Kre-Alkalyn", "L-Glutamin", "L-Arjinin", "Taurin", "L-Sitrülin Malat"];
 // SUPP_MACROS[x].micro: 100 g ürün için mikro değer (mg). EPA / DHA besin tablosunda yoktur, supplementten ayrı satır olarak gösterilir.
 export const SUPP_MICRO_KEYS = [["epa", "EPA", "mg"], ["dha", "DHA", "mg"]];
@@ -236,7 +250,7 @@ export const SUPP_UNIT_MAP = {
   "Maltodekstrin": U_POWDER, "Dekstroz": U_POWDER, "Cyclic Dextrin": U_POWDER, "Waxy Maize": U_POWDER, "Gainer (Kilo alımı)": U_POWDER,
   "Omega-3 (Balık Yağı)": ["kapsül", "mg", "mL"], "Krill Yağı": ["kapsül", "mg"], "CLA": ["kapsül", "mg", "g"], "MCT Yağı": ["mL", "g", "ölçek"],
   "Multivitamin": ["tablet", "kapsül"], "Vitamin A": ["IU", "mcg"], "Vitamin B1 (Tiamin)": ["mg"], "Vitamin B2 (Riboflavin)": ["mg"], "Vitamin B3 (Niasin)": ["mg"], "Vitamin B5 (Pantotenik asit)": ["mg"],
-  "Vitamin B6": ["mg"], "Vitamin B7 (Biotin)": ["mcg"], "Vitamin B9 (Folat)": ["mcg"], "Vitamin B12": ["mcg"], "B Kompleks": ["tablet", "kapsül"], "Vitamin C": ["mg", "g"],
+  "Vitamin B6": ["mg"], "Vitamin B7 (Biotin)": ["mcg"], "Vitamin B9 (Folat)": ["mcg"], "Vitamin B12": ["mcg"], "Vitamin B Complex": ["kapsül", "tablet"], "Vitamin C": ["mg", "g"],
   "Vitamin D3": ["IU"], "Vitamin D3 + K2": ["IU"], "Vitamin E": ["IU", "mg"], "Vitamin K2": ["mcg"],
   "Magnezyum (Sitrat / Bisglisinat)": ["mg"], "Çinko": ["mg"], "ZMA": ["kapsül"], "Kalsiyum": ["mg"], "Demir": ["mg"], "Potasyum": ["mg"], "Selenyum": ["mcg"], "İyot": ["mcg"], "Krom": ["mcg"], "Bakır": ["mg"], "Manganez": ["mg"], "Sodyum (Tuz tableti)": ["tablet", "mg"],
   "Kolajen": U_POWDER, "Glukozamin + Kondroitin": ["mg", "tablet"], "MSM": ["g", "mg", "kapsül"], "Ashwagandha": U_MG, "Rhodiola": U_MG, "Melatonin": ["mg"], "Probiyotik": ["kapsül"],
@@ -314,6 +328,6 @@ export function catalog() {
   return { foods: FOODS, foodGroups: FOOD_GROUPS, mealsMax: MEALS_MAX, mealsMin: MEALS_MIN, firstMeal: FIRST_MEAL, lastMeal: LAST_MEAL, fastMeals: FAST_MEALS, nutritionDaysMax: NUTRITION_DAYS_MAX, fixedNote: FIXED_NOTE, fixedNotes: FIXED_NOTES,
     groups: MUSCLE_GROUPS, daysMax: DAYS_MAX, exercisesMax: EXERCISES_PER_DAY_MAX, exercisesMin: EXERCISES_PER_DAY_MIN, setsMax: SETS_MAX, repsMin: REPS_MIN, repsMax: REPS_MAX, weekdays: WEEKDAYS,
     supps: SUPP_GROUPS, suppUnits: SUPP_UNITS, suppUnitMap: SUPP_UNIT_MAP, suppState: SUPP_STATE, suppWhen: SUPP_WHEN, itemsMax: ITEMS_MAX,
-    suppGlyph: SUPP_GLYPH, suppMacros: SUPP_MACROS, suppUnflavored: SUPP_UNFLAVORED, microKeys: MICRO_KEYS, suppMicroKeys: SUPP_MICRO_KEYS, pharmaInfo: PHARMA_INFO,
+    suppGlyph: SUPP_GLYPH, suppMacros: SUPP_MACROS, suppLabels: SUPP_LABELS, suppUnflavored: SUPP_UNFLAVORED, microKeys: MICRO_KEYS, suppMicroKeys: SUPP_MICRO_KEYS, pharmaInfo: PHARMA_INFO,
     pharma: PHARMA_GROUPS, pharmaFreq: PHARMA_FREQ, freqPerWeek: FREQ_PER_WEEK, doseUnits: DOSE_UNITS, notes: NOTE_FIELDS, noteMax: NOTE_MAX };
 }
