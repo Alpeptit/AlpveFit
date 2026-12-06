@@ -3,7 +3,6 @@
 // Kişiye özel kimlikler (destek talebi, sipariş, özel mesaj karşı tarafı) saklanmaz: yalnız bölüm adı kalır.
 export const ANALYTICS_DAYS = [1, 7, 30, 90];
 export const MAX_MS = 30 * 60 * 1000;
-export const KEEP_DAYS = 90;
 const REFS = ["direct", "internal", "search", "social", "other"];
 
 export function normalizePath(raw) {

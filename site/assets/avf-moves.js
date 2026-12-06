@@ -362,10 +362,6 @@
     return svg;
   };
   AVF.movePattern = patternOf;
-  /** Durağan poz (yazdırma / önizleme): which = "a" | "b". */
-  AVF.moveStatic = function (pk, which, size) { var pat = PAT[pk] || PAT.squat, svg = el("svg", { viewBox: "0 0 200 200", width: size || 120, height: size || 120, class: "mv-svg" }); var pose = typeof which === "number" ? mix(pat.a, pat.b, which) : which === "mid" ? mix(pat.a, pat.b, 0.5) : pat[which || "b"]; render(svg, pose, pat); return svg; };
-  AVF.movePatterns = function () { return Object.keys(PAT); };
-  AVF.moveMuscles = function (name, group) { var p = PAT[patternOf(name, group)]; return p ? p.m : [[], []]; };
   /** Büyük görünüm (pencere): figür, kas açıklaması ve kısa teknik notu. */
   AVF.moveDialog = function (name, group) {
     var pk = patternOf(name, group), pat = PAT[pk], prev = document.activeElement, ov;

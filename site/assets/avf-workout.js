@@ -475,8 +475,6 @@
       AVF.mount(box, h("div", { class: "lw-in" }, AVF.state("alert", "Antrenman açılamadı", AVF.errText(er), h("button", { class: "btn", type: "button", onclick: close }, "Kapat"))));
     });
   };
-  /** Bu cihazda yarım kalmış bugünkü antrenman var mı? */
-  AVF.liveResume = function () { var S = lsGet(LIVE_KEY); return S && AVF.todayInfo && S.date === AVF.todayInfo().date ? S : null; };
 
   // ---- v41: GELİŞİMİM — kilo ve bel, kişisel rekorlar, haftalık kontroller tek sayfada
   AVF.growthView = function (el) {

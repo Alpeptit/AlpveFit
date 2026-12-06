@@ -74,7 +74,6 @@
   // v37: oruç tutan üyenin planında (data.fast) öğünler Sahur ve İftar
   function mealName(i, n, fast) { var F = CAT.fastMeals || ["Sahur", "İftar"]; if (fast) return i === 0 ? F[0] : F[1]; return i === 0 ? CAT.firstMeal : i === n - 1 && n > 1 ? CAT.lastMeal : (EN() ? "Meal " + (i + 1) : (i + 1) + ". Öğün"); }
   function groupOf(k) { return (CAT.groups || []).filter(function (g) { return g.key === k; })[0]; }
-  function suppGroup(k) { return (CAT.supps || []).filter(function (g) { return g.key === k; })[0]; }
   function phGroup(k) { return (CAT.pharma || []).filter(function (g) { return g.key === k; })[0]; }
   function label(list, k) { var x = (list || []).filter(function (a) { return a[0] === k; })[0]; return x ? x[1] : k; }
   function short(name) { return name.replace(" Antrenmanı", "").replace(" Egzersizi", ""); }

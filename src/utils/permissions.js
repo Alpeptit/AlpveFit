@@ -7,7 +7,6 @@
 // Arayüz yalnız kolaylık için gizler; her kural SUNUCUDA, her istekte denetlenir.
 
 export const PANEL_ROLES = ["admin", "coach"];
-export const ROLE_LABELS = { admin: "Tam yetki", coach: "Uzman", user: "Üye" };
 export const PLAN_KINDS = ["nutrition", "training", "supplement", "pharmacology", "notes"];
 export const KIND_LABELS = { nutrition: "Beslenme programı", training: "Antrenman programı", supplement: "Takviye / vitamin / mineral planı", pharmacology: "Farmakoloji planı", notes: "Değerli notlar" };
 

@@ -117,18 +117,6 @@ export async function clearTemporaryLock(userId) {
   await pool.query(`DELETE FROM rate_limit_state WHERE identifier = $1 AND action = $2`, [`verify:${userId}`, VERIFY_ACTION]);
 }
 
-/** Yönetici kilit açma: kilit + tüm hatalı-deneme sayaçları sıfırlanır. */
-export async function unlockAccount(userId) {
-  const { rows } = await pool.query(
-    `UPDATE users SET locked_at = NULL, locked_until = NULL, locked_reason = NULL WHERE id = $1 RETURNING email, username`, [userId]);
-  if (!rows.length) return false;
-  await pool.query(
-    `DELETE FROM rate_limit_state WHERE identifier = $1 OR identifier LIKE $2 OR identifier IN ($3, $4)`,
-    [`verify:${userId}`, `%:${userId}`, `account:${String(rows[0].email).toLowerCase()}`, `account:${String(rows[0].username).toLowerCase()}`]
-  );
-  return true;
-}
-
 /**
  * Bir eylemin (giriş şifresi denemesi veya doğrulama kodu denemesi) şu an
  * yasaklı olup olmadığını kontrol eder. `identifier` genelde IP veya user_id'dir.

@@ -22,22 +22,6 @@ export function requireFields(body, fields) {
   return null;
 }
 
-/**
- * Bir URL'nin sadece http(s) şemasıyla başladığını doğrular. Bu olmadan,
- * biri "javascript:..." veya "data:..." gibi bir değeri attachmentUrl
- * olarak gönderip, bunu daha sonra tıklayan bir admin/kullanıcıya karşı
- * saklı (stored) bir XSS/link enjeksiyonu yapabilirdi.
- */
-export function isSafeHttpUrl(value) {
-  if (typeof value !== "string" || value.length === 0 || value.length > 2000) return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
 // ---------- Ad soyad kuralı (kayıt, ad değişikliği ve adres alıcısı için TEK kaynak) ----------
 // Yalnızca harf; ad ile soyad arasında boşluk; en az 1, en fazla 3 boşluk
 // (yani 2–4 kelime); her kelime en az 2 harf. Fazla boşluklar tek boşluğa indirgenir.
@@ -155,29 +139,3 @@ export function ticketTitleError(title) {
   return null;
 }
 
-// ---------- v30: ürün görselleri (v47: en fazla 2 — kapak + değiştirilebilir ikinci görsel, ör. analiz raporu) ----------
-// Kabul edilen biçim: https:// ile başlayan tam adres veya sitenin kendi içindeki /... yolu.
-// "javascript:", "data:" ve şema atlatan "//sunucu/..." biçimleri REDDEDİLİR (XSS / dış içerik enjeksiyonu).
-export const MAX_PRODUCT_IMAGES = 2;
-const IMG_MAX_LEN = 500;
-export function normalizeProductImages(value) {
-  if (!Array.isArray(value)) return [];
-  return value.map((v) => String(v ?? "").trim()).filter((v) => v.length > 0);
-}
-/** Geçerliyse null, değilse hata mesajı. */
-export function productImagesError(value) {
-  if (value == null) return null;
-  if (!Array.isArray(value)) return "Görseller bir liste olmalıdır.";
-  const list = normalizeProductImages(value);
-  if (list.length > MAX_PRODUCT_IMAGES) return `Bir ürüne en fazla ${MAX_PRODUCT_IMAGES} görsel eklenebilir.`;
-  for (const url of list) {
-    if (url.length > IMG_MAX_LEN) return "Görsel adresi çok uzun.";
-    const relative = url.startsWith("/") && !url.startsWith("//");
-    if (relative) continue;
-    let parsed;
-    try { parsed = new URL(url); } catch { return "Geçerli bir görsel adresi giriniz (https:// ile başlamalı)."; }
-    if (parsed.protocol !== "https:") return "Görsel adresi https:// ile başlamalıdır.";
-  }
-  if (new Set(list).size !== list.length) return "Aynı görseli birden fazla kez ekleyemezsiniz.";
-  return null;
-}

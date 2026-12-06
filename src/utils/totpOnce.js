@@ -31,19 +31,6 @@ export async function verifyTotpOnce(userId, token, encryptedSecret, db = pool) 
 }
 
 /**
- * v37: kodu TÜKETMEDEN geçerliliğine bakar (yalnız "bu kod şu an kabul edilir mi?").
- * İki kodlu işlemlerde (e-posta + Authenticator) önce bu çağrılır; e-posta kodu da doğruysa kod gerçekten tüketilir.
- * Böylece biri yanlışken diğeri boşuna yanmaz. Tüketim yine atomik verifyTotpOnce ile yapılır (yarışta tek istek geçer).
- */
-export async function peekTotp(userId, token, encryptedSecret, db = pool) {
-  if (!userId) return false;
-  const step = matchStep(token, encryptedSecret);
-  if (step === null) return false;
-  const { rows } = await db.query(`SELECT totp_last_step FROM users WHERE id = $1`, [userId]);
-  return rows.length === 1 && (rows[0].totp_last_step === null || Number(rows[0].totp_last_step) < step);
-}
-
-/**
  * v57: YENİ (henüz etkin olmayan) bir anahtarın kodunu doğrular ve eşleşen zaman adımını döner (geçersizse null).
  * Authenticator yenilemede kullanılır: totp_last_step ESKİ anahtara aittir; yeni anahtarın ilk kodu, eski uygulamayla aynı
  * 30 sn içinde girilmiş olsa bile reddedilmemeli. Etkinleştiren sorgu totp_last_step'i bu adıma yazar (yeni anahtar için

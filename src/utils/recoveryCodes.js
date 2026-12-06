@@ -21,12 +21,6 @@ export function normalizeRecovery(input) {
   return String(input ?? "").replace(/[\s-]+/g, "").toUpperCase();
 }
 
-/** Girdi (normalleştirilince) yeni ya da eski kurtarma kodu biçimindeyse true. */
-export function looksLikeRecovery(input) {
-  const n = normalizeRecovery(input);
-  return RECOVERY_NEW_RE.test(n) || RECOVERY_LEGACY_RE.test(n);
-}
-
 /** Tek kod: "ABCD-EFGH-JKLM" (kullanıcıya gösterilen biçim). */
 export function genRecoveryCode() {
   let s = "";

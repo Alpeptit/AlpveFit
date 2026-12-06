@@ -5,8 +5,6 @@ import { pool } from "../db/pool.js";
 import { logAudit } from "../utils/auditLog.js";
 import { emit } from "../utils/live.js";
 
-export const GRANT_SOURCES = { free: "Ücretsiz", guest: "Misafir", external: "Harici ödeme" };
-
 /** Bu üyede, verilen hizmet dışında hâlâ geçerli dayanağı olan türler. */
 async function keptKinds(db, memberId, exceptGrantId) {
   const pkg = await db.query(

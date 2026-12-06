@@ -14,7 +14,6 @@ export function salePrice(key, listPrice) {
   return Math.round(listPrice * (100 - pct) / 100);   // tam TL
 }
 export const PACKAGE_LABELS = { starter: "Başlangıç Paketi", advanced: "İleri Seviye Program", competitor: "Yarışmacı Paketi" };
-export const PACKAGE_LABELS_EN = { starter: "Starter Package", advanced: "Advanced Program", competitor: "Competitor Package" };
 /** Ödemeden sonra planların hazırlanma süresi (saat). */
 export const PLAN_DELIVERY_HOURS = 24;
 /** Üyeye ödemeyle açılan plan türleri. Farmakoloji yalnız farmakolojili paketlerde. */

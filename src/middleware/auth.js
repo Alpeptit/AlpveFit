@@ -118,16 +118,6 @@ export async function requireAuth(req, res, next) {
  * hesaplarını admin panelinden KİLİTLER. Deploy etmeden önce admin
  * hesabınızda 2FA'yı kurun (Hesap Ayarları → Google Authenticator).
  */
-/**
- * Girişi İSTEĞE BAĞLI uçlar için (canlı destek). Oturum çerezi YOKSA istek misafir sayılır
- * (req.user = null). Çerez VARSA requireAuth'un tüm kontrolleri (JWT, token_version, CSRF, köken)
- * AYNEN uygulanır ve geçersizse istek REDDEDİLİR — sessizce misafire düşürülmez (fail-closed).
- */
-export async function optionalAuth(req, res, next) {
-  const cookies = parseCookies(req.headers.cookie);
-  if (!cookies[AUTH_COOKIE_NAME]) { req.user = null; return next(); }
-  return requireAuth(req, res, next);
-}
 
 export async function requireAdmin(req, res, next) {
   // "Tam yetki" (role = 'admin') — yönetici atama, ödeme onayı, silme vb. yalnız bu rolde.

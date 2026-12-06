@@ -5,8 +5,6 @@ const subs = new Map();          // userId → Set<res>
 const MAX_PER_USER = 6;          // kullanıcı başına en çok açık bağlantı (en eskisi kapatılır)
 const PING_MS = 20000;
 
-export function liveCount() { let n = 0; for (const s of subs.values()) n += s.size; return n; }
-
 /** SSE bağlantısını açar ve kaydeder; istemci kapanınca kaydı siler. */
 export function openStream(req, res, userId) {
   res.status(200);
