@@ -3258,3 +3258,6 @@ footer.foot{padding-bottom:env(safe-area-inset-bottom)}
 @media (max-width:600px){.wrap.section .tfilter{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}}
 @media (max-width:560px){.useg.wl-seg{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:3px}.useg.wl-seg-range{grid-template-columns:repeat(3,1fr)}.useg.wl-seg button{min-width:0;white-space:normal;line-height:1.2}
   .wl-h{flex-wrap:wrap}.wl-h>.btn{flex:1 0 100%;justify-content:center}}
+/* v42.2: dikey seçim kartlarında alt yazı (Cutting / Bulking / Strength) başlıkla birlikte ortalı; yatay çiplerde sola yaslı kalır */
+.ch .chl:has(.chs){align-items:center}
+.pl-gsel .ch .chl:has(.chs),.pk-tabs .ch .chl:has(.chs),.pg-ex .ch .chl:has(.chs),.pl-sdays .ch .chl:has(.chs){align-items:flex-start}
